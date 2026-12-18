@@ -29,15 +29,22 @@ add_library(ocrpro_core STATIC
   engine/image/stb_impl.cpp
   engine/image/preprocess.cpp
   engine/detection/detector.cpp
+  engine/core/sha256.cpp
+  engine/interfaces/recognition.cpp
+  engine/recognition/replay_backend.cpp
+  ml/model_manager/model_registry.cpp
+  ml/model_manager/model_store.cpp
+  ml/runtime/runtime_probe.cpp
 )
 
 target_include_directories(ocrpro_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/engine
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
+  ${CMAKE_CURRENT_SOURCE_DIR}/ml
 )
 
-target_link_libraries(ocrpro_core PUBLIC ZLIB::ZLIB)
+target_link_libraries(ocrpro_core PUBLIC ZLIB::ZLIB ${CMAKE_DL_LIBS})
 
 target_compile_features(ocrpro_core PUBLIC cxx_std_20)
 
@@ -57,6 +64,7 @@ if(OCRPRO_BUILD_TESTS)
     engine/tests/test_confidence.cpp
     engine/tests/test_image.cpp
     engine/tests/test_detector.cpp
+    engine/tests/test_ml.cpp
   )
   target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)
   target_include_directories(ocrpro_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/tests)
