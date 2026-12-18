@@ -68,3 +68,22 @@ OCRPRO_TEST(detector_does_not_merge_far_columns) {
   CHECK(regions[0].rect.x < 30);
   CHECK(regions[1].rect.x > 270);
 }
+
+OCRPRO_TEST(detector_ignores_page_rules_and_vertical_borders) {
+  Image img(400, 220, 1, 250);
+  // Text line
+  for (int y = 60; y < 76; ++y)
+    for (int x = 40; x < 300; ++x)
+      if ((x % 12) < 8) img.pixel(x, y)[0] = 20;
+  // Long horizontal ruled line and tall vertical border (must not become regions).
+  for (int x = 10; x < 390; ++x) img.pixel(x, 120)[0] = 40;
+  for (int y = 5; y < 215; ++y) img.pixel(390, y)[0] = 30;
+  for (int y = 5; y < 215; ++y) img.pixel(391, y)[0] = 30;
+  ClassicalTextDetector detector;
+  const auto regions = detector.detect(img, {});
+  CHECK_EQ(regions.size(), static_cast<size_t>(1));
+  if (!regions.empty()) {
+    CHECK(regions[0].rect.h < 40);
+    CHECK(regions[0].rect.w < 350);
+  }
+}

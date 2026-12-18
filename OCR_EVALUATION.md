@@ -18,7 +18,8 @@
 
 - `testdata/original/`：8 张合成图（`tools/generate_synthetic_dataset.py` 用系统字体渲染）+ 1 个扫描风格 PDF。
 - `testdata/references/`：8 份参考 JSON，`reference_status = verified_synthetic`，`source = synthetic_generated`。
-- 真实用户手写样本：**尚未提供**。收到后需放到 `original/<scenario>/`，人工逐字核对后把 `reference_status` 改为 `verified`，再进入下方流程。
+- 真实用户手写样本：**已收到 1 份 8 页中英混合扫描 PDF**（本地 `testdata/real/user_mixed_01/`，gitignored，未上传）。当前没有逐字核实标注，`reference_status=unverified`，**不用于计算 CER/WER**。人工核对后可建立 `verified` 参考进入统计。
+- 真实样本检测诊断（无真值框，仅工程观察）：首版检测退化为整页单框；过滤页边框/横竖长线与噪点、改用稳健中位字高聚类后，8 页区域数为 44/19/43/15/46/12/19/49，仍存在词级拆分与个别粘连，需后续用人工框标注量化召回。
 - `provisional_labels/`：AI 临时标注，指标工具默认**跳过**，不进入任何准确率统计。
 
 ## 3. 评估方法（工具已就绪）
