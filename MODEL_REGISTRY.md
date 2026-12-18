@@ -1,7 +1,7 @@
 # 模型注册表（MODEL_REGISTRY）
 
 机器可读版本：`ml/models/model_registry.json`。  
-**重要：当前没有任何模型被标记为可部署。** 所有条目 `status=candidate`、`license_checked=false`、`files=[]`，即未下载、未核查许可证、未做精度/速度测试。`ModelRegistry::is_deployable()` 会拒绝这些条目，避免违反规划 13.3「未经检查的模型不能直接打包发布」。
+**重要**：除下文注明的 RapidOCR PP-OCRv4 外，其余条目均为 `status=candidate`、`license_checked=false`、`files=[]`（未下载、未核查许可证、未测试）。RapidOCR 条目已核查许可证（Apache-2.0，来自 wheel METADATA）并登记 3 个模型文件的 SHA-256，但模型二进制不提交进仓库；状态仍为 `candidate`（缺真实核实标注的 CER/WER）。`ModelRegistry::is_deployable()` 会拒绝这些条目，避免违反规划 13.3「未经检查的模型不能直接打包发布」。
 
 ## 记录字段（与 C++ `ModelDescriptor` 一致）
 
@@ -11,6 +11,7 @@
 
 | ID | 类别 | 语言 | 运行时 | 平台 | 状态 | 许可证核查 |
 | --- | --- | --- | --- | --- | --- | --- |
+| rapidocr-ppocrv4-onnx | 通用（中文/英文/混合） | zh, en | onnxruntime | Windows, Android, Linux | candidate（已实测推理） | 是（Apache-2.0） |
 | ppocr-v5-ch | 中文手写/印刷 | zh | paddle_inference | Windows, Android | candidate | 否 |
 | ppocr-v6-tiny | 通用（移动） | zh, en | onnxruntime | Android, Windows | candidate | 否 |
 | ppocr-v6-small | 通用（均衡） | zh, en | onnxruntime | Windows | candidate | 否 |
@@ -30,3 +31,11 @@
 3. 在真实核实样本上测 CER/WER、速度、内存/显存，填入 `accuracy`/`speed`。
 4. 通过 `ModelStore`（C++）/`ModelDownloadService`（C#）安装并激活，保留上一版本以便回滚。
 5. 将评估记录写入 `OCR_EVALUATION.md` 后再把状态改为 `verified`。
+
+## RapidOCR PP-OCRv4 ONNX 实测记录
+
+- 来源：PyPI `rapidocr_onnxruntime==1.4.4`（wheel 内含 det/rec/cls 三个 ONNX 模型，Apache-2.0）。
+- 文件与 SHA-256：见 JSON 条目（det 4.75MB、rec 10.86MB、cls 0.59MB）。
+- 运行：`tools/onnx_ocr.py`（可选依赖，不把模型提交进仓库）→ `ocrpro_cli layout` → `ocrpro_cli export`。
+- 真实 8 页样本结果：359 个文本节点；每页 1.08–1.66 s（Linux x64 CPU）；原始置信度均值 0.866（High 140 / Medium 187 / Low 30 / VeryLow 2）；版面块 318（paragraph 279 / formula 31 / list 5 / heading 3）。
+- 限制：无人工核实转写，CER/WER 未计算；尚未接入 C++ 原生后端与 Android/Windows 应用 UI。

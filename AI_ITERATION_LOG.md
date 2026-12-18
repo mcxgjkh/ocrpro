@@ -45,3 +45,11 @@
   **验证**：54→55 项单测通过；合成基线召回保持 1.00；真实第 1 页不再出现整页单框，页边横线不再成为区域。
 - **环境阻塞**：GitHub 连接器 token 可读仓库但无法写入（推送 403、PATCH 403 “Resource not accessible by integration”）。所有 commit 仍只在本地，等待有写权限的细粒度 PAT 或调整连接器权限。
 | 21 | 本次 | 仓库转换为 SHA-256 对象格式以匹配 GitHub 仓库；推送 21 个提交；写入仓库描述/topics；文档同步新哈希 | 推送成功，GitHub 识别 License=AGPL-3.0；3 条 Actions 排队 |
+| 22 | `f98c4ef` 等 | 仓库切换 SHA-256 对象格式并推送；修复 checkout v7、跨平台测试临时路径、CI 依赖、NDK 多字节字符、Android C ABI 链接、Kotlin 字符串模板；四条 Actions 全绿 | 55 C++ / 14 Python / .NET / Android APK / WinUI 构建全部通过 |
+| 23 | 本次 | 真实模型闭环：`tools/onnx_ocr.py`（RapidOCR PP-OCRv4 ONNX）+ `ocrpro_cli`（layout/export）+ 模型注册表 SHA-256 + 真实 8 页样本实测 | 359 节点、318 块、32 待复核、1.1–1.7 s/页；DOCX/PDF 导出校验通过；14 Python 测试通过 |
+
+## 22-23 轮问题与修复
+
+- GitHub 仓库为 SHA-256 对象格式：连接器 token 无写权限（改用用户细粒度 PAT）；本地 SHA-1 仓库改为逐提交重建的 SHA-256 仓库；`actions/checkout@v4` 不支持该格式 → 升级 v7。
+- CI 首跑失败逐项修复：poppler-utils/reportlab/fonts-noto-cjk 缺失、Windows 测试硬编码 `/tmp`、`setup-android@v3` 失效 → v4、NDK 拒绝多字节字符字面量、JNI 未链接 `ocrpro_c_api.cpp`、Kotlin label 模板语法。
+- 真实 OCR：以 Apache-2.0 的 RapidOCR PP-OCRv4 ONNX 验证参考链路（模型不入库，SHA-256 入注册表），真实样本仅本地处理未上传。

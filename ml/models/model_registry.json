@@ -1,22 +1,101 @@
 {
   "models": [
     {
+      "id": "rapidocr-ppocrv4-onnx",
+      "name": "RapidOCR PP-OCRv4 ONNX（检测+识别+方向分类）",
+      "version": "1.4.4",
+      "category": "General",
+      "files": [
+        {
+          "name": "ch_PP-OCRv4_det_infer.onnx",
+          "size_bytes": 4745517,
+          "sha256": "d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9"
+        },
+        {
+          "name": "ch_PP-OCRv4_rec_infer.onnx",
+          "size_bytes": 10857958,
+          "sha256": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b"
+        },
+        {
+          "name": "ch_ppocr_mobile_v2.0_cls_infer.onnx",
+          "size_bytes": 585532,
+          "sha256": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c"
+        }
+      ],
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "scenarios": [
+        "handwriting",
+        "mixed",
+        "print"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "windows",
+        "android",
+        "linux"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
+      "source_url": "https://pypi.org/project/rapidocr-onnxruntime/1.4.4/",
+      "license": "Apache-2.0",
+      "license_checked": true,
+      "license_notes": "RapidOCR wheel METADATA declares License: Apache-2.0; upstream PaddleOCR models Apache-2.0. Binaries not committed: user/tooling must download wheel 1.4.4 and verify SHA-256 above.",
+      "accuracy": {
+        "dataset": "real_user_mixed_01 (unverified reference)",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "linux x64 CPU (sandbox)",
+        "ms_per_page": 1270.0
+      },
+      "memory_mb": 0,
+      "vram_mb": 0,
+      "status": "candidate",
+      "notes": "Reference pipeline verified via tools/onnx_ocr.py on 8-page real sample: 359 nodes, mean raw confidence 0.866, 1.1-1.7 s/page; no verified transcription so CER/WER not computed. Not yet integrated into C++ engine/platform apps."
+    },
+    {
       "id": "ppocr-v5-ch",
       "name": "PP-OCRv5 中文识别（候选）",
       "version": "candidate",
       "category": "ChineseHandwriting",
       "files": [],
-      "languages": ["zh"],
-      "scenarios": ["handwriting", "print"],
+      "languages": [
+        "zh"
+      ],
+      "scenarios": [
+        "handwriting",
+        "print"
+      ],
       "runtime": "paddle_inference",
-      "platforms": ["windows", "android"],
-      "hardware": ["cpu", "gpu"],
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
       "source_url": "https://github.com/PaddlePaddle/PaddleOCR",
       "license": "Apache-2.0",
       "license_checked": false,
       "license_notes": "待核对具体模型权重与训练数据的分发/商用条款后才能设为 true",
-      "accuracy": {"dataset": "", "cer": -1.0, "wer": -1.0, "samples": 0},
-      "speed": {"hardware": "", "ms_per_page": -1.0},
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "",
+        "ms_per_page": -1.0
+      },
       "memory_mb": 0,
       "vram_mb": 0,
       "status": "candidate",
@@ -28,17 +107,38 @@
       "version": "candidate",
       "category": "General",
       "files": [],
-      "languages": ["zh", "en"],
-      "scenarios": ["mobile", "low_power"],
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "scenarios": [
+        "mobile",
+        "low_power"
+      ],
       "runtime": "onnxruntime",
-      "platforms": ["android", "windows"],
-      "hardware": ["cpu", "nnapi", "xnnpack"],
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "hardware": [
+        "cpu",
+        "nnapi",
+        "xnnpack"
+      ],
       "source_url": "https://github.com/PaddlePaddle/PaddleOCR",
       "license": "Apache-2.0",
       "license_checked": false,
       "license_notes": "版本可用性与权重许可待官方确认",
-      "accuracy": {"dataset": "", "cer": -1.0, "wer": -1.0, "samples": 0},
-      "speed": {"hardware": "", "ms_per_page": -1.0},
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "",
+        "ms_per_page": -1.0
+      },
       "memory_mb": 0,
       "vram_mb": 0,
       "status": "candidate",
@@ -50,17 +150,35 @@
       "version": "candidate",
       "category": "General",
       "files": [],
-      "languages": ["zh", "en"],
-      "scenarios": ["balanced"],
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "scenarios": [
+        "balanced"
+      ],
       "runtime": "onnxruntime",
-      "platforms": ["windows"],
-      "hardware": ["cpu", "gpu"],
+      "platforms": [
+        "windows"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
       "source_url": "https://github.com/PaddlePaddle/PaddleOCR",
       "license": "Apache-2.0",
       "license_checked": false,
       "license_notes": "待核对",
-      "accuracy": {"dataset": "", "cer": -1.0, "wer": -1.0, "samples": 0},
-      "speed": {"hardware": "", "ms_per_page": -1.0},
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "",
+        "ms_per_page": -1.0
+      },
       "memory_mb": 0,
       "vram_mb": 0,
       "status": "candidate",
@@ -72,17 +190,34 @@
       "version": "candidate",
       "category": "ChineseHandwriting",
       "files": [],
-      "languages": ["zh"],
-      "scenarios": ["handwriting"],
+      "languages": [
+        "zh"
+      ],
+      "scenarios": [
+        "handwriting"
+      ],
       "runtime": "onnxruntime",
-      "platforms": ["windows"],
-      "hardware": ["cpu", "gpu"],
+      "platforms": [
+        "windows"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
       "source_url": "",
       "license": "TBD",
       "license_checked": false,
       "license_notes": "待选型并核查许可证",
-      "accuracy": {"dataset": "", "cer": -1.0, "wer": -1.0, "samples": 0},
-      "speed": {"hardware": "", "ms_per_page": -1.0},
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "",
+        "ms_per_page": -1.0
+      },
       "memory_mb": 0,
       "vram_mb": 0,
       "status": "candidate",
@@ -94,17 +229,35 @@
       "version": "candidate",
       "category": "Formula",
       "files": [],
-      "languages": ["latex"],
-      "scenarios": ["formula"],
+      "languages": [
+        "latex"
+      ],
+      "scenarios": [
+        "formula"
+      ],
       "runtime": "onnxruntime",
-      "platforms": ["windows", "android"],
-      "hardware": ["cpu", "gpu"],
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
       "source_url": "",
       "license": "TBD",
       "license_checked": false,
       "license_notes": "待选型并核查",
-      "accuracy": {"dataset": "", "cer": -1.0, "wer": -1.0, "samples": 0},
-      "speed": {"hardware": "", "ms_per_page": -1.0},
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "",
+        "ms_per_page": -1.0
+      },
       "memory_mb": 0,
       "vram_mb": 0,
       "status": "candidate",
@@ -116,17 +269,35 @@
       "version": "candidate",
       "category": "Layout",
       "files": [],
-      "languages": ["zh", "en"],
-      "scenarios": ["layout"],
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "scenarios": [
+        "layout"
+      ],
       "runtime": "onnxruntime",
-      "platforms": ["windows"],
-      "hardware": ["cpu", "gpu"],
+      "platforms": [
+        "windows"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
       "source_url": "",
       "license": "TBD",
       "license_checked": false,
       "license_notes": "待选型并核查",
-      "accuracy": {"dataset": "", "cer": -1.0, "wer": -1.0, "samples": 0},
-      "speed": {"hardware": "", "ms_per_page": -1.0},
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "",
+        "ms_per_page": -1.0
+      },
       "memory_mb": 0,
       "vram_mb": 0,
       "status": "candidate",

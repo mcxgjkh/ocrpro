@@ -39,7 +39,7 @@ cmake --build build
 python3 -m unittest discover -s tools/tests -v
 ```
 
-结果：**11 tests, OK**（6 项指标 + 3 项导出校验 + 2 项 PDF 导入）。
+结果：**14 tests, OK**（6 项指标 + 3 项导出校验 + 2 项 PDF 导入 + 3 项 ONNX 工具辅助函数）。
 
 ## 4. .NET 核心测试（Linux 上真实调用 libocrpro.so）
 
@@ -92,6 +92,26 @@ python3 tools/validate_exports.py --pdf /tmp/ocrpro_test_fidelity.pdf --fidelity
 - 初始检测在真实页上退化为 1 个整页框（页边框/横线/噪点连通域被并入）。
 - 修复后（细小噪点与横竖长线过滤、按有效连通域中位字高聚类行、保守碎片合并）第 1 页 44 个区域，8 页区域数 44/19/43/15/46/12/19/49（页面文本行约 15–25 行，仍有词级拆分/粘连，因无人工框标注未计算召回）。
 - 合成基线检测召回保持 5 场景 1.00，55 项单测全通过。
+
+## 6c. 真实样本 ONNX OCR 闭环（迭代 23）
+
+依赖本地 `rapidocr_onnxruntime==1.4.4`（Apache-2.0，模型不提交）。命令：
+
+```bash
+python3 tools/onnx_ocr.py testdata/real/user_mixed_01/pages --out testdata/real/user_mixed_01/odm_raw.json
+./build/ocrpro_cli layout .../odm_raw.json .../odm.json
+./build/ocrpro_cli export .../odm.json /tmp/real_note.docx   # 与 .pdf
+python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_note.pdf
+```
+
+实测：8 页 → 359 节点；单页 1.08–1.66 s（Linux x64 CPU）；布局后 318 块（paragraph 279 / formula 31 / list 5 / heading 3），待复核 32；置信度 High 140 / Medium 187 / Low 30 / VeryLow 2；DOCX 325 段且默认导出无黄色高亮；PDF 8 页文本可提取。无核实转写，故**不计算 CER/WER**。
+
+## 6d. GitHub Actions 结果
+
+- Core Engine CI：success（CMake + 55 C++ tests + 14 Python tests + 导出校验）
+- Android CI：success（Gradle assembleDebug，JNI/Kotlin/Compose 编译通过，APK artifact 上传）
+- Windows CI：success（vcpkg zlib + MSVC 构建 + 55 C++ tests + .NET 核心测试 + WinUI App 构建）
+- Python Tools CI：success（14 tests + 合成数据集重建校验）
 
 ## 7. 未执行的测试（如实记录）
 

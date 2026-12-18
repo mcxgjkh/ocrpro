@@ -1,0 +1,114 @@
+// Small CLI over the shared C++ core: layout raw OCR output, inspect and export ODM.
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "confidence/calibration.hpp"
+#include "document/odm.hpp"
+#include "exporter/docx/docx_exporter.hpp"
+#include "exporter/pdf/pdf_exporter.hpp"
+#include "layout/layout_analyzer.hpp"
+
+using namespace ocrpro;
+
+namespace {
+
+std::string read_text(const std::string& path) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) throw std::runtime_error("cannot open " + path);
+  std::stringstream ss;
+  ss << in.rdbuf();
+  return ss.str();
+}
+
+void write_text(const std::string& path, const std::string& content) {
+  std::ofstream out(path, std::ios::binary | std::ios::trunc);
+  if (!out) throw std::runtime_error("cannot write " + path);
+  out << content;
+}
+
+int usage() {
+  std::cout << "usage:\n"
+               "  ocrpro_cli info <doc.json>\n"
+               "  ocrpro_cli layout <in.json> <out.json>\n"
+               "  ocrpro_cli export <doc.json> <out.docx|out.pdf> [--preserve-layout] [--fidelity img...]\n";
+  return 2;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  if (argc < 2) return usage();
+  const std::string cmd = argv[1];
+  try {
+    if (cmd == "info" && argc >= 3) {
+      const odm::Document doc = odm::Document::from_json(read_text(argv[2]));
+      int nodes = 0, blocks = 0, reviews = 0;
+      for (const auto& p : doc.pages) {
+        nodes += static_cast<int>(p.nodes.size());
+        blocks += static_cast<int>(p.blocks.size());
+      }
+      reviews = doc.confidence_info.review_count;
+      std::cout << "title: " << doc.metadata.title << "\n"
+                << "pages: " << doc.pages.size() << " nodes: " << nodes
+                << " blocks: " << blocks << " reviews: " << reviews << "\n";
+      return 0;
+    }
+    if (cmd == "layout" && argc >= 4) {
+      odm::Document doc = odm::Document::from_json(read_text(argv[2]));
+      for (auto& page : doc.pages) {
+        if (page.blocks.empty()) {
+          layout::apply_layout(page);
+        }
+      }
+      confidence::Calibrator identity("identity");
+      identity.apply(doc);
+      write_text(argv[3], doc.to_json(2));
+      std::cout << "laid out " << doc.pages.size() << " page(s); reviews="
+                << doc.confidence_info.review_count << "\n";
+      return 0;
+    }
+    if (cmd == "export" && argc >= 4) {
+      const odm::Document doc = odm::Document::from_json(read_text(argv[2]));
+      const std::string out_path = argv[3];
+      bool preserve_layout = false;
+      bool fidelity = false;
+      std::vector<std::string> images;
+      for (int i = 4; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--preserve-layout") preserve_layout = true;
+        else if (arg == "--fidelity") fidelity = true;
+        else images.push_back(arg);
+      }
+      if (out_path.size() >= 5 && out_path.substr(out_path.size() - 5) == ".docx") {
+        exporter::DocxExportOptions options;
+        options.preserve_layout = preserve_layout;
+        const auto res = exporter::export_docx(doc, out_path, options);
+        if (!res.ok) {
+          std::cerr << "export failed: " << res.error << "\n";
+          return 1;
+        }
+        std::cout << "wrote " << res.bytes_written << " bytes to " << out_path << "\n";
+        return 0;
+      }
+      exporter::PdfExportOptions options;
+      options.fidelity = fidelity;
+      if (fidelity) {
+        for (const auto& path : images) options.page_images.push_back(image::load(path));
+      }
+      const auto res = exporter::export_pdf(doc, out_path, options);
+      if (!res.ok) {
+        std::cerr << "export failed: " << res.error << "\n";
+        return 1;
+      }
+      std::cout << "wrote " << res.bytes_written << " bytes to " << out_path << "\n";
+      return 0;
+    }
+    return usage();
+  } catch (const std::exception& e) {
+    std::cerr << "error: " << e.what() << "\n";
+    return 1;
+  }
+}

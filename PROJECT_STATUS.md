@@ -1,6 +1,6 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-18 · 版本：0.1.0（迭代 21，已推送）
+更新时间：2026-12-19 · 版本：0.1.0（已推送，CI 四工作流全绿）
 
 ## 1. 开发环境实测
 
@@ -10,11 +10,11 @@
 | C++20（g++ 13.3 / clang++）+ CMake 3.28 + Ninja + zlib | ✅ 可用 | 核心库、共享库、基准、54 项单测均实际构建并运行 |
 | Python 3.11 + Pillow + pypdf + python-docx | ✅ 可用 | 评估/样本生成/导出校验工具与 9 项单测 |
 | .NET SDK 6.0.301 | ✅ 可用 | `OCRPro.Core` 与其测试在 Linux 上实际构建运行（5 组测试通过） |
-| GitHub 推送 | ✅ 可用 | 使用用户提供的细粒度 PAT 推送成功；仓库 `mcxgjkh/ocrpro` 为 SHA-256 对象格式 |
-| Windows 主机 / WinUI 3 / MSVC | ❌ 不可用 | `OCRPro.App`、Windows 构建与安装包**未验证** |
-| Android SDK / NDK / adb / 模拟器 | ❌ 不可用 | `apps/android` 与 APK **未验证**（CI 已配置，待 GitHub 运行） |
-| ONNX Runtime / Paddle Inference 运行时 | ❌ 未安装 | 运行时探测接口已就绪，真实推理后端未接入 |
-| OCR 模型文件（PP-OCRv5/v6、手写、公式） | ❌ 未下载 | 仅建立候选注册表，均未评估、未打包 |
+| GitHub 推送与 CI | ✅ 可用 | 全部提交已推送；Core / Android / Windows / Python Tools 四条 Actions **全部 success** |
+| Windows 构建（CI） | ✅ 已验证 | GitHub Actions windows-latest：C++ MSVC 构建、.NET 核心测试、**WinUI 3 App 构建成功**；未做交互/真机测试 |
+| Android 构建（CI） | ✅ 已验证 | GitHub Actions ubuntu-latest：Gradle `assembleDebug` 成功（JNI + Kotlin + Compose，APK 已上传 artifact）；本地无 SDK，未做模拟器/真机测试 |
+| ONNX Runtime 推理 | 🟡 参考链路可用 | Python 工具 `tools/onnx_ocr.py` + RapidOCR PP-OCRv4 ONNX 已跑通 8 页真实样本；C++ 原生 ONNX 后端与平台 UI 未接入 |
+| OCR 模型文件 | 🟡 有 1 个可用 | RapidOCR PP-OCRv4 ONNX（Apache-2.0，SHA-256 登记，不入库）；PP-OCRv5/v6、手写专用、公式模型仍为候选未验证 |
 | 真实手写笔记样本 | 🟡 已有 1 份 | 用户提供 8 页中英混合扫描 PDF（本地 gitignored，无核实标注）；合成样本 8 张 + 1 PDF 仍作为回归基线 |
 
 ## 2. 阶段进度（对应规划第十八章）
@@ -35,15 +35,20 @@
 ## 3. 已验证的测试与数据
 
 - C++ 单元测试：**55 项通过**（ODM、置信度、图像、检测、模型管理、版面、管线、DOCX、PDF、C ABI）。
-- Python 单元测试：**11 项通过**（指标 + 导出校验 + PDF 导入）。
+- Python 单元测试：**14 项通过**（指标 + 导出校验 + PDF 导入 + ONNX 工具）。
 - .NET 核心测试：**5 组通过**（原生编辑/导出、ODM 模型、仓库原子保存、模型下载/续传/校验/回滚）。
 - 导出实测：DOCX 可被 python-docx 打开（9 段 + 1 表）；文字版 PDF 与保真 PDF 可被 pypdf 提取中文文本；保真 PDF 含 1 张页面图像。
 - 基准（合成基线，8 页）：平均 **4.83 ms/页**（仅灰度预处理+经典检测），峰值内存 **14.0 MB**；检测召回率 5 个场景均 **1.00**（IoU≥0.5）。**不包含**模型推理耗时。
 
+### 真实样本闭环（迭代 23）
+- 用户 8 页中英混合扫描 PDF（本地，不上传）→ RapidOCR PP-OCRv4 ONNX：359 节点，1.08–1.66 s/页（沙箱 CPU）；
+- C++ `ocrpro_cli layout`：318 块（paragraph 279 / formula 31 / list 5 / heading 3），32 个待复核节点；
+- 导出 DOCX（325 段，0 黄色泄露）与 8 页 PDF 并通过 `validate_exports.py` 校验。
+
 ## 4. 未验证/未完成摘要
 
 - 无任何真实手写识别准确率（CER/WER）数据；`OCR_EVALUATION.md` 中 5% 目标是挑战目标，当前**未测量**。
-- Android APK 与 Windows WinUI 安装包未构建验证；CI 工作流已写好但尚未在 GitHub 运行。
+- CI 已构建出 Android debug APK 与 WinUI 3 应用（已编译），但尚未在真机/模拟器上做交互与性能验证。
 - 已完成推送：仓库采用 SHA-256 对象格式，本地仓库已重建为 SHA-256 并推送 21 个提交；描述/topics 已写入，License 被 GitHub 识别为 AGPL-3.0；Actions 首次运行排队中。
 
 ## 5. 下一步（Top 5）

@@ -6,9 +6,9 @@
 
 | # | 问题 | 影响 | 状态 |
 | --- | --- | --- | --- |
-| S1 | 没有内置/接入任何真实 OCR 模型与推理后端（ONNX Runtime/Paddle 未安装，模型未下载） | 无法识别真实手写笔记；平台端显示“识别后端未接入” | 未解决，P0 |
-| S2 | Android APK 从未构建验证（环境无 Android SDK/NDK） | 可能存在的 Gradle/Compose/JNI 编译问题未知 | 未验证 |
-| S3 | Windows WinUI 3 应用从未构建验证（无 Windows 主机） | WinUI XAML/打包/原生 DLL 加载未知 | 未验证 |
+| S1 | 平台应用与 C++ 核心尚未接入真实 ONNX 推理（仅 Python `tools/onnx_ocr.py` 参考链路用 RapidOCR PP-OCRv4 跑通 8 页真实样本） | Android/Windows 应用内仍显示“识别后端未接入” | 部分解决，P0 继续 |
+| S2 | Android APK 已由 CI 成功构建，但未在模拟器/真机运行 | 运行时权限、JNI 实际调用、界面交互未验证 | 构建已验证，运行未验证 |
+| S3 | Windows WinUI 3 应用已由 CI 构建通过，但未在 Windows 桌面交互验证 | 运行时选择文件、P/Invoke 加载与交互未验证 | 构建已验证，运行未验证 |
 | S4 | 无真实手写样本与核实标注 | 无法报告任何真实 CER/WER，置信度参数未标定 | 未解决，P0 |
 
 ## 高（核心功能缺口）

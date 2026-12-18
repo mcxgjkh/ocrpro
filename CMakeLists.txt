@@ -84,6 +84,9 @@ if(OCRPRO_BUILD_BENCH)
   target_link_libraries(ocrpro_bench PRIVATE ocrpro_core)
 endif()
 
+add_executable(ocrpro_cli apps/cli/ocrpro_cli.cpp)
+target_link_libraries(ocrpro_cli PRIVATE ocrpro_core)
+
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
