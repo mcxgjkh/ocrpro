@@ -76,6 +76,12 @@ if(OCRPRO_BUILD_SHARED)
 endif()
 
 # ---------------------------------------------------------------------------
+# Benchmark tool
+# ---------------------------------------------------------------------------
+add_executable(ocrpro_bench benchmarks/ocrpro_bench.cpp)
+target_link_libraries(ocrpro_bench PRIVATE ocrpro_core)
+
+# ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
 if(OCRPRO_BUILD_TESTS)
