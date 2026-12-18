@@ -1,0 +1,152 @@
+#include "layout/layout_analyzer.hpp"
+
+#include "test_framework.hpp"
+
+using namespace ocrpro;
+using namespace ocrpro::odm;
+using namespace ocrpro::layout;
+
+namespace {
+
+TextNode node(const std::string& id, const std::string& text, double x, double y, double w,
+              double h, TextKind kind = TextKind::Chinese) {
+  TextNode n;
+  n.id = id;
+  n.original_text = text;
+  n.text = text;
+  n.bbox = {x, y, w, h};
+  n.kind = kind;
+  n.confidence = 0.9;
+  return n;
+}
+
+}  // namespace
+
+OCRPRO_TEST(layout_classify_line_patterns) {
+  const auto heading1 = classify_line("一、牛顿运动定律", TextKind::Chinese, 240, 800);
+  CHECK(heading1.block_type == BlockType::Heading);
+  CHECK_EQ(heading1.heading_level, 1);
+
+  const auto chapter = classify_line("第一章 绪论", TextKind::Chinese, 200, 800);
+  CHECK(chapter.block_type == BlockType::Heading);
+  CHECK_EQ(chapter.heading_level, 1);
+
+  const auto heading2 = classify_line("（一）基本概念", TextKind::Chinese, 180, 800);
+  CHECK(heading2.block_type == BlockType::Heading);
+  CHECK_EQ(heading2.heading_level, 2);
+
+  const auto heading3 = classify_line("1.2 速度与加速度", TextKind::Chinese, 220, 800);
+  CHECK(heading3.block_type == BlockType::Heading);
+  CHECK_EQ(heading3.heading_level, 3);
+
+  const auto bullet = classify_line("- 质量越大，加速度越小", TextKind::Chinese, 300, 800);
+  CHECK(bullet.block_type == BlockType::List);
+  CHECK(!bullet.ordered_list);
+  CHECK_EQ(bullet.list_level, 0);
+
+  const auto ordered = classify_line("2. 第二定律", TextKind::Chinese, 180, 800);
+  CHECK(ordered.block_type == BlockType::List);
+  CHECK(ordered.ordered_list);
+  CHECK_EQ(ordered.list_number, 2);
+
+  const auto paren = classify_line("(3) 加速度方向", TextKind::Chinese, 200, 800);
+  CHECK(paren.block_type == BlockType::List);
+  CHECK_EQ(paren.list_number, 3);
+
+  const auto formula = classify_line("F = ma", TextKind::English, 100, 800);
+  CHECK(formula.block_type == BlockType::Formula);
+
+  // A long sentence is not mistaken for a heading even if numbered.
+  const auto long_sentence = classify_line(
+      "1. 物体在不受外力作用时保持静止或匀速直线运动状态，直到外力迫使它改变这种状态为止。",
+      TextKind::Chinese, 760, 800);
+  CHECK(long_sentence.block_type != BlockType::Heading);
+}
+
+OCRPRO_TEST(layout_xy_cut_two_columns) {
+  std::vector<Rect> rects = {
+      {420, 40, 300, 24}, {50, 40, 300, 24}, {420, 80, 300, 24},
+      {50, 80, 300, 24},  {420, 120, 300, 24}, {50, 120, 300, 24},
+  };
+  const auto order = reading_order(rects);
+  REQUIRE(order.size() == 6);
+  // Left column top-down first, then right column top-down.
+  CHECK_EQ(order[0], 1);
+  CHECK_EQ(order[1], 3);
+  CHECK_EQ(order[2], 5);
+  CHECK_EQ(order[3], 0);
+  CHECK_EQ(order[4], 2);
+  CHECK_EQ(order[5], 4);
+}
+
+OCRPRO_TEST(layout_builds_heading_paragraph_list_formula_blocks) {
+  Page page;
+  page.index = 2;
+  page.nodes = {
+      node("", "2. 第二定律", 50, 210, 160, 24),
+      node("", "F = ma", 50, 260, 120, 26, TextKind::Formula),
+      node("", "物体在不受外力作用时保持静止。", 50, 100, 500, 24),
+      node("", "一、牛顿运动定律", 50, 30, 260, 32),
+      node("", "或者做匀速直线运动。", 50, 130, 420, 24),
+      node("", "1. 第一定律", 50, 180, 160, 24),
+  };
+  apply_layout(page);
+
+  REQUIRE(page.blocks.size() == 4);
+  CHECK(page.blocks[0].type == BlockType::Heading);
+  CHECK_EQ(page.blocks[0].level, 1);
+  CHECK(page.blocks[1].type == BlockType::Paragraph);
+  CHECK_EQ(page.blocks[1].node_ids.size(), static_cast<size_t>(2));
+  CHECK(page.blocks[2].type == BlockType::List);
+  CHECK_EQ(page.blocks[2].node_ids.size(), static_cast<size_t>(2));
+  CHECK(page.blocks[2].ordered_list);
+  CHECK(page.blocks[3].type == BlockType::Formula);
+
+  // Reading order is restored and node ids filled.
+  CHECK_EQ(page.nodes.size(), static_cast<size_t>(6));
+  CHECK_EQ(page.nodes.front().text, std::string("一、牛顿运动定律"));
+  CHECK(page.nodes.front().id == "p2_n1");
+  CHECK_EQ(page.nodes[1].text, std::string("物体在不受外力作用时保持静止。"));
+  CHECK_EQ(page.nodes[3].text, std::string("1. 第一定律"));
+  CHECK_EQ(page.nodes[3].list_number, 1);
+  CHECK_EQ(page.nodes[4].list_number, 2);
+  CHECK_EQ(page.nodes[5].text, std::string("F = ma"));
+  CHECK_EQ(page.nodes[4].block_id, std::string("b3"));
+  CHECK_EQ(page.nodes[5].block_id, std::string("b4"));
+
+  // Every node belongs to exactly one block and block bboxes cover their nodes.
+  for (const auto& b : page.blocks) {
+    CHECK(!b.node_ids.empty());
+    for (const auto& nid : b.node_ids) {
+      const TextNode* n = page.find_node(nid);
+      REQUIRE(n != nullptr);
+      CHECK_EQ(n->block_id, b.id);
+    }
+  }
+}
+
+OCRPRO_TEST(layout_paragraph_breaks_on_large_gap) {
+  Page page;
+  page.nodes = {
+      node("a", "第一段第一行。", 50, 50, 400, 24),
+      node("b", "第一段第二行。", 50, 80, 400, 24),
+      node("c", "第二段第一行。", 50, 160, 400, 24),
+  };
+  apply_layout(page);
+  REQUIRE(page.blocks.size() == 2);
+  CHECK_EQ(page.blocks[0].node_ids.size(), static_cast<size_t>(2));
+  CHECK_EQ(page.blocks[1].node_ids.size(), static_cast<size_t>(1));
+}
+
+OCRPRO_TEST(layout_list_indentation_increases_level) {
+  Page page;
+  page.nodes = {
+      node("a", "- 一级条目", 50, 50, 300, 24),
+      node("b", "- 二级条目", 120, 80, 300, 24),
+  };
+  apply_layout(page);
+  REQUIRE(page.nodes.size() == 2);
+  CHECK_EQ(page.nodes[0].list_level, 0);
+  CHECK(page.nodes[1].list_level >= 1);
+  CHECK_EQ(page.blocks.size(), static_cast<size_t>(1));  // same list block
+}

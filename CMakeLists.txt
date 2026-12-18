@@ -29,6 +29,7 @@ add_library(ocrpro_core STATIC
   engine/image/stb_impl.cpp
   engine/image/preprocess.cpp
   engine/detection/detector.cpp
+  engine/layout/layout_analyzer.cpp
   engine/core/sha256.cpp
   engine/interfaces/recognition.cpp
   engine/recognition/replay_backend.cpp
@@ -64,6 +65,7 @@ if(OCRPRO_BUILD_TESTS)
     engine/tests/test_confidence.cpp
     engine/tests/test_image.cpp
     engine/tests/test_detector.cpp
+    engine/tests/test_layout.cpp
     engine/tests/test_ml.cpp
   )
   target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)
