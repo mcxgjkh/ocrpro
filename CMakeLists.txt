@@ -24,6 +24,7 @@ find_package(ZLIB REQUIRED)
 add_library(ocrpro_core STATIC
   engine/core/types.cpp
   engine/document/odm.cpp
+  engine/confidence/calibration.cpp
 )
 
 target_include_directories(ocrpro_core PUBLIC
@@ -48,6 +49,7 @@ if(OCRPRO_BUILD_TESTS)
   add_executable(ocrpro_core_tests
     engine/tests/test_main.cpp
     engine/tests/test_odm.cpp
+    engine/tests/test_confidence.cpp
   )
   target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)
   target_include_directories(ocrpro_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/tests)
