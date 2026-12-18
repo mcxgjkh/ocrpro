@@ -59,3 +59,6 @@ testdata/reports/*
 !testdata/reports/.gitkeep
 benchmarks/results/*
 !benchmarks/results/.gitkeep
+
+# Real user samples are local-only and must never be committed
+testdata/real/
