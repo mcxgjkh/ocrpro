@@ -25,11 +25,15 @@ add_library(ocrpro_core STATIC
   engine/core/types.cpp
   engine/document/odm.cpp
   engine/confidence/calibration.cpp
+  engine/image/image.cpp
+  engine/image/stb_impl.cpp
+  engine/image/preprocess.cpp
 )
 
 target_include_directories(ocrpro_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/engine
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party
+  ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
 )
 
 target_link_libraries(ocrpro_core PUBLIC ZLIB::ZLIB)
@@ -50,6 +54,7 @@ if(OCRPRO_BUILD_TESTS)
     engine/tests/test_main.cpp
     engine/tests/test_odm.cpp
     engine/tests/test_confidence.cpp
+    engine/tests/test_image.cpp
   )
   target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)
   target_include_directories(ocrpro_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/tests)
