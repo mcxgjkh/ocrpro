@@ -1,0 +1,408 @@
+#include "pdf/pdf_exporter.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+
+#include <zlib.h>
+
+namespace ocrpro::exporter {
+
+namespace {
+
+constexpr double kA4Width = 595.28;
+constexpr double kA4Height = 841.89;
+constexpr double kPxToPt = 0.75;  // 96 DPI pixels -> PDF points
+
+std::vector<uint32_t> utf8_to_codepoints(const std::string& s) {
+  std::vector<uint32_t> out;
+  size_t i = 0;
+  while (i < s.size()) {
+    const unsigned char c = static_cast<unsigned char>(s[i]);
+    uint32_t cp = 0xFFFD;
+    size_t len = 1;
+    if (c < 0x80) {
+      cp = c;
+    } else if ((c & 0xE0) == 0xC0 && i + 1 < s.size()) {
+      cp = ((c & 0x1F) << 6) | (s[i + 1] & 0x3F);
+      len = 2;
+    } else if ((c & 0xF0) == 0xE0 && i + 2 < s.size()) {
+      cp = ((c & 0x0F) << 12) | ((s[i + 1] & 0x3F) << 6) | (s[i + 2] & 0x3F);
+      len = 3;
+    } else if ((c & 0xF8) == 0xF0 && i + 3 < s.size()) {
+      cp = ((c & 0x07) << 18) | ((s[i + 1] & 0x3F) << 12) | ((s[i + 2] & 0x3F) << 6) |
+           (s[i + 3] & 0x3F);
+      len = 4;
+    }
+    out.push_back(cp > 0xFFFF ? 0xFFFD : cp);
+    i += len;
+  }
+  return out;
+}
+
+std::string utf16be_hex(const std::string& text, std::set<uint32_t>* used_codepoints) {
+  static const char* kHex = "0123456789ABCDEF";
+  std::string out;
+  for (uint32_t cp : utf8_to_codepoints(text)) {
+    if (used_codepoints) used_codepoints->insert(cp);
+    out.push_back(kHex[(cp >> 12) & 0xF]);
+    out.push_back(kHex[(cp >> 8) & 0xF]);
+    out.push_back(kHex[(cp >> 4) & 0xF]);
+    out.push_back(kHex[cp & 0xF]);
+  }
+  return out;
+}
+
+class PdfWriter {
+ public:
+  PdfWriter() : objects_(2) {}  // 1 = catalog, 2 = pages
+
+  int add_object(const std::string& body) {
+    objects_.push_back(body);
+    return static_cast<int>(objects_.size());
+  }
+
+  int add_stream(const std::string& dict_entries, const std::string& data) {
+    const std::string body = "<< " + dict_entries + " /Length " + std::to_string(data.size()) +
+                             " >>\nstream\n" + data + "\nendstream";
+    return add_object(body);
+  }
+
+  void set_object(int id, const std::string& body) {
+    if (id <= 0 || static_cast<size_t>(id) > objects_.size()) throw std::out_of_range("bad object id");
+    objects_[static_cast<size_t>(id - 1)] = body;
+  }
+
+  std::vector<uint8_t> finish(int root_object) {
+    std::string out = "%PDF-1.7\n%\xE2\xE3\xCF\xD3\n";
+    std::vector<size_t> offsets(objects_.size(), 0);
+    for (size_t i = 0; i < objects_.size(); ++i) {
+      offsets[i] = out.size();
+      out += std::to_string(i + 1) + " 0 obj\n" + objects_[i] + "\nendobj\n";
+    }
+    const size_t xref_offset = out.size();
+    out += "xref\n0 " + std::to_string(objects_.size() + 1) + "\n";
+    out += "0000000000 65535 f \n";
+    for (size_t i = 0; i < objects_.size(); ++i) {
+      char buf[32];
+      std::snprintf(buf, sizeof(buf), "%010zu 00000 n \n", offsets[i]);
+      out += buf;
+    }
+    out += "trailer\n<< /Size " + std::to_string(objects_.size() + 1) + " /Root " +
+           std::to_string(root_object) + " 0 R >>\nstartxref\n" + std::to_string(xref_offset) +
+           "\n%%EOF\n";
+    return std::vector<uint8_t>(out.begin(), out.end());
+  }
+
+ private:
+  std::vector<std::string> objects_;
+};
+
+std::string deflate_bytes(const std::vector<uint8_t>& input) {
+  uLongf bound = compressBound(static_cast<uLong>(input.size()));
+  std::string out;
+  out.resize(bound);
+  const int rc = compress2(reinterpret_cast<Bytef*>(out.data()), &bound, input.data(),
+                           static_cast<uLong>(input.size()), Z_DEFAULT_COMPRESSION);
+  if (rc != Z_OK) throw std::runtime_error("zlib compress failed");
+  out.resize(bound);
+  return out;
+}
+
+std::vector<uint8_t> image_to_rgb_bytes(const image::Image& img) {
+  const size_t pixels = static_cast<size_t>(img.width) * img.height;
+  if (img.channels == 3) return img.data;
+  std::vector<uint8_t> rgb(pixels * 3);
+  if (img.channels == 1) {
+    for (size_t i = 0; i < pixels; ++i) {
+      rgb[i * 3] = rgb[i * 3 + 1] = rgb[i * 3 + 2] = img.data[i];
+    }
+  } else {
+    for (size_t i = 0; i < pixels; ++i) {
+      rgb[i * 3] = img.data[i * 4];
+      rgb[i * 3 + 1] = img.data[i * 4 + 1];
+      rgb[i * 3 + 2] = img.data[i * 4 + 2];
+    }
+  }
+  return rgb;
+}
+
+std::string block_text(const odm::Page& page, const odm::LayoutBlock& block) {
+  std::string out;
+  bool first = true;
+  for (const auto& nid : block.node_ids) {
+    const auto* n = page.find_node(nid);
+    if (!n) continue;
+    if (!first) out += " ";
+    out += n->text;
+    first = false;
+  }
+  return out;
+}
+
+struct TextFlow {
+  double page_width = kA4Width;
+  double page_height = kA4Height;
+  double margin = 50.0;
+  double y = 0.0;
+  std::string content;
+
+  void begin() {
+    content += "BT\n";
+    y = page_height - margin;
+  }
+  void new_page() {
+    content += "ET\n";
+    begin();
+  }
+  void end() {
+    if (!content.empty()) content += "ET\n";
+  }
+  void line(const std::string& text, double size, double x, std::set<uint32_t>* used) {
+    if (y - size * 1.25 < margin) new_page();
+    y -= size * 1.25;
+    char buf[128];
+    std::snprintf(buf, sizeof(buf), "/F1 %.1f Tf\n1 0 0 1 %.2f %.2f Tm\n", size, x, y);
+    content += buf;
+    content += "<" + utf16be_hex(text, used) + "> Tj\n";
+  }
+  void paragraph(const std::string& text, double size, double indent, std::set<uint32_t>* used) {
+    const double usable = page_width - 2 * margin - indent;
+    std::string line_text;
+    double width = 0.0;
+    for (uint32_t cp : utf8_to_codepoints(text)) {
+      std::string ch;
+      if (cp < 0x80) {
+        ch.push_back(static_cast<char>(cp));
+      } else if (cp < 0x800) {
+        ch.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+        ch.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+      } else {
+        ch.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+        ch.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        ch.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+      }
+      const double cw = (cp < 0x80 ? (cp == ' ' ? 0.28 : 0.52) : 1.0) * size;
+      if (width + cw > usable && !line_text.empty()) {
+        line(line_text, size, margin + indent, used);
+        line_text.clear();
+        width = 0.0;
+      }
+      line_text += ch;
+      width += cw;
+    }
+    if (!line_text.empty()) line(line_text, size, margin + indent, used);
+  }
+};
+
+std::string build_tounicode(const std::set<uint32_t>& used) {
+  std::ostringstream out;
+  out << "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n"
+         "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
+         "/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n"
+         "1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n";
+  const std::vector<uint32_t> cps(used.begin(), used.end());
+  for (size_t start = 0; start < cps.size(); start += 100) {
+    const size_t count = std::min<size_t>(100, cps.size() - start);
+    out << count << " beginbfchar\n";
+    for (size_t i = 0; i < count; ++i) {
+      char buf[32];
+      std::snprintf(buf, sizeof(buf), "<%04X> <%04X>\n", cps[start + i], cps[start + i]);
+      out << buf;
+    }
+    out << "endbfchar\n";
+  }
+  out << "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n";
+  return out.str();
+}
+
+struct BuiltPage {
+  std::string content;
+  double width = kA4Width;
+  double height = kA4Height;
+  bool has_image = false;
+  int image_obj = 0;
+};
+
+}  // namespace
+
+std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions& options) {
+  if (doc.pages.empty()) throw std::invalid_argument("document has no pages");
+  if (options.fidelity && options.page_images.size() < doc.pages.size()) {
+    throw std::invalid_argument("fidelity PDF requires one page image per page");
+  }
+
+  std::set<uint32_t> used_codepoints;
+  std::vector<BuiltPage> built_pages;
+
+  if (!options.fidelity) {
+    for (const auto& page : doc.pages) {
+      TextFlow flow;
+      flow.begin();
+      for (const auto& block : page.blocks) {
+        const std::string text = block_text(page, block);
+        switch (block.type) {
+          case odm::BlockType::Heading: {
+            const int level = std::clamp(block.level <= 0 ? 1 : block.level, 1, 6);
+            const double sizes[] = {20.0, 17.0, 15.0, 13.5, 12.5, 12.5};
+            flow.paragraph(text, sizes[level - 1], 0.0, &used_codepoints);
+            break;
+          }
+          case odm::BlockType::List: {
+            for (const auto& nid : block.node_ids) {
+              const auto* n = page.find_node(nid);
+              if (!n) continue;
+              const std::string prefix =
+                  n->ordered_list ? (std::to_string(n->list_number) + ". ") : std::string("\u2022 ");
+              const double indent = 12.0 + std::max(0, n->list_level) * 14.0;
+              flow.paragraph(prefix + n->text, 11.5, indent, &used_codepoints);
+            }
+            break;
+          }
+          case odm::BlockType::Formula: {
+            std::string formula = block.formula_latex.empty() ? text : block.formula_latex;
+            if (block.unrecognized) {
+              formula = "[\u516c\u5f0f\u672a\u8bc6\u522b\uff0c\u8bf7\u6838\u5bf9\u539f\u56fe]";
+            }
+            flow.paragraph(formula, 12.0, 24.0, &used_codepoints);
+            break;
+          }
+          case odm::BlockType::Table: {
+            for (const auto& row : block.table_cells) {
+              std::string line_text;
+              for (size_t i = 0; i < row.size(); ++i) {
+                if (i > 0) line_text += " | ";
+                line_text += row[i];
+              }
+              flow.paragraph(line_text, 11.0, 12.0, &used_codepoints);
+            }
+            break;
+          }
+          case odm::BlockType::Image:
+            flow.paragraph("[\u56fe\u50cf\u533a\u57df]", 11.0, 0.0, &used_codepoints);
+            break;
+          default:
+            flow.paragraph(text, 11.5, 0.0, &used_codepoints);
+            break;
+        }
+      }
+      flow.end();
+      BuiltPage bp;
+      bp.content = flow.content;
+      bp.width = flow.page_width;
+      bp.height = flow.page_height;
+      built_pages.push_back(std::move(bp));
+    }
+  } else {
+    for (size_t pi = 0; pi < doc.pages.size(); ++pi) {
+      const auto& page = doc.pages[pi];
+      const image::Image& img = options.page_images[pi];
+      if (img.empty()) throw std::invalid_argument("fidelity PDF page image is empty");
+      const double pw = img.width * kPxToPt;
+      const double ph = img.height * kPxToPt;
+      std::string content = "q\n";
+      {
+        char buf[96];
+        std::snprintf(buf, sizeof(buf), "%.2f 0 0 %.2f 0 0 cm\n", pw, ph);
+        content += buf;
+      }
+      content += "/Im0 Do\nQ\nBT\n3 Tr\n";
+      for (const auto& n : page.nodes) {
+        const double size = std::max(6.0, n.bbox.h * kPxToPt * 0.8);
+        const double x = n.bbox.x * kPxToPt;
+        const double y = ph - n.bbox.bottom() * kPxToPt + 0.2 * size;
+        char buf[128];
+        std::snprintf(buf, sizeof(buf), "/F1 %.1f Tf\n1 0 0 1 %.2f %.2f Tm\n", size, x, y);
+        content += buf;
+        content += "<" + utf16be_hex(n.text, &used_codepoints) + "> Tj\n";
+      }
+      content += "ET\n";
+      BuiltPage bp;
+      bp.content = content;
+      bp.width = pw;
+      bp.height = ph;
+      bp.has_image = true;
+      built_pages.push_back(std::move(bp));
+    }
+  }
+
+  PdfWriter pdf;
+  // Object 1 catalog / 2 pages are reserved by the constructor.
+  // Object 3: Type0 font, 4: descendant CID font, 5: descriptor, 6: ToUnicode.
+  const int font_id = pdf.add_object(
+      "<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UTF16-H "
+      "/DescendantFonts [4 0 R] /ToUnicode 6 0 R >>");
+  pdf.add_object(
+      "<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light "
+      "/CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> "
+      "/FontDescriptor 5 0 R /DW 1000 >>");
+  pdf.add_object(
+      "<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 "
+      "/FontBBox [-25 -254 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 "
+      "/CapHeight 880 /StemV 93 >>");
+  const int tounicode_id = pdf.add_stream("", build_tounicode(used_codepoints));
+  (void)font_id;
+  (void)tounicode_id;
+
+  std::vector<int> page_object_ids;
+  for (auto& bp : built_pages) {
+    std::string resources = "<< /Font << /F1 3 0 R >>";
+    if (bp.has_image) {
+      const image::Image& img = options.page_images[&bp - built_pages.data()];
+      const std::string compressed = deflate_bytes(image_to_rgb_bytes(img));
+      bp.image_obj = pdf.add_stream(
+          "/Type /XObject /Subtype /Image /Width " + std::to_string(img.width) + " /Height " +
+              std::to_string(img.height) + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode",
+          compressed);
+      resources += " /XObject << /Im0 " + std::to_string(bp.image_obj) + " 0 R >>";
+    }
+    resources += " >>";
+    const int content_id = pdf.add_stream("", bp.content);
+    char buf[256];
+    std::snprintf(buf, sizeof(buf),
+                  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources %s "
+                  "/Contents %d 0 R >>",
+                  bp.width, bp.height, resources.c_str(), content_id);
+    page_object_ids.push_back(pdf.add_object(buf));
+  }
+
+  std::string kids;
+  for (size_t i = 0; i < page_object_ids.size(); ++i) {
+    if (i > 0) kids += " ";
+    kids += std::to_string(page_object_ids[i]) + " 0 R";
+  }
+  pdf.set_object(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  pdf.set_object(2, "<< /Type /Pages /Kids [" + kids + "] /Count " +
+                        std::to_string(page_object_ids.size()) + " >>");
+  return pdf.finish(1);
+}
+
+PdfExportResult export_pdf(const odm::Document& doc, const std::string& output_path,
+                           const PdfExportOptions& options) {
+  PdfExportResult result;
+  result.output_path = output_path;
+  try {
+    const auto bytes = build_pdf(doc, options);
+    std::ofstream out(output_path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+      result.error = "cannot open output file: " + output_path;
+      return result;
+    }
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    if (!out) {
+      result.error = "failed writing PDF";
+      return result;
+    }
+    result.bytes_written = bytes.size();
+    result.ok = true;
+  } catch (const std::exception& e) {
+    result.error = e.what();
+  }
+  return result;
+}
+
+}  // namespace ocrpro::exporter

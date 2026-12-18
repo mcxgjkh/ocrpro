@@ -33,6 +33,7 @@ add_library(ocrpro_core STATIC
   engine/pipeline/pipeline.cpp
   exporter/zip_writer.cpp
   exporter/docx/docx_exporter.cpp
+  exporter/pdf/pdf_exporter.cpp
   engine/core/sha256.cpp
   engine/interfaces/recognition.cpp
   engine/recognition/replay_backend.cpp
@@ -73,6 +74,7 @@ if(OCRPRO_BUILD_TESTS)
     engine/tests/test_layout.cpp
     engine/tests/test_pipeline.cpp
     engine/tests/test_export_docx.cpp
+    engine/tests/test_export_pdf.cpp
     engine/tests/test_ml.cpp
   )
   target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)
