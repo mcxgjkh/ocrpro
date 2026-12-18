@@ -134,17 +134,18 @@ private fun NodeEditor(node: OcrNode, onTextChange: (String) -> Unit, onConfirm:
         node.needsReview -> Color(0xFFFFF3C4) // 低置信度黄色提醒
         else -> MaterialTheme.colorScheme.surface
     }
+    val confidenceText = "%.2f".format(node.confidence)
+    val labelText = if (node.originalHighlighter) {
+        "置信度 $confidenceText · 原稿荧光笔"
+    } else {
+        "置信度 $confidenceText"
+    }
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         OutlinedTextField(
             value = node.text,
             onValueChange = onTextChange,
             modifier = Modifier.fillMaxWidth().background(container),
-            label = {
-                Text(
-                    "置信度 ${"%.2f".format(node.confidence)}" +
-                        if (node.originalHighlighter) " · 原稿荧光笔" else "")
-                )
-            },
+            label = { Text(labelText) },
             supportingText = {
                 Row {
                     if (node.needsReview) {
