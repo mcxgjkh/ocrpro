@@ -105,6 +105,7 @@ std::vector<DetectedRegion> ClassicalTextDetector::detect(
                                const int ch = c.y1 - c.y0 + 1;
                                if (ch < options.min_component_height && cw < options.min_component_height)
                                  return true;
+                               if (c.area < options.min_component_area) return true;
                                if (ch > max_dim / 2 || cw > max_dim / 2) return true;
                                // Long thin lines (borders, underlines) are not glyphs.
                                if (cw > 20 * ch && cw > 100) return true;
@@ -159,7 +160,7 @@ std::vector<DetectedRegion> ClassicalTextDetector::detect(
 
   std::vector<DetectedRegion> regions;
   for (const auto& lg : lines) {
-    if (lg.box.h < options.min_line_height || lg.box.w < options.min_line_width) continue;
+    if (lg.box.h < 2.0 || lg.box.w < 2.0) continue;
     DetectedRegion r;
     // Small padding helps recognition models keep ascenders/descenders intact.
     const double pad = std::max(2.0, lg.box.h * 0.08);
@@ -174,6 +175,60 @@ std::vector<DetectedRegion> ClassicalTextDetector::detect(
     regions.push_back(std::move(r));
   }
 
+  // Post-pass: the greedy grouping above can split one visual line into word-sized
+  // fragments when glyph heights vary (descenders, apostrophes, mixed CJK/Latin).
+  // Merge fragments that share a baseline and are separated by a normal word gap.
+  bool changed = true;
+  while (changed) {
+    changed = false;
+    std::sort(regions.begin(), regions.end(), [](const DetectedRegion& a, const DetectedRegion& b) {
+      if (std::abs(a.rect.y - b.rect.y) > std::min(a.rect.h, b.rect.h) * 0.5) return a.rect.y < b.rect.y;
+      return a.rect.x < b.rect.x;
+    });
+    for (size_t i = 0; i < regions.size() && !changed; ++i) {
+      for (size_t j = i + 1; j < regions.size(); ++j) {
+        const Rect& a = regions[i].rect;
+        const Rect& b = regions[j].rect;
+        const double overlap_y = std::min(a.bottom(), b.bottom()) - std::max(a.y, b.y);
+        const double min_h = std::min(a.h, b.h);
+        const double max_h = std::max(a.h, b.h);
+        const double gap = a.x > b.right() ? a.x - b.right() : (b.x > a.right() ? b.x - a.right() : 0.0);
+        // Absorb small punctuation/thin-stroke fragments (e.g. "=", "、") that sit inside
+        // a taller line's vertical band.
+        const bool small_fragment = min_h < max_h * 0.5;
+        if (small_fragment) {
+          const Rect& big = a.h >= b.h ? a : b;
+          const Rect& small = a.h >= b.h ? b : a;
+          const double center_y = small.y + small.h / 2.0;
+          if (center_y < big.y - big.h * 0.25 || center_y > big.bottom() + big.h * 0.25) continue;
+          if (gap > max_h * 1.6) continue;
+        } else {
+          if (overlap_y < min_h * 0.55) continue;
+          if (min_h / max_h < 0.45) continue;
+          // Word gap tolerance; also absorb stray fragments sitting inside the line band.
+          if (gap > max_h * 1.25) continue;
+        }
+        Rect merged = a.united(b);
+        // Avoid swallowing two distant columns via a chain of tiny fragments.
+        if (merged.w > std::max(a.w, b.w) + max_h * 6.0 && gap > max_h * 0.8) continue;
+        regions[i].rect = merged;
+        regions[i].score = std::max(regions[i].score, regions[j].score);
+        regions[i].quad = rect_to_quad(merged);
+        regions.erase(regions.begin() + static_cast<long>(j));
+        changed = true;
+        break;
+      }
+    }
+  }
+
+  // Final size gate after fragment merging (thin "=" bars may form tiny regions that
+  // are absorbed into their text line above; anything still tiny is noise).
+  regions.erase(std::remove_if(regions.begin(), regions.end(),
+                               [&](const DetectedRegion& r) {
+                                 return r.rect.h < options.min_line_height ||
+                                        r.rect.w < options.min_line_width;
+                               }),
+                regions.end());
   std::sort(regions.begin(), regions.end(), [](const DetectedRegion& a, const DetectedRegion& b) {
     if (std::abs(a.rect.y - b.rect.y) > std::min(a.rect.h, b.rect.h) * 0.5) return a.rect.y < b.rect.y;
     return a.rect.x < b.rect.x;

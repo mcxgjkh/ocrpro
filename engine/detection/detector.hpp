@@ -13,8 +13,8 @@ struct TextDetectorOptions {
   int adaptive_block = 31;
   double adaptive_c = 10.0;
   /// Components smaller than this (px) are treated as noise.
-  int min_component_height = 4;
-  int min_component_area = 6;
+  int min_component_height = 2;
+  int min_component_area = 3;
   /// Maximum horizontal gap between components of the same line, relative to line height.
   double max_gap_ratio = 1.5;
   /// Text lines shorter than this (px) are dropped.
