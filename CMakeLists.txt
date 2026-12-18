@@ -9,6 +9,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 option(OCRPRO_BUILD_TESTS "Build the engine unit tests" ON)
 option(OCRPRO_BUILD_SHARED "Build the shared C ABI library (libocrpro)" ON)
 option(OCRPRO_BUILD_BENCH "Build the ocrpro_bench benchmark tool" ON)
+option(OCRPRO_BUILD_CLI "Build the ocrpro_cli tool" ON)
 option(OCRPRO_ENABLE_SANITIZERS "Enable address/undefined sanitizers for tests" OFF)
 
 if(MSVC)
@@ -84,8 +85,10 @@ if(OCRPRO_BUILD_BENCH)
   target_link_libraries(ocrpro_bench PRIVATE ocrpro_core)
 endif()
 
-add_executable(ocrpro_cli apps/cli/ocrpro_cli.cpp)
-target_link_libraries(ocrpro_cli PRIVATE ocrpro_core)
+if(OCRPRO_BUILD_CLI)
+  add_executable(ocrpro_cli apps/cli/ocrpro_cli.cpp)
+  target_link_libraries(ocrpro_cli PRIVATE ocrpro_core)
+endif()
 
 # ---------------------------------------------------------------------------
 # Tests
