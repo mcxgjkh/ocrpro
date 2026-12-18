@@ -1,0 +1,80 @@
+#include "capi/ocrpro_c_api.h"
+
+#include <cstring>
+#include <fstream>
+#include <string>
+
+#include "test_framework.hpp"
+
+OCRPRO_TEST(capi_version_and_error_handling) {
+  CHECK(ocrpro_version() != nullptr);
+  CHECK(std::strlen(ocrpro_version()) > 0);
+  CHECK(std::strlen(ocrpro_last_error()) == 0);
+
+  OcrproDocument* bad = ocrpro_document_from_json("{not json");
+  CHECK(bad == nullptr);
+  CHECK(std::strlen(ocrpro_last_error()) > 0);
+}
+
+OCRPRO_TEST(capi_document_edit_roundtrip_and_exports) {
+  const char* json = R"({
+    "odm_version": "1.0.0",
+    "metadata": {"title": "C API note"},
+    "pages": [{
+      "index": 0,
+      "width": 600, "height": 800,
+      "layout_blocks": [
+        {"id": "b1", "type": "paragraph", "bbox": {"x":50,"y":50,"w":400,"h":30}, "node_ids": ["n1"]}
+      ],
+      "ocr_results": [{
+        "id": "n1",
+        "original_text": "原始文本",
+        "text": "原始文本",
+        "confidence": 0.5,
+        "confidence_level": "low",
+        "kind": "zh",
+        "bbox": {"x":50,"y":50,"w":400,"h":30},
+        "block_id": "b1",
+        "needs_review": true
+      }]
+    }],
+    "confidence_info": {"review_count": 1}
+  })";
+  OcrproDocument* doc = ocrpro_document_from_json(json);
+  REQUIRE(doc != nullptr);
+  CHECK_EQ(ocrpro_document_page_count(doc), 1);
+  CHECK_EQ(ocrpro_document_review_count(doc), 1);
+
+  char* out_json = ocrpro_document_to_json(doc, 2);
+  REQUIRE(out_json != nullptr);
+  CHECK(std::string(out_json).find("原始文本") != std::string::npos);
+  ocrpro_free(out_json);
+
+  CHECK(ocrpro_document_apply_edit(doc, 0, "n1", "修改后的文本"));
+  CHECK_EQ(ocrpro_document_review_count(doc), 0);
+  out_json = ocrpro_document_to_json(doc, 0);
+  REQUIRE(out_json != nullptr);
+  const std::string edited(out_json);
+  CHECK(edited.find("修改后的文本") != std::string::npos);
+  CHECK(edited.find("original_text") != std::string::npos);
+  CHECK(edited.find("原始文本") != std::string::npos);
+  ocrpro_free(out_json);
+
+  CHECK(ocrpro_document_undo(doc));
+  CHECK_EQ(ocrpro_document_review_count(doc), 1);
+  CHECK(ocrpro_document_confirm(doc, 0, "n1"));
+  CHECK_EQ(ocrpro_document_review_count(doc), 0);
+
+  CHECK_EQ(ocrpro_export_docx(doc, "/tmp/ocrpro_test_capi.docx", 0, 0), 1);
+  CHECK_EQ(ocrpro_export_pdf(doc, "/tmp/ocrpro_test_capi.pdf", 0, nullptr, 0), 1);
+  CHECK_EQ(ocrpro_export_pdf(doc, "/tmp/ocrpro_test_capi_fidelity.pdf", 1, nullptr, 0), 0);
+  CHECK(std::strlen(ocrpro_last_error()) > 0);
+
+  // Missing node id is an error but does not corrupt the document.
+  CHECK_EQ(ocrpro_document_apply_edit(doc, 0, "missing", "x"), 0);
+  ocrpro_document_destroy(doc);
+
+  // Simple C ABI smoke test for NULL arguments.
+  CHECK_EQ(ocrpro_document_page_count(nullptr), -1);
+  CHECK_EQ(ocrpro_document_confirm(nullptr, 0, "x"), 0);
+}

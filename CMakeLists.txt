@@ -61,6 +61,21 @@ if(OCRPRO_ENABLE_SANITIZERS AND NOT MSVC)
 endif()
 
 # ---------------------------------------------------------------------------
+# Shared C ABI library consumed by Android (JNI) and Windows (P/Invoke)
+# ---------------------------------------------------------------------------
+if(OCRPRO_BUILD_SHARED)
+  add_library(ocrpro SHARED
+    engine/capi/ocrpro_c_api.cpp
+  )
+  target_include_directories(ocrpro PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/engine
+  )
+  target_link_libraries(ocrpro PRIVATE ocrpro_core)
+  target_compile_definitions(ocrpro PRIVATE OCRPRO_BUILDING_DLL)
+  set_target_properties(ocrpro PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+endif()
+
+# ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
 if(OCRPRO_BUILD_TESTS)
@@ -75,9 +90,13 @@ if(OCRPRO_BUILD_TESTS)
     engine/tests/test_pipeline.cpp
     engine/tests/test_export_docx.cpp
     engine/tests/test_export_pdf.cpp
+    engine/tests/test_capi.cpp
     engine/tests/test_ml.cpp
   )
   target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)
+  if(OCRPRO_BUILD_SHARED)
+    target_link_libraries(ocrpro_core_tests PRIVATE ocrpro)
+  endif()
   target_include_directories(ocrpro_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/tests)
   add_test(NAME ocrpro_core_tests COMMAND ocrpro_core_tests)
 endif()
