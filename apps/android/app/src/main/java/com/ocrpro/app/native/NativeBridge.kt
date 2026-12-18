@@ -1,0 +1,32 @@
+package com.ocrpro.app.native
+
+/**
+ * JNI binding for the shared C++ engine (libocrpro_jni.so).
+ * Handles are opaque pointers to OcrproDocument; always destroy them in `use`-like fashion.
+ */
+object NativeBridge {
+    init {
+        System.loadLibrary("ocrpro_jni")
+    }
+
+    external fun nativeVersion(): String
+    external fun documentFromJson(json: String): Long
+    external fun documentToJson(handle: Long, indent: Int): String
+    external fun applyEdit(handle: Long, pageIndex: Int, nodeId: String, newText: String): Boolean
+    external fun confirmNode(handle: Long, pageIndex: Int, nodeId: String): Boolean
+    external fun undo(handle: Long): Boolean
+    external fun exportDocx(
+        handle: Long,
+        outputPath: String,
+        preserveLayout: Boolean,
+        includeReviewHighlights: Boolean,
+    ): Boolean
+    external fun exportPdf(
+        handle: Long,
+        outputPath: String,
+        fidelity: Boolean,
+        pageImagePaths: Array<String>,
+    ): Boolean
+    external fun destroy(handle: Long)
+    external fun lastError(): String
+}
