@@ -1,0 +1,40 @@
+{
+  "id": "formula_notes_01",
+  "scenario": "formula",
+  "image": "original/formula/formula_notes_01.png",
+  "reference_status": "verified_synthetic",
+  "source": "synthetic_generated",
+  "reference_lines": [
+    "F = ma",
+    "E = mc^2",
+    "v = s / t",
+    "a = (v2 - v1) / t"
+  ],
+  "reference_text": "F = ma\nE = mc^2\nv = s / t\na = (v2 - v1) / t",
+  "boxes": [
+    {
+      "x": 67,
+      "y": 73,
+      "w": 127,
+      "h": 31
+    },
+    {
+      "x": 62,
+      "y": 183,
+      "w": 174,
+      "h": 31
+    },
+    {
+      "x": 64,
+      "y": 278,
+      "w": 135,
+      "h": 34
+    },
+    {
+      "x": 69,
+      "y": 372,
+      "w": 251,
+      "h": 37
+    }
+  ]
+}

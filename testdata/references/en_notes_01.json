@@ -1,0 +1,33 @@
+{
+  "id": "en_notes_01",
+  "scenario": "english",
+  "image": "original/english/en_notes_01.png",
+  "reference_status": "verified_synthetic",
+  "source": "synthetic_generated",
+  "reference_lines": [
+    "Newton's Second Law",
+    "Force equals mass times acceleration.",
+    "F = m a is valid for constant mass systems."
+  ],
+  "reference_text": "Newton's Second Law\nForce equals mass times acceleration.\nF = m a is valid for constant mass systems.",
+  "boxes": [
+    {
+      "x": 70,
+      "y": 72,
+      "w": 367,
+      "h": 32
+    },
+    {
+      "x": 71,
+      "y": 182,
+      "w": 628,
+      "h": 39
+    },
+    {
+      "x": 68,
+      "y": 277,
+      "w": 711,
+      "h": 39
+    }
+  ]
+}

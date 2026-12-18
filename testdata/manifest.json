@@ -1,0 +1,86 @@
+{
+  "dataset": "synthetic-baseline-v1",
+  "source": "synthetic_generated",
+  "note": "Rendered with system fonts; verified_synthetic references. Not real handwriting.",
+  "samples": [
+    {
+      "id": "zh_notes_01",
+      "scenario": "chinese",
+      "image": "original/chinese/zh_notes_01.png",
+      "reference": "references/zh_notes_01.json",
+      "sha256": "8f21bd5ff83147e3d85a7a15a04237bf99d58114406a391f686f0893e1eb4f59",
+      "width": 900,
+      "height": 620
+    },
+    {
+      "id": "zh_notes_02",
+      "scenario": "chinese",
+      "image": "original/chinese/zh_notes_02.png",
+      "reference": "references/zh_notes_02.json",
+      "sha256": "d760958316d7c24b306e9440e743dc25bd53df3e0c2b13af458e7a59a78e741e",
+      "width": 900,
+      "height": 620
+    },
+    {
+      "id": "en_notes_01",
+      "scenario": "english",
+      "image": "original/english/en_notes_01.png",
+      "reference": "references/en_notes_01.json",
+      "sha256": "91f384989c974be071f7221002595e8a7ce11c9dcb706252f60e51aeaf0f66c1",
+      "width": 900,
+      "height": 620
+    },
+    {
+      "id": "en_notes_02",
+      "scenario": "english",
+      "image": "original/english/en_notes_02.png",
+      "reference": "references/en_notes_02.json",
+      "sha256": "fdc6578184fc0cbeffbf4bee3019680bc01b187bfa341c8a55bf79cd70151a23",
+      "width": 900,
+      "height": 620
+    },
+    {
+      "id": "mixed_notes_01",
+      "scenario": "mixed",
+      "image": "original/mixed/mixed_notes_01.png",
+      "reference": "references/mixed_notes_01.json",
+      "sha256": "c3279fc646d75e47838e336f82c6bf1c991022d68ba03490efb29b72c5a9a610",
+      "width": 900,
+      "height": 620
+    },
+    {
+      "id": "mixed_notes_02",
+      "scenario": "mixed",
+      "image": "original/mixed/mixed_notes_02.png",
+      "reference": "references/mixed_notes_02.json",
+      "sha256": "a4c6bf825b410596c102ea2ee9939dd4bf736368abd5bb2712c2d2db5bacb429",
+      "width": 900,
+      "height": 620
+    },
+    {
+      "id": "formula_notes_01",
+      "scenario": "formula",
+      "image": "original/formula/formula_notes_01.png",
+      "reference": "references/formula_notes_01.json",
+      "sha256": "dc305ddd45cf226bea2db326a980a5a1df5a7879969219333eb0b3d2bf999568",
+      "width": 900,
+      "height": 620
+    },
+    {
+      "id": "layout_two_column",
+      "scenario": "complex_layout",
+      "image": "original/complex_layout/layout_two_column.png",
+      "reference": "references/layout_two_column.json",
+      "sha256": "97f35fe2cd172c97e88499638daf3c526a993437b0cf7762ba29f7f5ce3942f7",
+      "width": 1000,
+      "height": 560
+    }
+  ],
+  "pdf_samples": [
+    {
+      "id": "scan_note",
+      "path": "original/pdf/scan_note.pdf",
+      "reference": "references/mixed_notes_01.json"
+    }
+  ]
+}

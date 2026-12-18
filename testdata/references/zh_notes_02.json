@@ -1,0 +1,33 @@
+{
+  "id": "zh_notes_02",
+  "scenario": "chinese",
+  "image": "original/chinese/zh_notes_02.png",
+  "reference_status": "verified_synthetic",
+  "source": "synthetic_generated",
+  "reference_lines": [
+    "课堂笔记",
+    "函数在某点连续的定义。",
+    "极限存在且等于函数值。"
+  ],
+  "reference_text": "课堂笔记\n函数在某点连续的定义。\n极限存在且等于函数值。",
+  "boxes": [
+    {
+      "x": 62,
+      "y": 76,
+      "w": 144,
+      "h": 41
+    },
+    {
+      "x": 65,
+      "y": 186,
+      "w": 382,
+      "h": 43
+    },
+    {
+      "x": 63,
+      "y": 281,
+      "w": 382,
+      "h": 42
+    }
+  ]
+}

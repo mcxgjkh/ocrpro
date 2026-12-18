@@ -1,0 +1,33 @@
+{
+  "id": "en_notes_02",
+  "scenario": "english",
+  "image": "original/english/en_notes_02.png",
+  "reference_status": "verified_synthetic",
+  "source": "synthetic_generated",
+  "reference_lines": [
+    "Lecture 3 - Kinematics",
+    "Velocity is the rate of change of position.",
+    "Acceleration is the rate of change of velocity."
+  ],
+  "reference_text": "Lecture 3 - Kinematics\nVelocity is the rate of change of position.\nAcceleration is the rate of change of velocity.",
+  "boxes": [
+    {
+      "x": 69,
+      "y": 72,
+      "w": 376,
+      "h": 32
+    },
+    {
+      "x": 69,
+      "y": 182,
+      "w": 673,
+      "h": 39
+    },
+    {
+      "x": 66,
+      "y": 277,
+      "w": 741,
+      "h": 39
+    }
+  ]
+}

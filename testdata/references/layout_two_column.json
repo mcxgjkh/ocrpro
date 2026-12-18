@@ -1,0 +1,54 @@
+{
+  "id": "layout_two_column",
+  "scenario": "complex_layout",
+  "image": "original/complex_layout/layout_two_column.png",
+  "reference_status": "verified_synthetic",
+  "source": "synthetic_generated",
+  "reference_lines": [
+    "一、左边栏",
+    "Left column line one.",
+    "Left column line two.",
+    "二、右边栏",
+    "Right column line one.",
+    "Right column line two."
+  ],
+  "reference_text": "一、左边栏\nLeft column line one.\nLeft column line two.\n二、右边栏\nRight column line one.\nRight column line two.",
+  "boxes": [
+    {
+      "x": 59,
+      "y": 75,
+      "w": 158,
+      "h": 38
+    },
+    {
+      "x": 53,
+      "y": 171,
+      "w": 320,
+      "h": 33
+    },
+    {
+      "x": 59,
+      "y": 266,
+      "w": 320,
+      "h": 33
+    },
+    {
+      "x": 559,
+      "y": 75,
+      "w": 158,
+      "h": 38
+    },
+    {
+      "x": 557,
+      "y": 172,
+      "w": 341,
+      "h": 40
+    },
+    {
+      "x": 554,
+      "y": 267,
+      "w": 341,
+      "h": 40
+    }
+  ]
+}
