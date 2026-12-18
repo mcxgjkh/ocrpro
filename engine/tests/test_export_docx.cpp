@@ -3,6 +3,7 @@
 #include <string>
 
 #include "test_framework.hpp"
+#include "test_paths.hpp"
 
 using namespace ocrpro;
 using namespace ocrpro::odm;
@@ -181,13 +182,13 @@ OCRPRO_TEST(docx_archive_and_file_export) {
   CHECK_EQ(bytes[2], static_cast<uint8_t>(3));
   CHECK_EQ(bytes[3], static_cast<uint8_t>(4));
 
-  const std::string path = "/tmp/ocrpro_test_export.docx";
+  const std::string path = ::ocrpro::test::temp_path("ocrpro_test_export.docx");
   const auto res = export_docx(doc, path, {});
   CHECK_MSG(res.ok, res.error);
   CHECK(res.bytes_written == bytes.size());
 
   Document empty;
-  const auto bad = export_docx(empty, "/tmp/ocrpro_test_empty.docx", {});
+  const auto bad = export_docx(empty, ::ocrpro::test::temp_path("ocrpro_test_empty.docx"), {});
   CHECK(!bad.ok);
   CHECK(!bad.error.empty());
 }

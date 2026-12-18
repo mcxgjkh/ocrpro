@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install build deps
-        run: sudo apt-get update && sudo apt-get install -y ninja-build zlib1g-dev
+        run: sudo apt-get update && sudo apt-get install -y ninja-build zlib1g-dev poppler-utils
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOCRPRO_BUILD_TESTS=ON -DOCRPRO_BUILD_SHARED=ON
       - name: Build
@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Python test deps
-        run: pip install pillow pypdf python-docx
+        run: pip install pillow pypdf python-docx reportlab
       - name: Run Python tests
         run: python -m unittest discover -s tools/tests -v
       - name: Validate exports produced by tests

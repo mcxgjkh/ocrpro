@@ -3,6 +3,7 @@
 #include <string>
 
 #include "test_framework.hpp"
+#include "test_paths.hpp"
 
 using namespace ocrpro;
 using namespace ocrpro::odm;
@@ -72,7 +73,7 @@ OCRPRO_TEST(pdf_text_export_contains_font_and_tounicode) {
   CHECK(text.find("startxref") != std::string::npos);
   CHECK(text.find("%%EOF") != std::string::npos);
 
-  const std::string path = "/tmp/ocrpro_test_text.pdf";
+  const std::string path = ::ocrpro::test::temp_path("ocrpro_test_text.pdf");
   const auto res = export_pdf(doc, path, {});
   CHECK_MSG(res.ok, res.error);
   CHECK(res.bytes_written == bytes.size());
@@ -90,7 +91,7 @@ OCRPRO_TEST(pdf_fidelity_embeds_image_and_invisible_text) {
   CHECK(text.find("3 Tr") != std::string::npos);  // invisible text rendering mode
   CHECK(text.find("/MediaBox [0 0 300.00 225.00]") != std::string::npos);  // 400x300 px at 96dpi
 
-  const std::string path = "/tmp/ocrpro_test_fidelity.pdf";
+  const std::string path = ::ocrpro::test::temp_path("ocrpro_test_fidelity.pdf");
   const auto res = export_pdf(doc, path, options);
   CHECK_MSG(res.ok, res.error);
 }
@@ -115,5 +116,5 @@ OCRPRO_TEST(pdf_export_rejects_invalid_requests) {
     threw = true;
   }
   CHECK(threw);
-  CHECK(!export_pdf(doc, "/tmp/x.pdf", fidelity_without_images).ok);
+  CHECK(!export_pdf(doc, ::ocrpro::test::temp_path("x.pdf"), fidelity_without_images).ok);
 }

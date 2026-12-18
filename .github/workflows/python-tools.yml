@@ -18,7 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install pillow pypdf python-docx
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: pip install pillow pypdf python-docx reportlab
       - name: Run unit tests
         run: python -m unittest discover -s tools/tests -v
       - name: Regenerate synthetic dataset into temp dir and check manifest

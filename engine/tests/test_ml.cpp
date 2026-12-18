@@ -10,6 +10,7 @@
 #include "recognition/replay_backend.hpp"
 #include "runtime/runtime_probe.hpp"
 #include "test_framework.hpp"
+#include "test_paths.hpp"
 
 using namespace ocrpro;
 using namespace ocrpro::ml;
@@ -62,7 +63,7 @@ OCRPRO_TEST(sha256_matches_known_vectors) {
   CHECK_EQ(sha256_hex(data),
            std::string("cd2df694e424bc7968cc37f47751019e5ca0cd1bdf2e479ea537c3a1c32ee1aa"));
 
-  const fs::path path = "/tmp/ocrpro_test_sha_file.bin";
+  const fs::path path = ::ocrpro::test::temp_path("ocrpro_test_sha_file.bin");
   write_temp_file(path, data);
   CHECK_EQ(sha256_file_hex(path.string()),
            std::string("cd2df694e424bc7968cc37f47751019e5ca0cd1bdf2e479ea537c3a1c32ee1aa"));
@@ -105,8 +106,8 @@ OCRPRO_TEST(model_registry_validates_and_serializes) {
 }
 
 OCRPRO_TEST(model_store_install_activate_rollback) {
-  const fs::path root = "/tmp/ocrpro_test_store";
-  const fs::path src = "/tmp/ocrpro_test_store_src";
+  const fs::path root = ::ocrpro::test::temp_path("ocrpro_test_store");
+  const fs::path src = ::ocrpro::test::temp_path("ocrpro_test_store_src");
   std::error_code ec;
   fs::remove_all(root, ec);
   fs::remove_all(src, ec);

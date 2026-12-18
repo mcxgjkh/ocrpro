@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "test_framework.hpp"
+#include "test_paths.hpp"
 
 using namespace ocrpro;
 using namespace ocrpro::image;
@@ -80,7 +81,7 @@ OCRPRO_TEST(image_png_roundtrip) {
   const std::vector<uint8_t> png = encode_png(img);
   CHECK(png.size() > 20);
 
-  const std::string path = "/tmp/ocrpro_test_roundtrip.png";
+  const std::string path = ::ocrpro::test::temp_path("ocrpro_test_roundtrip.png");
   save_png(path, img);
   const Image loaded = load(path);
   CHECK_EQ(loaded.width, 7);
@@ -91,7 +92,7 @@ OCRPRO_TEST(image_png_roundtrip) {
 
   bool threw = false;
   try {
-    load("/tmp/does_not_exist_ocrpro.png");
+    load(::ocrpro::test::temp_path("does_not_exist_ocrpro.png"));
   } catch (const std::runtime_error&) {
     threw = true;
   }

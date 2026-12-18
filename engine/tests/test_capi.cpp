@@ -5,6 +5,7 @@
 #include <string>
 
 #include "test_framework.hpp"
+#include "test_paths.hpp"
 
 OCRPRO_TEST(capi_version_and_error_handling) {
   CHECK(ocrpro_version() != nullptr);
@@ -65,9 +66,9 @@ OCRPRO_TEST(capi_document_edit_roundtrip_and_exports) {
   CHECK(ocrpro_document_confirm(doc, 0, "n1"));
   CHECK_EQ(ocrpro_document_review_count(doc), 0);
 
-  CHECK_EQ(ocrpro_export_docx(doc, "/tmp/ocrpro_test_capi.docx", 0, 0), 1);
-  CHECK_EQ(ocrpro_export_pdf(doc, "/tmp/ocrpro_test_capi.pdf", 0, nullptr, 0), 1);
-  CHECK_EQ(ocrpro_export_pdf(doc, "/tmp/ocrpro_test_capi_fidelity.pdf", 1, nullptr, 0), 0);
+  CHECK_EQ(ocrpro_export_docx(doc, ::ocrpro::test::temp_path("ocrpro_test_capi.docx").c_str(), 0, 0), 1);
+  CHECK_EQ(ocrpro_export_pdf(doc, ::ocrpro::test::temp_path("ocrpro_test_capi.pdf").c_str(), 0, nullptr, 0), 1);
+  CHECK_EQ(ocrpro_export_pdf(doc, ::ocrpro::test::temp_path("ocrpro_test_capi_fidelity.pdf").c_str(), 1, nullptr, 0), 0);
   CHECK(std::strlen(ocrpro_last_error()) > 0);
 
   // Missing node id is an error but does not corrupt the document.
