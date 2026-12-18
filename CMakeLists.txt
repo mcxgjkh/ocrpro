@@ -28,6 +28,7 @@ add_library(ocrpro_core STATIC
   engine/image/image.cpp
   engine/image/stb_impl.cpp
   engine/image/preprocess.cpp
+  engine/detection/detector.cpp
 )
 
 target_include_directories(ocrpro_core PUBLIC
@@ -55,6 +56,7 @@ if(OCRPRO_BUILD_TESTS)
     engine/tests/test_odm.cpp
     engine/tests/test_confidence.cpp
     engine/tests/test_image.cpp
+    engine/tests/test_detector.cpp
   )
   target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)
   target_include_directories(ocrpro_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/tests)
