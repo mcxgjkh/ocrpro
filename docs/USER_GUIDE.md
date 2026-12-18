@@ -1,0 +1,81 @@
+# 使用说明
+
+## 1. 当前版本能做什么
+
+v0.1.0 是可构建、可测试的**核心引擎 + 平台骨架**版本：
+
+- 能读取图片并完成非破坏性预处理与文本行检测（经典算法，无需模型）。
+- 能通过 C ABI / C++ / C# / Python 工具操作 ODM 文档：编辑、确认、撤销、保存 JSON。
+- 能把 ODM 导出为可编辑 DOCX、文字版 PDF、原稿保真 PDF（可搜索文字层）。
+- 能校验模型文件 SHA-256、管理模型版本与回滚、检测本机是否存在推理运行时动态库。
+- **尚不能识别真实手写内容**：推理后端与模型权重未接入，平台应用会明确提示而不是输出假结果。
+
+## 2. 构建与测试
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/ocrpro_core_tests
+python -m unittest discover -s tools/tests
+```
+
+脚本：`scripts/build_engine.sh`、`scripts/run_unit_tests.sh`、`scripts/run_windows_tests.sh`、`scripts/run_ocr_benchmark.sh`、`scripts/validate_exports.sh`（Windows 对应 `.ps1`）。
+
+## 3. 样本与评估
+
+```bash
+# 重新生成合成基线（8 图 + 1 PDF，均为合成渲染，不是真实手写）
+python3 tools/generate_synthetic_dataset.py
+
+# 运行预处理+检测基准
+./build/ocrpro_bench --testdata testdata --out benchmarks/results/bench_latest.json
+```
+
+真实样本放入 `testdata/original/<scenario>/`，人工核对后写 `testdata/references/<id>.json`：
+
+```json
+{
+  "id": "my_note_01",
+  "scenario": "chinese",
+  "image": "original/chinese/my_note_01.png",
+  "reference_status": "verified",
+  "reference_lines": ["第一行", "第二行"],
+  "reference_text": "第一行\n第二行",
+  "boxes": [{"x": 0, "y": 0, "w": 10, "h": 10}]
+}
+```
+
+只有 `reference_status` 为 `verified` / `verified_synthetic` 才会进入 `tools/ocr_metrics.py` 的统计；`provisional` 会被跳过并计数。
+
+## 4. 使用 C ABI（供平台/脚本集成）
+
+头文件：`engine/capi/ocrpro_c_api.h`。典型流程：
+
+```c
+OcrproDocument* doc = ocrpro_document_from_json(json_utf8);
+ocrpro_document_apply_edit(doc, 0, "n1", "修改后的文字");
+ocrpro_document_confirm(doc, 0, "n2");
+ocrpro_document_undo(doc);
+ocrpro_export_docx(doc, "/path/out.docx", /*preserve_layout*/0, /*include_review*/0);
+ocrpro_export_pdf(doc, "/path/out.pdf", /*fidelity*/0, NULL, 0);
+char* json = ocrpro_document_to_json(doc, 2); ocrpro_free(json);
+ocrpro_document_destroy(doc);
+```
+
+## 5. 导出规则
+
+- **DOCX**：标题/段落/列表（项目符号与编号，含嵌套）/表格/公式文本；`preserve_layout=true` 时按原图坐标用页面框架定位。公式若 `unrecognized=true` 输出“公式未识别，请核对原图”占位。
+- **文字版 PDF**：A4 重新排版，中文使用 CID 字体 `STSong-Light`，文本可搜索/复制。
+- **原稿保真 PDF**：每页一张背景图 + 不可见可搜索文字层，页面尺寸 = 像素 × 0.75pt。
+- **黄色高亮**：默认导出**不包含**低置信度提醒；原始荧光笔标记（`original_highlighter`）始终保留。
+
+## 6. 平台应用现状
+
+- **Android**：可导入图片到应用私有目录、查看文档列表、编辑/确认 ODM 节点、导出 DOCX/PDF；识别与 PDF 导入暂未接入（会提示原因）。需要 Android SDK 构建，当前未验证。
+- **Windows**：WinUI 3 应用可打开 ODM 文档、编辑/确认/撤销、保存（原子写入+备份）、导出 DOCX/PDF；导入图片仅提示识别后端未接入。`OCRPro.Core` 与测试已在 Linux .NET 6 运行通过，WinUI 界面尚未在 Windows 构建。
+
+## 7. 常见问题
+
+- **为什么导入图片后没有文字？** 当前未接入 OCR 模型，原图会保存但不生成结果；接入模型后才会产生 ODM 节点。
+- **为什么导出的 PDF 在某些阅读器中文显示不一样？** 当前未嵌入字体文件，使用阅读器内置 CJK 字体替换；文本层提取已验证正常。计划后续嵌入 TrueType 并按需子集化。
+- **能离线用吗？** 引擎与平台代码不含任何网络上传逻辑；模型下载是唯一网络行为（尚未接入 UI）。

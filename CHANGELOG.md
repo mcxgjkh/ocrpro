@@ -1,0 +1,31 @@
+# Changelog
+
+遵循 [Keep a Changelog](https://keepachangelog.com/) 风格；本项目当前处于 0.1.x 预发布阶段。
+
+## [0.1.0] - 2026-12-18
+
+### Added
+
+- **共享核心**：C++20 引擎、ODM v1.0.0 文档模型、JSON 往返、版本门禁、编辑历史/精确撤销。
+- **置信度**：按模型/语种 Platt 校准、ECE 指标、四级分级、黄色提醒与真实荧光笔字段分离。
+- **图像**：stb 解码、灰度/缩放/旋转/裁剪/亮度对比度、去阴影、中值去噪、锐化、Otsu/自适应阈值、倾斜估计、方向检测、透视矫正、分块与框合并、坐标仿射跟踪。
+- **检测**：`ITextDetector` 接口、经典连通域+行合并基线（含同行碎片/细小符号合并）。
+- **版面**：XY-cut 阅读顺序、标题/列表/公式/段落分类与分块、缩进嵌套层级。
+- **管线**：预处理→分块检测→识别（级联/失败回退）→版面→置信度→ODM，坐标逆映射。
+- **模型管理**：`ModelDescriptor`/`ModelRegistry`（许可证门禁）、`ModelStore`（SHA-256 校验、版本激活/回滚、磁盘余量）、运行时动态库探测、`ReplayBackend` 测试夹具。
+- **导出**：ZIP 写入器、真实可编辑 DOCX（样式/编号/表格/布局帧）、文字版 PDF、原稿保真 PDF（可搜索不可见文字层）。
+- **C ABI**：`libocrpro` 共享库，覆盖文档 CRUD、编辑/确认/撤销、DOCX/PDF 导出。
+- **Android**：Kotlin + Compose 骨架、JNI 桥接、文档存储、编辑器与导出。
+- **Windows**：.NET 6 核心库（P/Invoke、ODM 模型、模型下载续传、文档仓库）与 WinUI 3 应用骨架。
+- **工具**：CER/WER/行匹配/检测召回指标、合成样本生成、导出校验、回归比较。
+- **工程**：CMake/Ninja 构建、CTest、Python/.NET 测试、基准工具、Shell/PowerShell 脚本、4 条 GitHub Actions。
+- **文档**：README、AGENTS、ARCHITECTURE、PROJECT_STATUS、TODO、TEST_REPORT、OCR_EVALUATION、WINDOWS/ANDROID_BENCHMARK、KNOWN_ISSUES、AI_ITERATION_LOG、MODEL_REGISTRY、隐私与使用说明。
+- **许可**：AGPL-3.0-only（完整 LICENSE 文本）；第三方组件清单。
+
+### Fixed
+
+- 检测后处理合并同一行被拆分的词块与细小符号（"=" 等），合成基线召回 0.33→1.00。
+
+### Not yet
+
+- 真实 OCR 模型推理、真实手写准确率、APK/Windows 安装包构建验证（见 KNOWN_ISSUES）。

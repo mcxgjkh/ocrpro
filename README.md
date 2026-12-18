@@ -1,57 +1,85 @@
 # OCR Pro
 
-多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式与图片/PDF 文档识别。
+多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **项目状态**：早期开发中（`0.1.x`）。共享 C++20 核心引擎与 ODM 文档模型已可构建并通过单元测试；平台端与模型推理后端正在按迭代推进。详细状态见 [PROJECT_STATUS.md](PROJECT_STATUS.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
+> **当前状态（v0.1.0，2026-12-18）**：共享核心、ODM、图像预处理、经典文本检测、版面分析、置信度校准框架、DOCX/PDF 导出、模型管理与 C ABI 已可构建并通过 54 项 C++ 单测；Android/Windows 界面骨架与 CI 已就绪但**尚未在真实平台构建验证**；**真实 OCR 模型与真实手写准确率尚未接入/测量**。详见 [PROJECT_STATUS.md](PROJECT_STATUS.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
-## 目标
+## 核心原则
 
-- 离线 OCR：中文 / 英文 / 中英混合手写、公式、印刷体、图片与 PDF。
-- 版面还原：标题、段落、列表、缩进、公式、表格与阅读顺序。
-- 可编辑文档：统一 ODM（OCR Document Model），原图坐标双向映射。
-- 置信度提示：低置信度内容黄色标记，极低置信度进入待复核列表；导出时自动清除提示高亮、保留真实荧光笔标记。
-- 导出：可编辑 DOCX、文字版 PDF、原稿保真 PDF（可搜索文字层）。
-- 双平台：Android（Kotlin + Jetpack Compose）与 Windows（C# + WinUI 3），共享 C++20 核心与 ODM。
+`识别质量 > 原稿内容保真 > 版面结构还原 > 编辑体验 > 性能优化 > 外观美化`
+
+- 全程本地离线处理，默认不上传原图或正文。
+- 原始识别文本 `original_text` 永不覆盖，编辑另存并保留历史。
+- 低置信度黄色提醒与真实荧光笔标记用不同字段记录；导出默认清除提醒、保留真实标记。
+- 未识别的公式只做明确标记，绝不编造内容。
+- 没有核实的标注不得计入准确率。
+
+## 已实现
+
+| 模块 | 能力 | 实测状态 |
+| --- | --- | --- |
+| ODM 文档模型 | 页/块/节点/坐标映射/编辑历史/版本门禁/JSON 往返 | ✅ 7 项单测 |
+| 置信度 | 按模型/语种 Platt 校准、ECE、四级分级、待复核标记 | ✅ 6 项单测 |
+| 图像预处理 | 解码、灰度、缩放、旋转、裁剪、亮度/对比度、去阴影、去噪、锐化、Otsu/自适应阈值、倾斜校正、方向检测、透视矫正、分块/合并 | ✅ 15 项单测 |
+| 文本检测 | `ITextDetector` 接口 + 经典连通域行检测（合成基线召回 1.00 @IoU0.5） | ✅ 3 项单测 + 基准 |
+| 版面分析 | XY-cut 阅读顺序、标题/列表/公式/段落、缩进嵌套 | ✅ 5 项单测 |
+| 管线 | 预处理→检测（分块）→识别（级联/回退）→版面→置信度，坐标逆映射 | ✅ 4 项单测 |
+| 模型管理 | 描述符/注册表（许可证门禁）、SHA-256 校验安装、版本激活/回滚、磁盘余量、运行时探测 | ✅ 5 项单测 |
+| 导出 | 可编辑 DOCX（标题/列表/表格/公式/布局帧）、文字版 PDF、原稿保真可搜索 PDF | ✅ 7 项单测 + pypdf/python-docx 校验 |
+| C ABI | `libocrpro`：文档读写/编辑/确认/撤销/导出 | ✅ 2 项单测 |
+| Android | Kotlin + Compose 骨架、JNI、文档存储、编辑器/导出界面 | ⚠️ 未构建（无 SDK） |
+| Windows | .NET 6 核心库（P/Invoke/模型下载续传/文档仓库）+ WinUI 3 骨架 | ⚠️ 核心 5 组测试通过；WinUI 未构建 |
+| 工具 | 合成样本生成、CER/WER/检测召回、导出校验、回归比较、C++ 基准 | ✅ 9 项 Python 单测 |
+
+## 快速开始
+
+依赖：CMake ≥ 3.20、C++20 编译器（g++ 13 / MSVC 2022）、Ninja、zlib。
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/ocrpro_core_tests
+python3 -m unittest discover -s tools/tests
+./build/ocrpro_bench --testdata testdata --out benchmarks/results/bench_latest.json
+```
+
+Windows 核心测试（需先构建 `ocrpro.dll` 或使用 Linux 上的 `libocrpro.so`）：
+
+```bash
+OCRPRO_LIBRARY_PATH=$PWD/build/libocrpro.so dotnet run --project apps/windows/tests/OCRPro.Core.Tests
+```
+
+更多说明见 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)。
 
 ## 仓库结构
 
 ```
 OCRPro/
-├── engine/        共享 C++20 核心（ODM、图像、检测、识别接口、版面、公式、置信度）
-├── ml/            推理运行时适配、模型注册表与模型管理
-├── exporter/      DOCX / PDF 导出
+├── engine/        共享 C++20 核心（core/ document/ confidence/ image/ detection/
+│                  layout/ pipeline/ interfaces/ recognition/ capi/ tests/）
+├── ml/            模型注册表、模型存储、运行时探测、模型清单 JSON
+├── exporter/      ZIP 写入器、DOCX 与 PDF 导出
 ├── apps/
-│   ├── android/   Android 客户端（Kotlin + Compose）
-│   └── windows/   Windows 客户端（C# + WinUI 3）
-├── training/      评估、标注与实验脚本
-├── tools/         样本生成、评估与导出校验工具（Python）
-├── testdata/      样本库（original / references / provisional_labels / reports）
-├── benchmarks/    性能基准
-├── scripts/       构建、测试与回归脚本
-├── docs/          架构与设计文档
-└── .github/       CI 工作流
+│   ├── android/   Kotlin + Jetpack Compose 客户端与 JNI
+│   └── windows/   .NET 6 核心库、WinUI 3 客户端与测试
+├── benchmarks/    C++ 基准工具
+├── tools/         Python 评估、合成样本、导出校验、回归比较
+├── testdata/      合成样本、参考标注、输出与报告目录
+├── scripts/       构建/测试/基准/校验脚本（.sh + .ps1）
+├── docs/          使用说明、隐私说明、仓库元数据
+└── .github/       CI 工作流（core / windows / android / python-tools）
 ```
 
-## 快速开始（核心引擎）
-
-依赖：CMake ≥ 3.20、C++20 编译器、zlib。
-
-```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-
-## 文档
+## 关键文档
 
 - [架构说明](ARCHITECTURE.md)
-- [项目状态](PROJECT_STATUS.md)
-- [任务清单](TODO.md)
-- [已知问题](KNOWN_ISSUES.md)
-- [测试报告](TEST_REPORT.md)
-- [AI 迭代日志](AI_ITERATION_LOG.md)
+- [项目状态](PROJECT_STATUS.md) · [待办](TODO.md) · [已知问题](KNOWN_ISSUES.md)
+- [测试报告](TEST_REPORT.md) · [OCR 评估](OCR_EVALUATION.md)
+- [Windows 基准](WINDOWS_BENCHMARK.md) · [Android 基准](ANDROID_BENCHMARK.md)
 - [模型注册表](MODEL_REGISTRY.md)
+- [AI 迭代日志](AI_ITERATION_LOG.md) · [开发代理约定](AGENTS.md) · [变更日志](CHANGELOG.md)
+- [使用说明](docs/USER_GUIDE.md) · [隐私说明](docs/PRIVACY.md)
 
 ## 许可证
 
-本项目采用 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-only）许可。第三方组件许可见 [third_party/README.md](third_party/README.md)。
+本项目以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-only）发布。第三方组件（nlohmann/json MIT、stb MIT/Public Domain、zlib zlib License）许可见 [third_party/README.md](third_party/README.md)。模型权重不随仓库分发，使用前必须单独核查其许可证（见 [MODEL_REGISTRY.md](MODEL_REGISTRY.md)）。

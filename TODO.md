@@ -1,0 +1,33 @@
+# TODO
+
+优先级：P0 = 阻塞核心目标；P1 = 核心功能缺口；P2 = 体验与增强。
+
+## P0
+
+- [ ] 推送仓库并验证 GitHub Actions（core / windows / android / python-tools）。
+- [ ] 实现 ONNX Runtime 推理后端（`engine/recognition/onnx_engine` + `ml/onnx`），加载真实模型。
+- [ ] 模型注册表落盘为可下载清单：为 PP-OCRv5 / PP-OCRv6（tiny/small/medium）填写真实文件清单、SHA-256、许可证核查结论。
+- [ ] 获取真实手写笔记样本 → 人工核实标注（`reference_status=verified`）→ 产出首批 CER/WER 与检测召回报告。
+- [ ] Windows/Android 端完成「图片导入 → 识别 → 展示 → 保存」真实流程（替换当前占位提示）。
+
+## P1
+
+- [ ] 中文手写 / 英文手写 / 中英混合 / 公式 四类模型的实测对比与选择（写入 `OCR_EVALUATION.md`）。
+- [ ] 置信度校准参数拟合与阈值标定（用真实标注 + 各模型样本拟合，替换 identity calibrator）。
+- [ ] 公式识别后端（LaTeX 输出）与 DOCX OMML 导出；PDF 中公式真结构排版。
+- [ ] DOCX 导出内嵌原始图片/裁剪区域（Image 块不再只是占位）。
+- [ ] PDF 将中文字体（TrueType `glyf`）真正嵌入并子集化，避免依赖阅读器内置字体。
+- [ ] Android：PDF 导入（原生文字层优先、扫描页逐页渲染）、Room 文档库、WorkManager 断点续传/后台任务。
+- [ ] Windows：多页批量任务、多窗口/多文档、原图与文字并排联动、键盘快捷键。
+- [ ] `preserve_layout` DOCX 使用真实页面坐标校准（页边距/印刷区域换算）。
+- [ ] 检测分块在边界处裁断文本行的合并策略改进（当前依赖 IoU 去重）。
+- [ ] 端到端模型推理基准（Windows CPU/GPU、Android 真机）与显存/内存采样。
+
+## P2
+
+- [ ] 表格检测与结构恢复；批注/箭头/下划线/删除线/文字颜色识别。
+- [ ] 原图点击文字定位与文字点击原图定位（坐标映射已在 ODM，需 UI 实现）。
+- [ ] 模型市场式管理 UI（下载进度、依赖检查、独立更新、回滚入口）。
+- [ ] TIFF/BMP 等扩展导入格式。
+- [ ] 夜间/大字号无障碍、移动端发热/电量感知节流。
+- [ ] 发布打包：Android APK 签名与 Windows MSIX/安装器。
