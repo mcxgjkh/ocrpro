@@ -1,0 +1,193 @@
+#include "docx/docx_exporter.hpp"
+
+#include <string>
+
+#include "test_framework.hpp"
+
+using namespace ocrpro;
+using namespace ocrpro::odm;
+using namespace ocrpro::exporter;
+
+namespace {
+
+TextNode make_node(const std::string& id, const std::string& text, double x, double y, double w,
+                   double h) {
+  TextNode n;
+  n.id = id;
+  n.original_text = text;
+  n.text = text;
+  n.page_index = 0;
+  n.bbox = {x, y, w, h};
+  n.confidence = 0.95;
+  return n;
+}
+
+Document build_rich_document() {
+  Document doc;
+  doc.metadata.title = "笔记 <N>&\"1\"";
+
+  Page p;
+  p.index = 0;
+  p.nodes.push_back(make_node("n1", "一、牛顿运动定律", 50, 40, 300, 30));
+  p.nodes[0].heading_level = 1;
+  p.nodes.push_back(make_node("n2", "物体在不受外力时保持静止 & <匀速>。", 50, 90, 500, 24));
+  p.nodes.push_back(make_node("n3", "- 第一条要点", 50, 130, 300, 24));
+  p.nodes[2].list_level = 0;
+  p.nodes.push_back(make_node("n4", "1. 第一定律", 50, 160, 200, 24));
+  p.nodes[3].list_level = 1;
+  p.nodes[3].ordered_list = true;
+  p.nodes[3].list_number = 1;
+  p.nodes.push_back(make_node("n5", "F = ma", 50, 200, 120, 26));
+  p.nodes.push_back(make_node("n6", "真实荧光笔标记", 50, 240, 200, 24));
+  p.nodes[5].original_highlighter = true;
+  p.nodes.push_back(make_node("n7", "低置信度待复核", 50, 270, 200, 24));
+  p.nodes[6].needs_review = true;
+  p.nodes[6].confidence_level = ConfidenceLevel::Low;
+  p.nodes.push_back(make_node("n8", "公式区域X", 50, 300, 150, 24));
+
+  LayoutBlock h;
+  h.id = "b1";
+  h.type = BlockType::Heading;
+  h.level = 1;
+  h.bbox = p.nodes[0].bbox;
+  h.node_ids = {"n1"};
+  p.nodes[0].block_id = "b1";
+
+  LayoutBlock para;
+  para.id = "b2";
+  para.type = BlockType::Paragraph;
+  para.bbox = p.nodes[1].bbox;
+  para.node_ids = {"n2"};
+  p.nodes[1].block_id = "b2";
+
+  LayoutBlock list;
+  list.id = "b3";
+  list.type = BlockType::List;
+  list.bbox = {50, 130, 300, 54};
+  list.node_ids = {"n3", "n4"};
+  p.nodes[2].block_id = "b3";
+  p.nodes[3].block_id = "b3";
+
+  LayoutBlock formula;
+  formula.id = "b4";
+  formula.type = BlockType::Formula;
+  formula.bbox = p.nodes[4].bbox;
+  formula.node_ids = {"n5"};
+  p.nodes[4].block_id = "b4";
+
+  LayoutBlock formula_bad;
+  formula_bad.id = "b5";
+  formula_bad.type = BlockType::Formula;
+  formula_bad.unrecognized = true;
+  formula_bad.bbox = p.nodes[7].bbox;
+  formula_bad.node_ids = {"n8"};
+  p.nodes[7].block_id = "b5";
+
+  LayoutBlock marked;
+  marked.id = "b6";
+  marked.type = BlockType::Paragraph;
+  marked.bbox = {50, 240, 200, 54};
+  marked.node_ids = {"n6", "n7"};
+  p.nodes[5].block_id = "b6";
+  p.nodes[6].block_id = "b6";
+
+  LayoutBlock table;
+  table.id = "b7";
+  table.type = BlockType::Table;
+  table.table_cells = {{"列1", "列2"}, {"a", "b"}};
+  table.bbox = {50, 330, 200, 60};
+
+  p.blocks = {h, para, list, formula, formula_bad, marked, table};
+  doc.pages.push_back(p);
+
+  Page p2;
+  p2.index = 1;
+  p2.nodes.push_back(make_node("m1", "第二页内容", 50, 50, 200, 24));
+  p2.nodes[0].page_index = 1;
+  LayoutBlock p2b;
+  p2b.id = "b1";
+  p2b.type = BlockType::Paragraph;
+  p2b.bbox = p2.nodes[0].bbox;
+  p2b.node_ids = {"m1"};
+  p2.blocks = {p2b};
+  doc.pages.push_back(p2);
+  return doc;
+}
+
+int count_substring(const std::string& haystack, const std::string& needle) {
+  int count = 0;
+  size_t pos = 0;
+  while ((pos = haystack.find(needle, pos)) != std::string::npos) {
+    ++count;
+    pos += needle.size();
+  }
+  return count;
+}
+
+}  // namespace
+
+OCRPRO_TEST(docx_xml_structure_and_styles) {
+  const Document doc = build_rich_document();
+  const std::string xml = build_document_xml(doc, {});
+  CHECK(xml.find("<w:document") != std::string::npos);
+  CHECK(xml.find("w:pStyle w:val=\"Heading1\"") != std::string::npos);
+  CHECK(xml.find("w:pStyle w:val=\"Formula\"") != std::string::npos);
+  CHECK(xml.find("<w:numId w:val=\"1\"/>") != std::string::npos);  // bullet
+  CHECK(xml.find("<w:numId w:val=\"2\"/>") != std::string::npos);  // ordered
+  CHECK(xml.find("<w:ilvl w:val=\"1\"/>") != std::string::npos);   // nested list
+  CHECK(xml.find("<w:tbl>") != std::string::npos);
+  CHECK(xml.find("<w:br w:type=\"page\"/>") != std::string::npos);
+  CHECK(xml.find("第二页内容") != std::string::npos);
+  // Special characters are escaped.
+  CHECK(xml.find("保持静止 &amp; &lt;匀速&gt;。") != std::string::npos);
+  // Formulas keep their structure as editable text; unrecognized formulas are flagged,
+  // never invented.
+  CHECK(xml.find("F = ma") != std::string::npos);
+  CHECK(xml.find("\u516c\u5f0f\u672a\u8bc6\u522b") != std::string::npos);
+}
+
+OCRPRO_TEST(docx_review_highlights_excluded_but_original_highlighter_kept) {
+  const Document doc = build_rich_document();
+  const std::string default_xml = build_document_xml(doc, {});
+  // Yellow appears for the real highlighter mark and the unrecognized-formula warning;
+  // the low-confidence review mark itself is dropped by default.
+  CHECK_EQ(count_substring(default_xml, "<w:highlight w:val=\"yellow\"/>"), 2);
+  CHECK(default_xml.find("真实荧光笔标记") != std::string::npos);
+  CHECK(default_xml.find("低置信度待复核") != std::string::npos);
+
+  DocxExportOptions with_review;
+  with_review.include_review_highlights = true;
+  const std::string review_xml = build_document_xml(doc, with_review);
+  CHECK_EQ(count_substring(review_xml, "<w:highlight w:val=\"yellow\"/>"), 3);
+}
+
+OCRPRO_TEST(docx_preserve_layout_uses_page_frames) {
+  const Document doc = build_rich_document();
+  DocxExportOptions options;
+  options.preserve_layout = true;
+  const std::string xml = build_document_xml(doc, options);
+  CHECK(xml.find("<w:framePr") != std::string::npos);
+  // 50px * 15 twips = 750 twips.
+  CHECK(xml.find("w:x=\"750\"") != std::string::npos);
+  CHECK(xml.find("w:hAnchor=\"page\"") != std::string::npos);
+}
+
+OCRPRO_TEST(docx_archive_and_file_export) {
+  const Document doc = build_rich_document();
+  const auto bytes = build_docx(doc, {});
+  REQUIRE(bytes.size() > 1000);
+  CHECK_EQ(bytes[0], static_cast<uint8_t>('P'));
+  CHECK_EQ(bytes[1], static_cast<uint8_t>('K'));
+  CHECK_EQ(bytes[2], static_cast<uint8_t>(3));
+  CHECK_EQ(bytes[3], static_cast<uint8_t>(4));
+
+  const std::string path = "/tmp/ocrpro_test_export.docx";
+  const auto res = export_docx(doc, path, {});
+  CHECK_MSG(res.ok, res.error);
+  CHECK(res.bytes_written == bytes.size());
+
+  Document empty;
+  const auto bad = export_docx(empty, "/tmp/ocrpro_test_empty.docx", {});
+  CHECK(!bad.ok);
+  CHECK(!bad.error.empty());
+}

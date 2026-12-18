@@ -31,6 +31,8 @@ add_library(ocrpro_core STATIC
   engine/detection/detector.cpp
   engine/layout/layout_analyzer.cpp
   engine/pipeline/pipeline.cpp
+  exporter/zip_writer.cpp
+  exporter/docx/docx_exporter.cpp
   engine/core/sha256.cpp
   engine/interfaces/recognition.cpp
   engine/recognition/replay_backend.cpp
@@ -44,6 +46,8 @@ target_include_directories(ocrpro_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
   ${CMAKE_CURRENT_SOURCE_DIR}/ml
+  ${CMAKE_CURRENT_SOURCE_DIR}/exporter
+  ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 target_link_libraries(ocrpro_core PUBLIC ZLIB::ZLIB ${CMAKE_DL_LIBS})
@@ -68,6 +72,7 @@ if(OCRPRO_BUILD_TESTS)
     engine/tests/test_detector.cpp
     engine/tests/test_layout.cpp
     engine/tests/test_pipeline.cpp
+    engine/tests/test_export_docx.cpp
     engine/tests/test_ml.cpp
   )
   target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)
