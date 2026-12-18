@@ -30,7 +30,7 @@ bool looks_like_formula(const std::string& text, TextKind kind) {
   const std::string t = trim(text);
   if (t.empty() || t.size() > 80) return false;
   // Strong equality / LaTeX signals.
-  if (t.find('=') != std::string::npos && t.find('→') == std::string::npos) return true;
+  if (t.find('=') != std::string::npos && t.find("\xE2\x86\x92") == std::string::npos) return true;
   if (t.find("\\frac") != std::string::npos || t.find("\\sqrt") != std::string::npos) return true;
   if (t.find('^') != std::string::npos && !has_cjk(t)) return true;
   // Short symbolic line made only of math-ish characters.
@@ -95,17 +95,16 @@ LineClassification classify_line(const std::string& raw_text, TextKind kind, dou
   const bool short_line =
       options.heading_max_width_ratio <= 0.0 || width <= 0.0 || column_width <= 0.0 ||
       width <= column_width * options.heading_max_width_ratio;
-  const bool ends_like_sentence =
-      !text.empty() && (text.back() == '.' || text.back() == ',' || text.back() == ';' ||
-                        text.back() == '\u3002' || text.back() == '\uFF0C' ||
-                        text.back() == '\uFF1B' || text.back() == '\uFF1A');
-  // UTF-8 multibyte-aware check for Chinese sentence-ending punctuation.
+  // UTF-8 multibyte-aware check for sentence-ending punctuation. Using string
+  // suffixes avoids multi-byte character literals, which clang/NDK rejects.
   auto ends_with = [&](std::string_view suffix) {
     return text.size() >= suffix.size() &&
            text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0;
   };
-  const bool ends_sentence = ends_like_sentence || ends_with("。") || ends_with("，") ||
-                             ends_with("；") || ends_with("：");
+  const bool ends_sentence = !text.empty() &&
+                             (ends_with(".") || ends_with(",") || ends_with(";") ||
+                              ends_with("\u3002") || ends_with("\uFF0C") ||
+                              ends_with("\uFF1B") || ends_with("\uFF1A"));
 
   // ----- Headings ---------------------------------------------------------
   if (short_line && !ends_sentence && text.size() <= 120) {
