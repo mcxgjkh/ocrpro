@@ -1,0 +1,61 @@
+# Build artifacts
+build/
+out/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Gradle / Android
+.gradle/
+local.properties
+*.apk
+*.aab
+*.iml
+captures/
+.cxx/
+
+# .NET
+bin/
+obj/
+*.nupkg
+
+# Local runtime data (models, caches, user documents are never committed)
+OCRProData/
+models_cache/
+*.onnx
+*.pdmodel
+*.pdiparams
+*.pdiparams.info
+
+# Test outputs generated at runtime
+testdata/model_outputs/*
+!testdata/model_outputs/.gitkeep
+testdata/reports/*
+!testdata/reports/.gitkeep
+benchmarks/results/*
+!benchmarks/results/.gitkeep

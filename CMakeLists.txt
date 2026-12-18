@@ -1,0 +1,55 @@
+cmake_minimum_required(VERSION 3.20)
+project(ocrpro_engine VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+option(OCRPRO_BUILD_TESTS "Build the engine unit tests" ON)
+option(OCRPRO_BUILD_SHARED "Build the shared C ABI library (libocrpro)" ON)
+option(OCRPRO_ENABLE_SANITIZERS "Enable address/undefined sanitizers for tests" OFF)
+
+if(MSVC)
+  add_compile_options(/W4 /utf-8)
+else()
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+find_package(ZLIB REQUIRED)
+
+# ---------------------------------------------------------------------------
+# Core engine (static library, pure C++20, no platform UI dependencies)
+# ---------------------------------------------------------------------------
+add_library(ocrpro_core STATIC
+  engine/core/types.cpp
+  engine/document/odm.cpp
+)
+
+target_include_directories(ocrpro_core PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/engine
+  ${CMAKE_CURRENT_SOURCE_DIR}/third_party
+)
+
+target_link_libraries(ocrpro_core PUBLIC ZLIB::ZLIB)
+
+target_compile_features(ocrpro_core PUBLIC cxx_std_20)
+
+if(OCRPRO_ENABLE_SANITIZERS AND NOT MSVC)
+  target_compile_options(ocrpro_core PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
+  target_link_options(ocrpro_core PUBLIC -fsanitize=address,undefined)
+endif()
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+if(OCRPRO_BUILD_TESTS)
+  enable_testing()
+  add_executable(ocrpro_core_tests
+    engine/tests/test_main.cpp
+    engine/tests/test_odm.cpp
+  )
+  target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)
+  target_include_directories(ocrpro_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/tests)
+  add_test(NAME ocrpro_core_tests COMMAND ocrpro_core_tests)
+endif()
