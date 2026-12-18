@@ -1,0 +1,42 @@
+name: Core Engine CI
+
+on:
+  push:
+    paths:
+      - "engine/**"
+      - "ml/**"
+      - "exporter/**"
+      - "CMakeLists.txt"
+      - "tools/**"
+      - ".github/workflows/core-ci.yml"
+  pull_request:
+    paths:
+      - "engine/**"
+      - "ml/**"
+      - "exporter/**"
+      - "CMakeLists.txt"
+
+jobs:
+  linux-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build deps
+        run: sudo apt-get update && sudo apt-get install -y ninja-build zlib1g-dev
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOCRPRO_BUILD_TESTS=ON -DOCRPRO_BUILD_SHARED=ON
+      - name: Build
+        run: cmake --build build
+      - name: Run C++ tests
+        run: ctest --test-dir build --output-on-failure
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python test deps
+        run: pip install pillow pypdf python-docx
+      - name: Run Python tests
+        run: python -m unittest discover -s tools/tests -v
+      - name: Validate exports produced by tests
+        run: |
+          python tools/validate_exports.py --docx /tmp/ocrpro_test_export.docx --pdf /tmp/ocrpro_test_text.pdf --expect "牛顿运动定律" --expect "F = ma"
+          python tools/validate_exports.py --pdf /tmp/ocrpro_test_fidelity.pdf --fidelity --expect "牛顿运动定律"

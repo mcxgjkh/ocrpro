@@ -1,0 +1,34 @@
+name: Python Tools CI
+
+on:
+  push:
+    paths:
+      - "tools/**"
+      - "testdata/**"
+      - ".github/workflows/python-tools.yml"
+  pull_request:
+    paths:
+      - "tools/**"
+
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pillow pypdf python-docx
+      - name: Run unit tests
+        run: python -m unittest discover -s tools/tests -v
+      - name: Regenerate synthetic dataset into temp dir and check manifest
+        run: |
+          python tools/generate_synthetic_dataset.py --out /tmp/ocrpro_dataset
+          test -f /tmp/ocrpro_dataset/manifest.json
+          python - <<'PY'
+          import json
+          m = json.load(open('/tmp/ocrpro_dataset/manifest.json', encoding='utf-8'))
+          assert len(m['samples']) == 8, len(m['samples'])
+          assert all(s['reference'].startswith('references/') for s in m['samples'])
+          print('manifest ok:', len(m['samples']), 'samples')
+          PY

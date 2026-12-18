@@ -1,0 +1,46 @@
+name: Windows CI
+
+on:
+  push:
+    paths:
+      - "apps/windows/**"
+      - "engine/**"
+      - "ml/**"
+      - "exporter/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/windows-ci.yml"
+  pull_request:
+    paths:
+      - "apps/windows/**"
+      - "engine/**"
+
+jobs:
+  windows-engine:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache vcpkg
+        uses: actions/cache@v4
+        with:
+          path: C:\vcpkg\installed
+          key: vcpkg-zlib-x64-windows
+      - name: Install zlib via vcpkg
+        shell: pwsh
+        run: vcpkg install zlib:x64-windows
+      - name: Configure C++ engine
+        shell: pwsh
+        run: cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="C:\vcpkg\scripts\buildsystems\vcpkg.cmake" -DOCRPRO_BUILD_TESTS=ON -DOCRPRO_BUILD_SHARED=ON
+      - name: Build C++ engine
+        run: cmake --build build --config Release
+      - name: Run C++ tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
+      - name: Run .NET core tests against native DLL
+        shell: pwsh
+        run: |
+          $env:OCRPRO_LIBRARY_PATH = "$PWD\build\Release\ocrpro.dll"
+          dotnet run --project apps/windows/tests/OCRPro.Core.Tests/OCRPro.Core.Tests.csproj
+      - name: Build WinUI 3 app
+        run: dotnet build apps/windows/src/OCRPro.App/OCRPro.App.csproj -c Release -p:Platform=x64
