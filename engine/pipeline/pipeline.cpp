@@ -1,0 +1,216 @@
+#include "pipeline/pipeline.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <stdexcept>
+
+#include "core/time_utils.hpp"
+
+namespace ocrpro::pipeline {
+
+namespace {
+
+Affine invert_affine(const Affine& m) {
+  const double det = m.a * m.d - m.b * m.c;
+  if (std::abs(det) < 1e-12) return Affine{};
+  Affine inv;
+  inv.a = m.d / det;
+  inv.b = -m.b / det;
+  inv.c = -m.c / det;
+  inv.d = m.a / det;
+  inv.e = (m.c * m.f - m.d * m.e) / det;
+  inv.f = (m.b * m.e - m.a * m.f) / det;
+  return inv;
+}
+
+TextKind infer_kind(const std::string& text, TextKind fallback) {
+  if (fallback != TextKind::Other) return fallback;
+  bool has_cjk = false;
+  bool has_latin = false;
+  bool has_digit = false;
+  for (size_t i = 0; i < text.size();) {
+    const unsigned char c = static_cast<unsigned char>(text[i]);
+    if (c < 0x80) {
+      if (std::isalpha(c)) has_latin = true;
+      else if (std::isdigit(c)) has_digit = true;
+      ++i;
+    } else {
+      // Crude UTF-8 CJK range check (3-byte sequences starting E4..E9).
+      if (i + 2 < text.size() && c >= 0xE4 && c <= 0xE9) has_cjk = true;
+      i += (c >= 0xF0) ? 4 : (c >= 0xE0) ? 3 : 2;
+    }
+  }
+  if (has_cjk && (has_latin || has_digit)) return TextKind::Mixed;
+  if (has_cjk) return TextKind::Chinese;
+  if (has_latin) return TextKind::English;
+  if (has_digit) return TextKind::Number;
+  return TextKind::Other;
+}
+
+std::vector<detection::DetectedRegion> detect_regions(
+    const image::Image& processed, const detection::ITextDetector& detector,
+    const detection::TextDetectorOptions& opts, const PipelineConfig& config) {
+  const int max_side = std::max(processed.width, processed.height);
+  if (!config.enable_tiling || max_side <= config.max_tile_side) {
+    return detector.detect(processed, opts);
+  }
+  const auto tiles = image::plan_tiles(processed.width, processed.height, config.max_tile_side,
+                                       config.tile_overlap);
+  std::vector<std::vector<image::ScoredBox>> tile_boxes(tiles.size());
+  for (size_t i = 0; i < tiles.size(); ++i) {
+    const auto& t = tiles[i];
+    const int x = static_cast<int>(t.rect.x);
+    const int y = static_cast<int>(t.rect.y);
+    const int w = static_cast<int>(t.rect.w);
+    const int h = static_cast<int>(t.rect.h);
+    const image::Image crop = image::crop(processed, x, y, w, h);
+    const auto regions = detector.detect(crop, opts);
+    tile_boxes[i].reserve(regions.size());
+    for (const auto& r : regions) {
+      // Tile-local coordinates; merge_tile_boxes shifts them back to page space.
+      tile_boxes[i].push_back({r.rect, r.score});
+    }
+  }
+  const auto merged = image::merge_tile_boxes(tiles, tile_boxes);
+  std::vector<detection::DetectedRegion> out;
+  out.reserve(merged.size());
+  for (const auto& r : merged) {
+    detection::DetectedRegion d;
+    d.rect = r;
+    d.score = 1.0;
+    d.quad = detection::rect_to_quad(r);
+    out.push_back(std::move(d));
+  }
+  return out;
+}
+
+}  // namespace
+
+OcrPipeline::OcrPipeline(PipelineConfig config, ModelBinding models,
+                         std::shared_ptr<detection::ITextDetector> detector)
+    : config_(std::move(config)),
+      models_(std::move(models)),
+      detector_(detector ? std::move(detector) : std::make_shared<detection::ClassicalTextDetector>()) {
+  if (!models_.primary) {
+    throw std::invalid_argument("OcrPipeline requires a primary recognition engine");
+  }
+}
+
+odm::Page OcrPipeline::process_page(const image::Image& original, int page_index,
+                                    const std::string& original_image,
+                                    const std::string& processed_image,
+                                    PipelineStats* stats) const {
+  if (original.empty()) throw std::invalid_argument("process_page: empty image");
+  if (stats) *stats = {};
+
+  const image::PreprocessResult pre = image::preprocess(original, config_.preprocess);
+  if (pre.image.empty()) throw std::runtime_error("preprocessing produced an empty image");
+
+  odm::Page page;
+  page.index = page_index;
+  page.original_image = original_image;
+  page.processed_image = processed_image;
+  page.width = original.width;
+  page.height = original.height;
+  page.coordinates.original_to_processed = pre.original_to_processed;
+  page.coordinates.processed_to_original = invert_affine(pre.original_to_processed);
+  page.coordinates.original_width = original.width;
+  page.coordinates.original_height = original.height;
+  page.coordinates.processed_width = pre.image.width;
+  page.coordinates.processed_height = pre.image.height;
+
+  const auto regions = detect_regions(pre.image, *detector_, config_.detector, config_);
+
+  int region_index = 0;
+  for (const auto& region : regions) {
+    const int rx = std::max(0, static_cast<int>(std::floor(region.rect.x)));
+    const int ry = std::max(0, static_cast<int>(std::floor(region.rect.y)));
+    const int rw = std::min(pre.image.width - rx, std::max(1, static_cast<int>(std::ceil(region.rect.w))));
+    const int rh = std::min(pre.image.height - ry, std::max(1, static_cast<int>(std::ceil(region.rect.h))));
+    if (rw <= 0 || rh <= 0) continue;
+
+    recognition::RecognitionRequest req;
+    req.crop = image::crop(pre.image, rx, ry, rw, rh);
+    req.bbox = {static_cast<double>(rx), static_cast<double>(ry), static_cast<double>(rw),
+                static_cast<double>(rh)};
+    req.page_index = page_index;
+    req.region_index = region_index;
+    req.language_hint = config_.language_hint;
+
+    if (stats) ++stats->primary_calls;
+    recognition::RecognitionResponse primary = models_.primary->recognize(req);
+    if (stats && !primary.ok()) ++stats->primary_failures;
+
+    recognition::RecognitionResponse chosen = primary;
+    if (models_.secondary) {
+      const double primary_conf = primary.ok() ? primary.best()->confidence : -1.0;
+      if (!primary.ok() || primary_conf < config_.cascade_trigger_confidence) {
+        if (stats) ++stats->cascade_calls;
+        const auto secondary = models_.secondary->recognize(req);
+        if (secondary.ok() &&
+            (!primary.ok() || secondary.best()->confidence > primary.best()->confidence)) {
+          chosen = secondary;
+        }
+      }
+    }
+    if (!chosen.ok()) {
+      ++region_index;  // keep fixture alignment even when a region fails
+      continue;
+    }
+    const auto* best = chosen.best();
+    odm::TextNode node;
+    node.original_text = best->text;
+    node.text = best->text;
+    node.confidence = std::min(1.0, std::max(0.0, best->confidence));
+    node.calibrated_confidence = node.confidence;
+    node.kind = infer_kind(best->text, best->kind);
+    node.page_index = page_index;
+    // Map the processed-image box back to original image coordinates.
+    node.bbox = page.coordinates.processed_to_original.apply(region.rect);
+    for (const auto& corner : region.quad) {
+      node.quad.push_back(page.coordinates.processed_to_original.apply(corner));
+    }
+    node.model_id = chosen.model_id.empty() ? models_.primary->id() : chosen.model_id;
+    node.backend = chosen.backend.empty() ? models_.primary->backend() : chosen.backend;
+    page.nodes.push_back(std::move(node));
+    ++region_index;
+  }
+  if (stats) stats->regions = region_index;
+
+  for (auto& node : page.nodes) {
+    node.calibrated_confidence =
+        config_.calibrator.calibrate(node.confidence, node.model_id, to_string(node.kind));
+    node.confidence_level = confidence::level_for(node.calibrated_confidence, config_.thresholds);
+    node.needs_review = !node.confirmed && confidence::is_review_level(node.confidence_level);
+  }
+
+  if (config_.run_layout) {
+    layout::apply_layout(page, config_.layout);
+  } else {
+    for (size_t i = 0; i < page.nodes.size(); ++i) {
+      if (page.nodes[i].id.empty()) {
+        page.nodes[i].id = "p" + std::to_string(page_index) + "_n" + std::to_string(i + 1);
+      }
+      page.nodes[i].page_index = page_index;
+    }
+  }
+  return page;
+}
+
+odm::Document OcrPipeline::process_image(const image::Image& original, const std::string& title,
+                                         const std::string& original_image,
+                                         const std::string& processed_image,
+                                         PipelineStats* stats) const {
+  odm::Document doc;
+  doc.metadata.title = title;
+  doc.metadata.created_at = now_iso8601();
+  doc.metadata.updated_at = doc.metadata.created_at;
+  doc.metadata.source_type = "image";
+  doc.metadata.source_name = original_image;
+  doc.pages.push_back(process_page(original, 0, original_image, processed_image, stats));
+  config_.calibrator.apply(doc, config_.thresholds);
+  return doc;
+}
+
+}  // namespace ocrpro::pipeline

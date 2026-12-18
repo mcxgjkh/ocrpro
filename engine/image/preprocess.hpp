@@ -30,6 +30,8 @@ struct PreprocessResult {
   Image image;                 // processed image (never aliases the source)
   double deskew_angle = 0.0;   // degrees actually rotated (0 when disabled)
   Rect content_bounds;         // bounds in processed coordinates (full image if not cropped)
+  /// Affine map from original input pixels to processed output pixels (rotation + crop).
+  Affine original_to_processed;
 };
 
 /// Run the configured pipeline on a grayscale or color image.

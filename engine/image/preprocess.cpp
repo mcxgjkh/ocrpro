@@ -522,6 +522,47 @@ std::vector<Rect> merge_tile_boxes(const std::vector<Tile>& tiles,
   return out;
 }
 
+namespace {
+
+/// Affine equivalent of rotate(img, degrees) around the origin with bounds shifting.
+Affine rotation_affine(int width, int height, double degrees_clockwise) {
+  const double rad = std::fmod(degrees_clockwise, 360.0) * 3.14159265358979323846 / 180.0;
+  const double c = std::cos(rad);
+  const double s = std::sin(rad);
+  const std::array<Point, 4> corners = {{{0, 0},
+                                         {static_cast<double>(width), 0},
+                                         {static_cast<double>(width),
+                                          static_cast<double>(height)},
+                                         {0, static_cast<double>(height)}}};
+  double min_x = std::numeric_limits<double>::max();
+  double min_y = std::numeric_limits<double>::max();
+  for (const auto& p : corners) {
+    min_x = std::min(min_x, p.x * c - p.y * s);
+    min_y = std::min(min_y, p.x * s + p.y * c);
+  }
+  Affine m;
+  m.a = c;
+  m.b = s;
+  m.c = -s;
+  m.d = c;
+  m.e = 0.5 * c - 0.5 * s - min_x - 0.5;
+  m.f = 0.5 * s + 0.5 * c - min_y - 0.5;
+  return m;
+}
+
+Affine compose_affine(const Affine& outer, const Affine& inner) {
+  Affine r;
+  r.a = outer.a * inner.a + outer.c * inner.b;
+  r.b = outer.b * inner.a + outer.d * inner.b;
+  r.c = outer.a * inner.c + outer.c * inner.d;
+  r.d = outer.b * inner.c + outer.d * inner.d;
+  r.e = outer.a * inner.e + outer.c * inner.f + outer.e;
+  r.f = outer.b * inner.e + outer.d * inner.f + outer.f;
+  return r;
+}
+
+}  // namespace
+
 PreprocessResult preprocess(const Image& source, const PreprocessOptions& options) {
   if (source.empty()) return {};
   PreprocessResult result;
@@ -534,6 +575,8 @@ PreprocessResult preprocess(const Image& source, const PreprocessOptions& option
   }
   const double total_rotation = options.rotate_degrees - deskew;
   if (std::abs(total_rotation) > 1e-6) {
+    const Affine r = rotation_affine(work.width, work.height, total_rotation);
+    result.original_to_processed = compose_affine(r, result.original_to_processed);
     work = rotate(work, total_rotation);
   }
 
@@ -547,6 +590,10 @@ PreprocessResult preprocess(const Image& source, const PreprocessOptions& option
   if (options.crop_to_content) {
     const Rect bounds = detect_content_bounds(work);
     if (!bounds.empty()) {
+      Affine t;
+      t.e = -bounds.x;
+      t.f = -bounds.y;
+      result.original_to_processed = compose_affine(t, result.original_to_processed);
       work = crop(work, static_cast<int>(bounds.x), static_cast<int>(bounds.y),
                   static_cast<int>(bounds.w), static_cast<int>(bounds.h));
       result.content_bounds = bounds;
