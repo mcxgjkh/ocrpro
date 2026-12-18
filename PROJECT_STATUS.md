@@ -1,6 +1,6 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-18 · 版本：0.1.0（迭代 20）
+更新时间：2026-12-18 · 版本：0.1.0（迭代 21，已推送）
 
 ## 1. 开发环境实测
 
@@ -10,6 +10,7 @@
 | C++20（g++ 13.3 / clang++）+ CMake 3.28 + Ninja + zlib | ✅ 可用 | 核心库、共享库、基准、54 项单测均实际构建并运行 |
 | Python 3.11 + Pillow + pypdf + python-docx | ✅ 可用 | 评估/样本生成/导出校验工具与 9 项单测 |
 | .NET SDK 6.0.301 | ✅ 可用 | `OCRPro.Core` 与其测试在 Linux 上实际构建运行（5 组测试通过） |
+| GitHub 推送 | ✅ 可用 | 使用用户提供的细粒度 PAT 推送成功；仓库 `mcxgjkh/ocrpro` 为 SHA-256 对象格式 |
 | Windows 主机 / WinUI 3 / MSVC | ❌ 不可用 | `OCRPro.App`、Windows 构建与安装包**未验证** |
 | Android SDK / NDK / adb / 模拟器 | ❌ 不可用 | `apps/android` 与 APK **未验证**（CI 已配置，待 GitHub 运行） |
 | ONNX Runtime / Paddle Inference 运行时 | ❌ 未安装 | 运行时探测接口已就绪，真实推理后端未接入 |
@@ -43,7 +44,7 @@
 
 - 无任何真实手写识别准确率（CER/WER）数据；`OCR_EVALUATION.md` 中 5% 目标是挑战目标，当前**未测量**。
 - Android APK 与 Windows WinUI 安装包未构建验证；CI 工作流已写好但尚未在 GitHub 运行。
-- 已推送 0 个 commit：GitHub 连接器当前为 Integration token，仅能读仓库（PATCH/推送 403）。本地已有 20 个迭代 commit，等待有写权限的细粒度 PAT 或在连接器中授予 Contents/Workflows/Administration/Actions 写权限。
+- 已完成推送：仓库采用 SHA-256 对象格式，本地仓库已重建为 SHA-256 并推送 21 个提交；描述/topics 已写入，License 被 GitHub 识别为 AGPL-3.0；Actions 首次运行排队中。
 
 ## 5. 下一步（Top 5）
 
