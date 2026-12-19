@@ -49,7 +49,11 @@ nnapi      unavailable  Unknown provider name ...
   - 实测（真实 8 页，v6 small，CPU）：batch=1 10.68 s / 563 MB / CER 0.2038；batch=8 11.91 s / 895 MB / CER 0.2018 → **CPU 上批量不划算，默认关闭**；GPU 上应重新评测后再开。
 - 分块检测与接缝拼接、低内存会话（禁用 arena/mem pattern）、长边限幅 2048。
 - 多页并行（迭代 61）：`pipeline::process_pages` 有界工作线程池 + CLI `--page-threads N`（默认 1），输出顺序与输入一致，首异常向上传播。Linux x64 CPU 实测（真实 8 页，v6 small）：1 线程 10.54 s / 583 MB；2 线程 11.81 s / 972 MB；4 线程 8.96 s / 1755 MB（文本与串行逐节点一致）。CPU 上 ORT 已内部多线程，页面并发收益有限且内存近似线性增长；GPU 场景应结合内存/显存预算再开。
-- 异步推理流水线、显存峰值监控、OOM 自动降级（降 batch/释放重试）：**未实现**，待后续迭代。
+- OOM 处理（迭代 63）：`core::is_out_of_memory_error` 识别 ONNX Runtime/CUDA/DirectML/`bad_alloc` 类错误。
+  - 文本检测：`OnnxTextDetector::detect_checked` 遇 OOM 且当前长边上限 >1024 时，将输入长边上限减半重试一次（不低于 1024），仍失败则按错误上抛，不会伪装成空页。
+  - 识别：`OnnxRecognitionEngine::recognize_batch` 批量 Run 失败（含 OOM）时已回退为逐条 `recognize()`；逐条仍失败则记录到 `primary_failures`，整页全失败抛错。
+  - 仍缺少：进程级显存/内存预算监控、运行时主动释放缓存（`OrtMemoryInfo`/allocator）与自动降 batch 策略。
+- 异步推理流水线（后台线程预取/通知）与显存峰值监控：**未实现**，待后续迭代。
 
 ## 5. 在真实 Windows GPU 上验证的步骤
 

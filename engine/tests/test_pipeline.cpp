@@ -1,5 +1,6 @@
 #include "language/language_router.hpp"
 #include "pipeline/pipeline.hpp"
+#include "core/errors.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -531,4 +532,18 @@ OCRPRO_TEST(process_pages_parallel_matches_sequential_order) {
     CHECK_EQ(stats_seq[i].regions, stats_par[i].regions);
   }
   for (const auto& path : paths) std::remove(path.c_str());
+}
+
+OCRPRO_TEST(oom_error_classifier_matches_provider_messages) {
+  using core::is_out_of_memory_error;
+  CHECK(is_out_of_memory_error("CUDA error: CUDA_ERROR_OUT_OF_MEMORY: out of memory"));
+  CHECK(is_out_of_memory_error("std::bad_alloc"));
+  CHECK(is_out_of_memory_error("Failed to allocate memory for tensor"));
+  CHECK(is_out_of_memory_error("D3D12: Not enough memory"));
+  CHECK(is_out_of_memory_error("E_OUTOFMEMORY"));
+  // Unrelated runtime failures must not be treated as OOM (they are not retried smaller).
+  CHECK(!is_out_of_memory_error(""));
+  CHECK(!is_out_of_memory_error("Gelu node failed: invalid input shape"));
+  CHECK(!is_out_of_memory_error("Unknown provider name"));
+  CHECK(!is_out_of_memory_error("room not found"));
 }

@@ -5,10 +5,14 @@
 #include <cstdint>
 
 #include "image/image.hpp"
+#include "core/errors.hpp"
 
 namespace ocrpro::recognition {
 
 namespace {
+
+/// Never shrink the detection input below this side when retrying after OOM.
+constexpr int kOomMinDetectionSide = 1024;
 
 int round_to_multiple_of_32(double value) {
   const int rounded = static_cast<int>(std::lround(value / 32.0)) * 32;
@@ -81,18 +85,8 @@ detection::DetectResult OnnxTextDetector::detect_checked(
   if (min_side < config_.limit_side_len && min_side > 0) {
     ratio = static_cast<double>(config_.limit_side_len) / static_cast<double>(min_side);
   }
-  double desired_w = orig_w * ratio;
-  double desired_h = orig_h * ratio;
-  if (config_.max_side_len > 0) {
-    const double longest = std::max(desired_w, desired_h);
-    if (longest > config_.max_side_len) {
-      const double shrink = config_.max_side_len / longest;
-      desired_w *= shrink;
-      desired_h *= shrink;
-    }
-  }
-  const int model_w = std::min(4096, round_to_multiple_of_32(desired_w));
-  const int model_h = std::min(4096, round_to_multiple_of_32(desired_h));
+  const double base_w = orig_w * ratio;
+  const double base_h = orig_h * ratio;
 
   image::Image rgb = image;
   if (rgb.channels == 1) {
@@ -110,21 +104,46 @@ detection::DetectResult OnnxTextDetector::detect_checked(
     }
     rgb = std::move(converted);
   }
-  const image::Image resized = image::resize(rgb, model_w, model_h);
-  OnnxTensor input;
-  input.shape = {1, 3, model_h, model_w};
-  input.data.resize(static_cast<size_t>(3) * model_h * model_w);
-  for (int c = 0; c < 3; ++c) {
-    for (int y = 0; y < model_h; ++y) {
-      for (int x = 0; x < model_w; ++x) {
-        input.data[static_cast<size_t>(c) * model_h * model_w + static_cast<size_t>(y) * model_w + x] =
-            static_cast<float>(resized.pixel(x, y)[c]) / 127.5f - 1.0f;
-      }
-    }
-  }
   OnnxTensor output;
   std::string error;
-  if (!session_->run(input_name_, input, output_name_, &output, &error)) {
+  int max_side = config_.max_side_len;
+  for (int attempt = 0; attempt < 2; ++attempt) {
+    double desired_w = base_w;
+    double desired_h = base_h;
+    if (max_side > 0) {
+      const double longest = std::max(desired_w, desired_h);
+      if (longest > max_side) {
+        const double shrink = max_side / longest;
+        desired_w *= shrink;
+        desired_h *= shrink;
+      }
+    }
+    const int model_w = std::min(4096, round_to_multiple_of_32(desired_w));
+    const int model_h = std::min(4096, round_to_multiple_of_32(desired_h));
+    const image::Image resized = image::resize(rgb, model_w, model_h);
+    OnnxTensor input;
+    input.shape = {1, 3, model_h, model_w};
+    input.data.resize(static_cast<size_t>(3) * model_h * model_w);
+    for (int c = 0; c < 3; ++c) {
+      for (int y = 0; y < model_h; ++y) {
+        for (int x = 0; x < model_w; ++x) {
+          input.data[static_cast<size_t>(c) * model_h * model_w + static_cast<size_t>(y) * model_w + x] =
+              static_cast<float>(resized.pixel(x, y)[c]) / 127.5f - 1.0f;
+        }
+      }
+    }
+    output = OnnxTensor{};
+    error.clear();
+    if (session_->run(input_name_, input, output_name_, &output, &error)) break;
+    // OOM handling (plan task 5): retry once with a smaller detection input because
+    // activation memory scales with the input area. Other failures are reported as-is.
+    const double longest_side = std::max(base_w, base_h);
+    const int current_limit = max_side > 0 ? max_side : static_cast<int>(longest_side);
+    if (attempt == 0 && core::is_out_of_memory_error(error) &&
+        current_limit > kOomMinDetectionSide) {
+      max_side = std::max(kOomMinDetectionSide, current_limit / 2);
+      continue;
+    }
     // A runtime failure (provider error/OOM/etc.) must never look like "no text found".
     result.error = error.empty() ? "onnx detection run failed" : error;
     return result;

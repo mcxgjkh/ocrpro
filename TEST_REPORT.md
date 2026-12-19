@@ -164,3 +164,9 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - `scripts/run_windows_benchmark.ps1` 重写后经 PowerShell 7.4.6 语法解析通过；在 Linux 上用模拟 `ocrpro_cli` + mock CIM 对象实跑，输出 JSON 顶层含 `hardware/software/model/dataset/probes/runs`，`runs[]` 含实际 provider、`engine_info`、`fallback_reason`、`strict`、`seconds`、`nodes`、`peak_working_set_mb`、`cpu_time_s` 等字段，空 `nvidia_smi` 输出为 `[]`。
 - 限制：`Get-CimInstance`/`nvidia-smi`/`DirectML.dll` 等 Windows 专属路径未在真实 Windows 上执行；需在 Windows 机器首次运行时校验 JSON。
 - Python 单元测试 58 项（新增 4 项脚本静态契约测试）通过。
+
+## 10. 第三阶段迭代 63（OOM 处理）
+
+- 新增 `oom_error_classifier_matches_provider_messages`：CUDA/DirectML/bad_alloc/分配失败消息识别为 OOM，空串、Gelu 形状错误、未知 provider、含 "room" 的普通文本不误判。
+- `OnnxTextDetector` 的 OOM 重试路径需真实 OOM 才能触发，未在本地构造（仅编译与正常路径回归）；正常路径真实第 1 页 v6 small：39 节点，文本与改动前逐节点一致。
+- 当前 C++ 单元测试 88 项通过。

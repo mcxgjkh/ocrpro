@@ -4,6 +4,11 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 63)
+
+- **OOM 处理**：新增 `core::is_out_of_memory_error`（大小写不敏感匹配 ORT/CUDA/DirectML/`bad_alloc` 类错误）；`OnnxTextDetector::detect_checked` 在检测推理 OOM 时将长边上限减半重试一次（下限 1024），仍失败照常上抛错误；识别批次失败回退逐条重试的既有行为在文档中明确。
+- **测试**：OOM 错误分类 9 条断言（真实页面回归：39 节点文本与改动前完全一致）。
+
 ### Changed (第三阶段 · 迭代 62)
 
 - **Windows GPU 基准脚本**：`scripts/run_windows_benchmark.ps1` 重写，采集硬件（含 `nvidia-smi` 真实显存，规避 `AdapterRAM` 32 位溢出）、`onnxruntime.dll`/`DirectML.dll`/`nvcuda.dll` 版本与 SHA-256、模型与图片哈希、`backends` 探测输出；每个 provider×batch 记录实际 provider/`engine_info`/`fallback_reason`/严格模式/耗时/峰值工作集与私有字节/CPU 时间/整卡显存与利用率峰值/stdout-stderr 尾部；新增 `-Strict`、`-PageThreads`、`-SampleIntervalMs` 参数。
