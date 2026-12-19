@@ -1,5 +1,6 @@
 // Small CLI over the shared C++ core: layout raw OCR output, inspect and export ODM.
 #include <fstream>
+#include <map>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -63,6 +64,89 @@ int main(int argc, char** argv) {
                 << " blocks: " << blocks << " reviews: " << reviews << "\n";
       return 0;
     }
+    if (cmd == "rec-lines" && argc >= 4) {
+      // Line-level recognition: each input image is treated as ONE text line, so
+      // detection granularity cannot distort recognition evaluation (used by the
+      // training/evaluation pipeline and the language eval sets).
+      std::string rec_path, title, model_id, provider_name = "cpu";
+      bool allow_cpu_fallback = true;
+      std::vector<std::string> images;
+      for (int i = 3; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--rec" && i + 1 < argc) rec_path = argv[++i];
+        else if (arg == "--title" && i + 1 < argc) title = argv[++i];
+        else if (arg == "--model-id" && i + 1 < argc) model_id = argv[++i];
+        else if (arg == "--provider" && i + 1 < argc) provider_name = argv[++i];
+        else if (arg == "--no-cpu-fallback") allow_cpu_fallback = false;
+        else images.push_back(arg);
+      }
+      if (rec_path.empty() || images.empty()) return usage();
+      bool recognized = true;
+      const recognition::ExecutionProvider provider =
+          recognition::execution_provider_from_string(provider_name, &recognized);
+      if (!recognized) {
+        std::cerr << "unknown provider: " << provider_name << "\n";
+        return 2;
+      }
+      recognition::OnnxRecognitionConfig rec_config;
+      rec_config.model_path = rec_path;
+      rec_config.provider = provider;
+      rec_config.allow_cpu_fallback = allow_cpu_fallback;
+      if (!model_id.empty()) rec_config.model_id = model_id;
+      std::string error;
+      auto recognizer = recognition::OnnxRecognitionEngine::create(rec_config, &error);
+      if (!recognizer) {
+        std::cerr << "recognizer init failed: " << error << "\n";
+        return 1;
+      }
+      odm::Document doc;
+      doc.metadata.title = title.empty() ? "OCR Pro lines" : title;
+      doc.metadata.created_at = "1970-01-01T00:00:00Z";
+      doc.metadata.updated_at = doc.metadata.created_at;
+      int page_index = 0;
+      for (const auto& image_path : images) {
+        const image::Image img = image::load(image_path);
+        recognition::RecognitionRequest req;
+        req.crop = img;
+        req.bbox = {0.0, 0.0, static_cast<double>(img.width), static_cast<double>(img.height)};
+        req.page_index = page_index;
+        req.region_index = 0;
+        const auto resp = recognizer->recognize(req);
+        odm::Page page;
+        page.index = page_index;
+        page.original_image = image_path;
+        page.width = img.width;
+        page.height = img.height;
+        page.coordinates.original_width = img.width;
+        page.coordinates.original_height = img.height;
+        page.coordinates.processed_width = img.width;
+        page.coordinates.processed_height = img.height;
+        page.coordinates.recompute_inverse();
+        if (resp.ok()) {
+          odm::TextNode node;
+          node.original_text = resp.best()->text;
+          node.text = resp.best()->text;
+          node.confidence = resp.best()->confidence;
+          node.calibrated_confidence = node.confidence;
+          node.kind = resp.best()->kind;
+          node.page_index = page_index;
+          node.bbox = req.bbox;
+          node.model_id = resp.model_id;
+          node.backend = resp.backend;
+          page.nodes.push_back(std::move(node));
+        }
+        doc.pages.push_back(std::move(page));
+        ++page_index;
+      }
+      doc.engine_info.recognizer_id = recognizer->id();
+      doc.engine_info.backend = recognizer->backend();
+      doc.engine_info.provider = recognition::to_string(recognizer->active_provider());
+      doc.engine_info.detector_id = "none (line-level recognition)";
+      write_text(argv[2], doc.to_json(2));
+      std::cout << "recognized " << doc.pages.size() << " line(s) with " << recognizer->backend()
+                << "\n";
+      return 0;
+    }
     if (cmd == "backends") {
       for (const auto& probe : recognition::GpuBackendManager::probe_all()) {
         std::cout << recognition::to_string(probe.provider) << "\t"
@@ -97,6 +181,7 @@ int main(int argc, char** argv) {
     if (cmd == "recognize" && argc >= 5) {
       const std::string out_path = argv[2];
       std::string det_path, rec_path, title, calibration_path, model_id, provider_name = "cpu";
+      std::string rec_zh_path, rec_en_path, rec_mixed_path;
       bool allow_cpu_fallback = true;
       int det_max_side = 2048;
       bool det_low_memory = true;
@@ -110,6 +195,9 @@ int main(int argc, char** argv) {
         else if (arg == "--calibration" && i + 1 < argc) calibration_path = argv[++i];
         else if (arg == "--model-id" && i + 1 < argc) model_id = argv[++i];
         else if (arg == "--provider" && i + 1 < argc) provider_name = argv[++i];
+        else if (arg == "--rec-zh" && i + 1 < argc) rec_zh_path = argv[++i];
+        else if (arg == "--rec-en" && i + 1 < argc) rec_en_path = argv[++i];
+        else if (arg == "--rec-mixed" && i + 1 < argc) rec_mixed_path = argv[++i];
         else if (arg == "--no-cpu-fallback") allow_cpu_fallback = false;
         else if (arg == "--det-max-side" && i + 1 < argc) det_max_side = std::stoi(argv[++i]);
         else if (arg == "--det-low-memory" && i + 1 < argc) det_low_memory = std::stoi(argv[++i]) != 0;
@@ -160,12 +248,36 @@ int main(int argc, char** argv) {
           pipeline_config.thresholds = pipeline_config.calibrator.thresholds();
         }
       }
+      // Optional language-specialized recognizers (plan 3.4). The router only uses an
+      // entry when the recognized script supports it; disagreement lowers confidence.
+      std::map<std::string, std::shared_ptr<recognition::IRecognitionEngine>> language_models;
+      auto add_language_model = [&](const std::string& lang, const std::string& path) {
+        if (path.empty()) return;
+        recognition::OnnxRecognitionConfig cfg;
+        cfg.model_path = path;
+        cfg.provider = provider;
+        cfg.allow_cpu_fallback = allow_cpu_fallback;
+        cfg.model_id = model_id.empty() ? ("ppocr-" + lang + "-onnx-rec") : (model_id + "-" + lang);
+        std::string lang_error;
+        auto engine = recognition::OnnxRecognitionEngine::create(cfg, &lang_error);
+        if (!engine) {
+          std::cerr << "language model " << lang << " init failed: " << lang_error << "\n";
+          return;
+        }
+        language_models[lang] =
+            std::shared_ptr<recognition::IRecognitionEngine>(std::move(engine));
+      };
+      add_language_model("zh", rec_zh_path);
+      add_language_model("en", rec_en_path);
+      add_language_model("mixed", rec_mixed_path);
+
       const std::string rec_backend = recognizer->backend();
       const std::string det_provider = recognition::to_string(detector->active_provider());
       const std::string det_fallback = detector->provider_fallback_reason();
       if (!det_fallback.empty()) std::cerr << "warning: " << det_fallback << "\n";
       pipeline::ModelBinding models;
       models.primary = std::shared_ptr<recognition::IRecognitionEngine>(std::move(recognizer));
+      models.language_models = language_models;
       std::shared_ptr<detection::ITextDetector> shared_detector(std::move(detector));
       pipeline::OcrPipeline pipeline(pipeline_config, models, shared_detector);
       std::cout << "detector=" << pipeline.detector_id() << " provider=" << det_provider

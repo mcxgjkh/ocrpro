@@ -1,3 +1,4 @@
+#include "language/language_router.hpp"
 #include "pipeline/pipeline.hpp"
 
 #include <cmath>
@@ -271,4 +272,74 @@ OCRPRO_TEST(pipeline_refuses_silent_classical_detector_fallback) {
   config.allow_classical_detector = true;
   OcrPipeline pipe(config, {primary, nullptr});
   CHECK_EQ(pipe.detector_id(), std::string("classical-cc-v1"));
+}
+
+OCRPRO_TEST(language_router_classifies_scripts_without_altering_text) {
+  using language::analyze_script;
+  using language::route_text;
+  const auto zh = route_text("牛顿运动定律");
+  CHECK(zh.kind == TextKind::Chinese);
+  CHECK_EQ(zh.language, std::string("zh"));
+  CHECK(zh.confident);
+  CHECK(!zh.multilingual);
+
+  const auto en = route_text("Newton second law");
+  CHECK(en.kind == TextKind::English);
+  CHECK_EQ(en.language, std::string("en"));
+  CHECK(en.confident);
+
+  const auto mixed = route_text("今天学习 Newton's second law");
+  CHECK(mixed.kind == TextKind::Mixed);
+  CHECK_EQ(mixed.language, std::string("mixed"));
+  CHECK(mixed.multilingual);
+
+  const auto digits = route_text("12345");
+  CHECK(digits.kind == TextKind::Number);
+  CHECK(!digits.confident);
+
+  const auto empty = route_text("   ");
+  CHECK(empty.kind == TextKind::Other);
+  CHECK_EQ(empty.language, std::string("unknown"));
+
+  // A contradicting hint must never override the observed script.
+  const auto hinted = route_text("牛顿运动定律", "en");
+  CHECK(hinted.kind == TextKind::Chinese);
+  CHECK(hinted.reason.find("ignored") != std::string::npos);
+
+  const auto profile = analyze_script("定律 F = ma 123");
+  CHECK(profile.cjk == 2);
+  CHECK(profile.latin == 3);   // F, m, a
+  CHECK(profile.digit == 3);
+  CHECK(profile.punctuation == 1);  // '='
+  CHECK(profile.total == 9);
+
+  CHECK(language::texts_disagree("F = ma", "F=ma ") == false);  // spacing only
+  CHECK(language::texts_disagree("F = ma", "F = mb"));
+}
+
+OCRPRO_TEST(pipeline_language_routing_lowers_confidence_on_disagreement) {
+  auto primary = std::make_shared<SequenceBackend>("primary-v1", std::vector<SequenceBackend::Spec>{
+      {"Newton second law", 0.90, TextKind::English},
+      {"牛顿运动定律", 0.90, TextKind::Chinese},
+  });
+  auto en_model = std::make_shared<SequenceBackend>("en-handwriting", std::vector<SequenceBackend::Spec>{
+      {"Newton second Iaw", 0.95, TextKind::English},  // disagrees with primary
+      {"牛顿运动定律", 0.50, TextKind::Chinese},
+  });
+  PipelineConfig config;
+  config.allow_classical_detector = true;
+  ModelBinding binding{primary, nullptr, {{"en", en_model}}};
+  PipelineStats stats;
+  OcrPipeline pipe(config, binding);
+  Document doc = pipe.process_image(make_lines(300, 140, 2), "routing", "", "", &stats);
+  REQUIRE(doc.pages[0].nodes.size() == static_cast<size_t>(2));
+  CHECK_EQ(stats.language_routed, 1);       // only the English region is routed
+  CHECK_EQ(stats.language_disagreements, 1);
+  // Disagreement keeps the original text of the winning model but lowers confidence.
+  const auto& en_node = doc.pages[0].nodes[0];
+  CHECK(en_node.confidence < 0.95);
+  CHECK(en_node.confidence > 0.5);
+  // Chinese region is not routed to the English model.
+  CHECK_EQ(doc.pages[0].nodes[1].model_id, std::string("primary-v1"));
+  CHECK(std::abs(doc.pages[0].nodes[1].confidence - 0.90) < 1e-9);
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -9,6 +10,7 @@
 #include "document/odm.hpp"
 #include "image/preprocess.hpp"
 #include "interfaces/recognition.hpp"
+#include "language/language_router.hpp"
 #include "layout/layout_analyzer.hpp"
 
 namespace ocrpro::pipeline {
@@ -17,6 +19,10 @@ struct ModelBinding {
   std::shared_ptr<recognition::IRecognitionEngine> primary;
   /// Optional professional model invoked only for unstable regions (cascade).
   std::shared_ptr<recognition::IRecognitionEngine> secondary;
+  /// Optional language-specialized models keyed by "zh" | "en" | "mixed" (plan 3.4).
+  /// The router only uses an entry when the recognized script supports it, so a
+  /// specialized model is never forced onto the wrong script.
+  std::map<std::string, std::shared_ptr<recognition::IRecognitionEngine>> language_models;
 };
 
 struct PipelineConfig {
@@ -32,6 +38,8 @@ struct PipelineConfig {
   int tile_overlap = 64;
   bool run_layout = true;
   std::string language_hint;
+  /// Re-run regions with a language-specialized model when one is bound.
+  bool enable_language_routing = true;
   /// Classical (non-neural) detection is an explicit opt-in for baselines, tests and
   /// offline fallback. The pipeline never silently substitutes it for a neural detector.
   bool allow_classical_detector = false;
@@ -42,6 +50,8 @@ struct PipelineStats {
   int primary_calls = 0;
   int cascade_calls = 0;
   int primary_failures = 0;
+  int language_routed = 0;
+  int language_disagreements = 0;
 };
 
 /// Orchestrates preprocess -> detect (tiled for large pages) -> recognize

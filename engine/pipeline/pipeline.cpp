@@ -178,11 +178,38 @@ odm::Page OcrPipeline::process_page(const image::Image& original, int page_index
       ++region_index;  // keep fixture alignment even when a region fails
       continue;
     }
+
+    // Language routing (plan 3.4): decide the script from the recognized text and,
+    // when a specialized model is bound for it, ask that model as well. Disagreement
+    // lowers confidence instead of silently picking a winner; the original image
+    // region is always kept through the node bbox/quad.
+    double disagreement_penalty = 1.0;
+    if (config_.enable_language_routing && !models_.language_models.empty()) {
+      const auto* current = chosen.best();
+      const language::RouteDecision route =
+          language::route_text(current->text, config_.language_hint);
+      auto it = models_.language_models.find(route.language);
+      if (route.confident && it != models_.language_models.end() && it->second &&
+          it->second->id() != chosen.model_id) {
+        if (stats) ++stats->language_routed;
+        const auto specialized = it->second->recognize(req);
+        if (specialized.ok()) {
+          const auto* alt = specialized.best();
+          if (language::texts_disagree(alt->text, current->text)) {
+            if (stats) ++stats->language_disagreements;
+            disagreement_penalty = language::disagreement_factor();
+          }
+          if (alt->confidence > current->confidence) chosen = specialized;
+        }
+      }
+    }
+
     const auto* best = chosen.best();
     odm::TextNode node;
     node.original_text = best->text;
     node.text = best->text;
-    node.confidence = std::min(1.0, std::max(0.0, best->confidence));
+    node.confidence =
+        std::min(1.0, std::max(0.0, best->confidence * disagreement_penalty));
     node.calibrated_confidence = node.confidence;
     node.kind = infer_kind(best->text, best->kind);
     node.page_index = page_index;

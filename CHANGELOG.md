@@ -4,6 +4,12 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (P1)
+
+- **语言路由**：`engine/language/language_router`（脚本统计与 zh/en/mixed 判定，提示不能推翻文本）；管线支持按语言绑定专用识别模型，模型分歧时降低置信度并保留原图区域。
+- **CLI**：`recognize --rec-zh/--rec-en/--rec-mixed`；新命令 `rec-lines`（整行识别，用于训练/评测）。
+- **分语言评估**：`tools/evaluate_language.py`、`tools/build_language_eval.py`、`tools/evaluate_language_sets.py`。
+
 ### Added
 
 - **GPU Backend Manager**：`ExecutionProvider`（cpu/cuda/tensorrt/openvino/dml/xnnpack/nnapi）探测、追加、显式 CPU 回退与真实后端记录；`OnnxSession::active_provider()` / `provider_fallback_reason()`；CLI `ocrpro_cli backends`、`recognize --provider <p> [--no-cpu-fallback]`；C ABI `ocrpro_engine_create_onnx_ex`。
