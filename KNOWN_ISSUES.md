@@ -6,7 +6,7 @@
 
 | # | 问题 | 影响 | 状态 |
 | --- | --- | --- | --- |
-| S1 | 平台应用与 C++ 核心尚未接入真实 ONNX 推理（仅 Python `tools/onnx_ocr.py` 参考链路用 RapidOCR PP-OCRv4 跑通 8 页真实样本） | Android/Windows 应用内仍显示“识别后端未接入” | 部分解决，P0 继续 |
+| S1 | 已接入真实 ONNX 推理（C++ det+rec + 两端桥接 + Android 模型下载/ORT 打包），但真实手写 CER/WER 未测、识别仍有错字、Windows 真机运行未验证 | 需要人工核实标注与 Windows 运行验证 | 大幅推进，P0 继续 |
 | S2 | Android APK 已由 CI 成功构建，但未在模拟器/真机运行 | 运行时权限、JNI 实际调用、界面交互未验证 | 构建已验证，运行未验证 |
 | S3 | Windows WinUI 3 应用已由 CI 构建通过，但未在 Windows 桌面交互验证 | 运行时选择文件、P/Invoke 加载与交互未验证 | 构建已验证，运行未验证 |
 | S4 | 无真实手写样本与核实标注 | 无法报告任何真实 CER/WER，置信度参数未标定 | 未解决，P0 |
@@ -21,7 +21,7 @@
 | H4 | PDF 使用非嵌入 CID 字体 STSong-Light（依赖阅读器 CJK 字体替换） | 部分无 CJK 字体的阅读器可能显示异常；文字提取已验证正常 | 未解决（计划嵌入 TrueType 并子集化） |
 | H5 | DOCX/PDF 中图片块仅为占位文本，未嵌入原图裁剪区域 | 图文混排页面丢失图片内容 | 未解决 |
 | H6 | Android 文档库使用 JSON 文件，未接入 Room/SQLite；无 WorkManager 后台任务 | 大数据量检索/后台续跑能力不足 | 未解决 |
-| H7 | Android 模型下载/校验 UI 仍未接入；桌面/脚本侧可用 `tools/fetch_models.py`（PyPI+注册表 SHA-256+原子安装）与 .NET `ModelDownloadService` | Android 端无法在应用内获取模型 | 部分解决 |
+| H7 | Android 模型下载/校验 UI 已实现（ModelInstaller，编译通过、待真机联网验证）；桌面/脚本 `tools/fetch_models.py` 已实测 | 需真机验证下载与提取 | 基本解决，待真机 |
 | H8 | 置信度生产参数为 identity，未做真实模型拟合并验证黄色提醒查准/查全 | 黄色提醒阈值可能不合适 | 未解决 |
 
 ## 中（体验/质量）

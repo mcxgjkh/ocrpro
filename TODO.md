@@ -5,7 +5,7 @@
 ## P0
 
 - [x] 推送仓库并验证 GitHub Actions（core / windows / android / python-tools 全部 success）。
-- [ ] 将已验证的 RapidOCR PP-OCRv4 ONNX 参考链路移植为 C++ 原生后端（`engine/recognition/onnx_engine` + `ml/onnx`），接入管线与平台应用。
+- [x] RapidOCR PP-OCRv4 ONNX 已移植为 C++ 原生后端（OnnxTextDetector/OnnxRecognitionEngine），经 C ABI/JNI/PInvoke 接入双端与 Android 模型下载。
 - [ ] 模型注册表落盘为可下载清单：为 PP-OCRv5 / PP-OCRv6（tiny/small/medium）填写真实文件清单、SHA-256、许可证核查结论。
 - [ ] 对已收到的 8 页中英混合真实样本进行人工核实标注/框标注（`reference_status=verified`）→ 产出首批 CER/WER 与检测召回报告（样本本地保存，不上传）。
 - [ ] Windows/Android 端完成「图片导入 → 识别 → 展示 → 保存」真实流程（替换当前占位提示）。
@@ -18,7 +18,7 @@
 - [ ] DOCX 导出内嵌原始图片/裁剪区域（Image 块不再只是占位）。
 - [ ] PDF 将中文字体（TrueType `glyf`）真正嵌入并子集化，避免依赖阅读器内置字体。
 - [ ] Android：PDF 原生文字层快速提取、Room 文档库、WorkManager 断点续传/后台任务（逐页渲染已实现，待真机验证）。
-- [ ] Windows：多页批量任务、多窗口/多文档、原图与文字并排联动、键盘快捷键。
+- [ ] Windows：打包/复制 onnxruntime.dll 到输出目录（脚本已提供）、多页批量任务、多窗口/多文档、原图与文字并排联动、键盘快捷键。
 - [ ] `preserve_layout` DOCX 使用真实页面坐标校准（页边距/印刷区域换算）。
 - [ ] 检测分块在边界处裁断文本行的合并策略改进（当前依赖 IoU 去重）。
 - [ ] 端到端模型推理基准（Windows CPU/GPU、Android 真机）与显存/内存采样。

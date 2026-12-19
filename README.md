@@ -2,7 +2,7 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.1.0，2026-12-18）**：共享核心、ODM、图像预处理、经典文本检测、版面分析、置信度校准框架、DOCX/PDF 导出、模型管理与 C ABI 已可构建并通过 54 项 C++ 单测；Android/Windows 界面骨架与 CI 已就绪但**尚未在真实平台构建验证**；**真实 OCR 模型与真实手写准确率尚未接入/测量**。详见 [PROJECT_STATUS.md](PROJECT_STATUS.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
+> **当前状态（v0.2.0-dev，2026-12-19）**：C++ 原生 ONNX Runtime 检测+识别（PP-OCRv4）已接入共享管线并通过 C ABI/JNI/PInvoke 接通 Android/Windows；Android 已打包 ONNX Runtime 并实现模型下载校验 UI。62 项 C++ 单测、21 项 Python 单测、6 组 .NET 测试通过；Core/Python/Android CI 绿，Windows CI 修复验证中。真实手写准确率（CER/WER）因缺少人工核实转写**仍未测量**；详见 [PROJECT_STATUS.md](PROJECT_STATUS.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
 ## 核心原则
 

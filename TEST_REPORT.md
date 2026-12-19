@@ -47,7 +47,7 @@ python3 -m unittest discover -s tools/tests -v
 OCRPRO_LIBRARY_PATH=$PWD/build/libocrpro.so dotnet run --project apps/windows/tests/OCRPro.Core.Tests
 ```
 
-结果：**5 组全部通过**：
+结果：**6 组全部通过**（可选真实模型组需设置 OCRPRO_TEST_* 环境变量）：
 1. 原生库版本与文档编辑/确认/撤销；
 2. 原生导出 DOCX/PDF 文件头检查；
 3. ODM 模型 JSON 往返；
@@ -116,6 +116,15 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 ## 6e. ODM 校验（迭代 27）
 
 `tools/validate_odm.py` 检查版本、节点/块引用完整性、bbox/置信度范围、quad 点数、review_count 一致性。对真实样本 `odm.json` 输出 `ok: true, issue_count: 0`。
+
+## 6f. C++ 原生 ONNX 全链路（迭代 28-33）
+
+- 动态 ONNX Runtime 1.18.1 C API（MIT 头文件，`dlopen`/`LoadLibrary`，无链接依赖）；`OnnxSession` 元数据/推理；PP-OCRv4 rec 模型 6623 字符表、6625 类输出校验通过。
+- `OnnxRecognitionEngine`（IRecognitionEngine）：48 高 NCHW 归一化+零填充、CTC greedy、概率/对数兼容；印刷行输出 "Force equals mass times acceleration." conf=0.959。
+- `OnnxTextDetector`（ITextDetector）：DBNet 概率图阈值/膨胀/连通域框/回退原图；合成页 3 区域、真实第1页 59 区域。
+- `ocrpro_cli recognize` 原生端到端第1页：67 节点/61 块、均值置信度 0.713、2.07 s、RSS 611 MB（本机 ONNX Runtime 1.18.1 + CPU）。
+- C ABI `ocrpro_engine_*` + Android JNI/RecognitionService + Windows P/Invoke/OcrEngineService；C++ 与 .NET env-gated 端到端测试均通过（真实模型 P/Invoke 在 Linux 实测通过）。
+- 限制：真实手写识别仍有错字、内存偏高、未计算 CER/WER（无人工核实标注）。
 
 ## 7. 未执行的测试（如实记录）
 

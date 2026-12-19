@@ -63,3 +63,4 @@
 | 31 | 本次 | C ABI 新增 `ocrpro_engine_create_onnx/process_images/destroy`；Android JNI `NativeBridge` + `RecognitionService` 真正调用原生引擎生成 ODM 并保存打开编辑器；Windows P/Invoke `OcrEngineService` + MainViewModel 识别图片并落库；C++/C# env-gated 端到端测试 | 本地 C++ 61 项 + .NET 测试（含真实模型 P/Invoke 识别）通过；Android CI 重新编译验证 |
 | 32 | 本次 | Android 打包 `onnxruntime-android` 1.22.0（提供 libonnxruntime.so）；资产注入模型注册表；`ModelInstaller` 从 PyPI 下载 wheel、逐文件 SHA-256 校验、原子安装并写 CURRENT；模型页下载/状态 UI；INTERNET 权限仅在显式下载时使用 | Android CI 编译验证；待真机下载验证 |
 | 33 | 本次 | 部署脚本 `scripts/fetch_onnxruntime.ps1/.sh`（官方 GitHub release 1.18.1）；使用说明补充真实模型/运行时部署步骤；修复 Windows CreateSessionW 宽字符路径与 Android ORT Maven 版本 | 脚本本地可执行；Windows/Android CI 验证中 |
+| 34 | 本次 | 文档与状态同步到迭代 33：原生 C++ ONNX 全链路实测数据、C ABI/JNI/PInvoke 接入、真实模型部署脚本、测试计数（C++ 62 / Python 21 / .NET 6 组） | 与当前代码和 CI 状态一致 |

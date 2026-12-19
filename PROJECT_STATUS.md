@@ -1,6 +1,6 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-19 · 版本：0.1.0（已推送，CI 四工作流全绿）
+更新时间：2026-12-19 · 版本：0.2.0-dev（已推送；Core/Android/Python CI 绿，Windows CI 修复验证中）
 
 ## 1. 开发环境实测
 
@@ -11,9 +11,9 @@
 | Python 3.11 + Pillow + pypdf + python-docx | ✅ 可用 | 评估/样本生成/导出校验工具与 9 项单测 |
 | .NET SDK 6.0.301 | ✅ 可用 | `OCRPro.Core` 与其测试在 Linux 上实际构建运行（5 组测试通过） |
 | GitHub 推送与 CI | ✅ 可用 | 全部提交已推送；Core / Android / Windows / Python Tools 四条 Actions **全部 success** |
-| Windows 构建（CI） | ✅ 已验证 | GitHub Actions windows-latest：C++ MSVC 构建、.NET 核心测试、**WinUI 3 App 构建成功**；未做交互/真机测试 |
-| Android 构建（CI） | ✅ 已验证 | GitHub Actions ubuntu-latest：Gradle `assembleDebug` 成功（JNI + Kotlin + Compose，APK 已上传 artifact）；本地无 SDK，未做模拟器/真机测试 |
-| ONNX Runtime 推理 | 🟢 C++/两端桥接已接入 | 原生 det+rec 经 C ABI 暴露；Android `RecognitionService`、Windows `OcrEngineService` 已调用；仍需将 ONNX Runtime 动态库与模型文件部署到设备（未打包进 APK/安装包） |
+| Windows 构建（CI） | 🟡 构建曾通过，ONNX 改造后修复中 | 修复 ONNX Runtime `CreateSessionW` 宽字符路径后重新验证；未做交互/真机测试 |
+| Android 构建（CI） | ✅ 已验证 | assembleDebug 成功（含 onnxruntime-android 1.22、JNI 原生引擎、模型下载校验 UI）；未做真机下载/推理验证 |
+| ONNX Runtime 推理 | 🟢 双端已接入原生引擎 | C++ det+rec（PP-OCRv4 ONNX）+ CTC + 版面 + 校准；C ABI/JNI/PInvoke 全链路；Android 已打包 ORT 1.22 并实现模型下载校验；Windows 需放置 onnxruntime.dll 与模型 |
 | OCR 模型文件 | 🟡 有 1 个可用 | RapidOCR PP-OCRv4 ONNX（Apache-2.0，SHA-256 登记，不入库）；PP-OCRv5/v6、手写专用、公式模型仍为候选未验证 |
 | 真实手写笔记样本 | 🟡 已有 1 份 | 用户提供 8 页中英混合扫描 PDF（本地 gitignored，无核实标注）；合成样本 8 张 + 1 PDF 仍作为回归基线 |
 
@@ -34,9 +34,9 @@
 
 ## 3. 已验证的测试与数据
 
-- C++ 单元测试：**61 项通过**（ODM、置信度、图像、检测、模型管理、版面、管线、DOCX、PDF、C ABI）。
+- C++ 单元测试：**62 项通过**（ODM、置信度、图像、检测、模型管理、版面、管线、DOCX、PDF、C ABI）。
 - Python 单元测试：**21 项通过**（指标 + 导出校验 + PDF 导入 + ONNX 工具）。
-- .NET 核心测试：**5 组通过**（原生编辑/导出、ODM 模型、仓库原子保存、模型下载/续传/校验/回滚）。
+- .NET 核心测试：**6 组通过**（含可选真实模型 P/Invoke 端到端）（原生编辑/导出、ODM 模型、仓库原子保存、模型下载/续传/校验/回滚）。
 - 导出实测：DOCX 可被 python-docx 打开（9 段 + 1 表）；文字版 PDF 与保真 PDF 可被 pypdf 提取中文文本；保真 PDF 含 1 张页面图像。
 - 基准（合成基线，8 页）：平均 **4.83 ms/页**（仅灰度预处理+经典检测），峰值内存 **14.0 MB**；检测召回率 5 个场景均 **1.00**（IoU≥0.5）。**不包含**模型推理耗时。
 
