@@ -508,4 +508,168 @@ bool OnnxSession::run(const std::string& input_name, const OnnxTensor& input,
   return true;
 }
 
+OnnxTypedInput make_float_input(const std::string& name, std::vector<int64_t> shape,
+                                std::vector<float> values) {
+  OnnxTypedInput input;
+  input.name = name;
+  input.type = OnnxElementType::Float32;
+  input.shape = std::move(shape);
+  input.floats = std::move(values);
+  return input;
+}
+
+OnnxTypedInput make_int64_input(const std::string& name, std::vector<int64_t> shape,
+                                std::vector<int64_t> values) {
+  OnnxTypedInput input;
+  input.name = name;
+  input.type = OnnxElementType::Int64;
+  input.shape = std::move(shape);
+  input.int64s = std::move(values);
+  return input;
+}
+
+OnnxTypedInput make_bool_input(const std::string& name, std::vector<int64_t> shape,
+                               std::vector<uint8_t> values) {
+  OnnxTypedInput input;
+  input.name = name;
+  input.type = OnnxElementType::Bool;
+  input.shape = std::move(shape);
+  input.bools = std::move(values);
+  return input;
+}
+
+bool OnnxSession::run_typed(const std::vector<OnnxTypedInput>& inputs,
+                            const std::string& output_name, OnnxTensor* output,
+                            std::string* error) const {
+  if (!output) {
+    if (error) *error = "output tensor is null";
+    return false;
+  }
+  if (inputs.empty()) {
+    if (error) *error = "no inputs";
+    return false;
+  }
+  const OrtApi* api = OnnxRuntimeLibrary::shared().api();
+  auto* session = static_cast<OrtSession*>(session_);
+  auto* mem_info = static_cast<OrtMemoryInfo*>(memory_info_);
+
+  // Buffers must stay alive until Run returns; reserve so inner vector storage
+  // never moves while we hand out pointers.
+  std::vector<std::vector<float>> float_buffers;
+  std::vector<std::vector<int64_t>> int_buffers;
+  std::vector<std::vector<uint8_t>> bool_buffers;
+  float_buffers.reserve(inputs.size());
+  int_buffers.reserve(inputs.size());
+  bool_buffers.reserve(inputs.size());
+
+  std::vector<OrtValue*> values(inputs.size(), nullptr);
+  std::vector<const char*> names;
+  names.reserve(inputs.size());
+  auto release_values = [&](size_t count) {
+    for (size_t k = 0; k < count; ++k) {
+      if (values[k]) api->ReleaseValue(values[k]);
+    }
+  };
+
+  for (size_t i = 0; i < inputs.size(); ++i) {
+    const OnnxTypedInput& in = inputs[i];
+    size_t expected = 1;
+    for (int64_t dim : in.shape) {
+      if (dim <= 0) {
+        if (error) *error = "typed input " + in.name + " has non-positive dimension";
+        release_values(i);
+        return false;
+      }
+      expected *= static_cast<size_t>(dim);
+    }
+    const void* data = nullptr;
+    size_t bytes = 0;
+    ONNXTensorElementDataType elem_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT;
+    switch (in.type) {
+      case OnnxElementType::Float32:
+        if (in.floats.size() != expected) {
+          if (error) *error = "typed input " + in.name + " float data size mismatch";
+          release_values(i);
+          return false;
+        }
+        float_buffers.push_back(in.floats);
+        data = float_buffers.back().data();
+        bytes = expected * sizeof(float);
+        elem_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT;
+        break;
+      case OnnxElementType::Int64:
+        if (in.int64s.size() != expected) {
+          if (error) *error = "typed input " + in.name + " int64 data size mismatch";
+          release_values(i);
+          return false;
+        }
+        int_buffers.push_back(in.int64s);
+        data = int_buffers.back().data();
+        bytes = expected * sizeof(int64_t);
+        elem_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64;
+        break;
+      case OnnxElementType::Bool:
+        if (in.bools.size() != expected) {
+          if (error) *error = "typed input " + in.name + " bool data size mismatch";
+          release_values(i);
+          return false;
+        }
+        bool_buffers.push_back(in.bools);
+        data = bool_buffers.back().data();
+        bytes = expected * sizeof(uint8_t);
+        elem_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_BOOL;
+        break;
+    }
+    names.push_back(in.name.c_str());
+    OrtStatus* st = api->CreateTensorWithDataAsOrtValue(
+        mem_info, const_cast<void*>(data), bytes, in.shape.data(), in.shape.size(), elem_type,
+        &values[i]);
+    if (st) {
+      if (error) *error = ort_error_text(api, st);
+      release_values(i);
+      return false;
+    }
+  }
+
+  const char* output_names[1] = {output_name.c_str()};
+  OrtValue* output_value = nullptr;
+  OrtStatus* st = api->Run(session, nullptr, names.data(), values.data(), values.size(),
+                           output_names, 1, &output_value);
+  release_values(values.size());
+  if (st) {
+    if (error) *error = ort_error_text(api, st);
+    return false;
+  }
+  OrtTensorTypeAndShapeInfo* info = nullptr;
+  st = api->GetTensorTypeAndShape(output_value, &info);
+  if (st) {
+    if (error) *error = ort_error_text(api, st);
+    api->ReleaseValue(output_value);
+    return false;
+  }
+  size_t rank = 0;
+  api->GetDimensionsCount(info, &rank);
+  output->shape.resize(rank);
+  if (rank > 0) api->GetDimensions(info, output->shape.data(), rank);
+  size_t count = 0;
+  if (OrtStatus* s = api->GetTensorShapeElementCount(info, &count)) {
+    api->ReleaseStatus(s);
+    api->ReleaseTensorTypeAndShapeInfo(info);
+    api->ReleaseValue(output_value);
+    if (error) *error = "cannot read output element count";
+    return false;
+  }
+  api->ReleaseTensorTypeAndShapeInfo(info);
+  float* out_data = nullptr;
+  st = api->GetTensorMutableData(output_value, reinterpret_cast<void**>(&out_data));
+  if (st) {
+    if (error) *error = ort_error_text(api, st);
+    api->ReleaseValue(output_value);
+    return false;
+  }
+  output->data.assign(out_data, out_data + count);
+  api->ReleaseValue(output_value);
+  return true;
+}
+
 }  // namespace ocrpro::recognition

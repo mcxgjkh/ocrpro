@@ -176,3 +176,8 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - `tools/model_gate.py` 在真实注册表与 `OCRProData/Models` 上运行：10 个模型中 9 个 `artifact_verified`（本地文件 SHA-256 全部复核匹配），8 个 `runtime_verified`，0 个 `benchmark_verified` / `deployment_ready` / `production`，2 个 `experimental`。
 - 新增 10 项单测：证据完整才可 `production`；`user_provided_unverified` 与 `verified_synthetic` 绝不计入 benchmark；独立测试集与 ≥2 书写者门槛；本地哈希不匹配判失败；缺失许可证/文件为 experimental；证据 `model_id` 不匹配抛错；模板初始化不覆盖。
 - Python 单元测试 68 项通过。
+
+## 12. 第三阶段迭代 65（ONNX typed 输入）
+
+- 新增 `onnx_runtime_run_typed_int64_bool_inputs_with_formula_models_when_available`（env-gated：`OCRPRO_ONNXRUNTIME_LIB` + `OCRPRO_TEST_FORMULA_DIR`）：真实 encoder.onnx 以 float (1,1,32,32) 输入得到 context；decoder.onnx 以 int64 token id、bool mask、float context 三输入运行一步，输出 `[1,1,8000]`；int64 数据长度与 shape 不匹配时返回 `size mismatch` 错误。
+- 当前 C++ 单元测试 89 项通过。

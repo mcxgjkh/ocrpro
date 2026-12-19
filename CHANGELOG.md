@@ -4,6 +4,11 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 65)
+
+- **ONNX typed 输入**：`OnnxSession::run_typed` 支持 float32/int64/bool 张量输入（`OnnxTypedInput` + `make_*_input`），用于 LaTeX 公式 decoder（token ids、attention mask、context）；`decoder.onnx` 实测一步输出 `[1,1,8000]`，尺寸不匹配在进入运行时前报错。
+- **测试**：env-gated 真实公式 encoder+decoder 推理测试（89 项 C++ 测试）。
+
 ### Added (第三阶段 · 迭代 64)
 
 - **模型生产门禁**：`tools/model_gate.py`（许可证/文件哈希门禁、`artifact_verified → runtime_verified → benchmark_verified → deployment_ready → production` 与 `experimental` 判定、7 项 deployment 条件、证据模板生成）；证据目录 `ml/models/gate_evidence/`；生成 `ml/models/model_gate_report.json` 与 `MODEL_GATE_REPORT.md`。

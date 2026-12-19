@@ -25,6 +25,31 @@ struct OnnxTensor {
   std::vector<float> data;
 };
 
+/// Element types accepted by OnnxSession::run_typed (values match the ONNX enum).
+enum class OnnxElementType : int {
+  Float32 = 1,
+  Int64 = 7,
+  Bool = 9,
+};
+
+/// One typed input tensor for models that take int64/bool inputs besides floats
+/// (e.g. the formula decoder: token ids + attention mask + float context).
+struct OnnxTypedInput {
+  std::string name;
+  OnnxElementType type = OnnxElementType::Float32;
+  std::vector<int64_t> shape;
+  std::vector<float> floats;
+  std::vector<int64_t> int64s;
+  std::vector<uint8_t> bools;  // one byte per element (0 = false, non-zero = true)
+};
+
+OnnxTypedInput make_float_input(const std::string& name, std::vector<int64_t> shape,
+                                std::vector<float> values);
+OnnxTypedInput make_int64_input(const std::string& name, std::vector<int64_t> shape,
+                                std::vector<int64_t> values);
+OnnxTypedInput make_bool_input(const std::string& name, std::vector<int64_t> shape,
+                               std::vector<uint8_t> values);
+
 /// Process-wide dynamically loaded ONNX Runtime C API. No link-time dependency:
 /// the runtime library is resolved at first use (env OCRPRO_ONNXRUNTIME_LIB or
 /// standard library names), so builds and tests work without the runtime installed.
@@ -103,6 +128,11 @@ class OnnxSession {
   bool run_multi(const std::vector<std::pair<std::string, OnnxTensor>>& inputs,
                  const std::string& output_name, OnnxTensor* output,
                  std::string* error = nullptr) const;
+
+  /// Run with typed inputs (float32/int64/bool) and a float32 output. Used by models
+  /// such as the LaTeX formula decoder whose token/mask inputs are int64/bool.
+  bool run_typed(const std::vector<OnnxTypedInput>& inputs, const std::string& output_name,
+                 OnnxTensor* output, std::string* error = nullptr) const;
 
   std::string input_name(size_t index = 0) const;
   std::string output_name(size_t index = 0) const;
