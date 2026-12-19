@@ -11,6 +11,8 @@ struct ModelFile {
   std::string name;
   uint64_t size_bytes = 0;
   std::string sha256;
+  /// Optional direct download URL for wheel-less model packages (empty for PyPI wheels).
+  std::string url;
 };
 
 /// Everything the project must record about a model before it may be shipped.

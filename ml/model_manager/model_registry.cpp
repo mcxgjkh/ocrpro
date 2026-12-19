@@ -27,6 +27,9 @@ std::string validate_descriptor(const ModelDescriptor& d) {
   for (const auto& f : d.files) {
     if (f.name.empty()) return "model file without name";
     if (f.sha256.size() != 64) return "invalid sha256 for " + f.name;
+    if (!f.url.empty() && f.url.rfind("http://", 0) != 0 && f.url.rfind("https://", 0) != 0) {
+      return "invalid download url for " + f.name;
+    }
   }
   if (!d.license_checked) return "license has not been checked";
   if (d.status == "blocked") return "model is blocked";
@@ -55,6 +58,7 @@ ModelRegistry ModelRegistry::from_json(const std::string& json_text) {
         f.name = fj.value("name", "");
         f.size_bytes = fj.value("size_bytes", static_cast<uint64_t>(0));
         f.sha256 = fj.value("sha256", "");
+        f.url = fj.value("url", "");
         d.files.push_back(std::move(f));
       }
     }
@@ -106,7 +110,9 @@ std::string ModelRegistry::to_json(int indent) const {
     mj["category"] = d.category;
     json files = json::array();
     for (const auto& f : d.files) {
-      files.push_back({{"name", f.name}, {"size_bytes", f.size_bytes}, {"sha256", f.sha256}});
+      json fj = {{"name", f.name}, {"size_bytes", f.size_bytes}, {"sha256", f.sha256}};
+      if (!f.url.empty()) fj["url"] = f.url;
+      files.push_back(std::move(fj));
     }
     mj["files"] = files;
     mj["languages"] = d.languages;

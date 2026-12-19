@@ -1,7 +1,7 @@
 # 模型注册表（MODEL_REGISTRY）
 
 机器可读版本：`ml/models/model_registry.json`。  
-**重要**：除下文注明的 RapidOCR PP-OCRv4 外，其余条目均为 `status=candidate`、`license_checked=false`、`files=[]`（未下载、未核查许可证、未测试）。RapidOCR 条目已核查许可证（Apache-2.0，来自 wheel METADATA）并登记 3 个模型文件的 SHA-256，但模型二进制不提交进仓库；状态仍为 `candidate`（缺真实核实标注的 CER/WER）。`ModelRegistry::is_deployable()` 会拒绝这些条目，避免违反规划 13.3「未经检查的模型不能直接打包发布」。
+**重要**：RapidOCR PP-OCRv4 以及 PP-OCRv5 mobile/server、PP-OCRv6 tiny/small/medium 共 6 个模型包均已核查许可证（Apache-2.0，依据 RapidOCR 3.10.1 wheel 的 `MODEL_LICENSES.md`）、登记每个文件的真实大小、SHA-256 与直链下载 URL，并已实际下载核对哈希一致；模型二进制不入库。其余条目仍为 `status=candidate`、`license_checked=false`、`files=[]`。所有已登记模型因缺少人工核实标注的 CER/WER，状态保持 `candidate`（`ModelRegistry::is_deployable()` 只检查许可证门禁，可返回 true）。`tools/fetch_models.py --model <id>` 支持 wheel 与直链两种安装方式（直链带 HTTP Range 断点续传、SHA-256 校验失败清理）。
 
 ## 记录字段（与 C++ `ModelDescriptor` 一致）
 
@@ -9,15 +9,17 @@
 
 ## 候选清单
 
-| ID | 类别 | 语言 | 运行时 | 平台 | 状态 | 许可证核查 |
-| --- | --- | --- | --- | --- | --- | --- |
-| rapidocr-ppocrv4-onnx | 通用（中文/英文/混合） | zh, en | onnxruntime | Windows, Android, Linux | candidate（已实测推理） | 是（Apache-2.0） |
-| ppocr-v5-ch | 中文手写/印刷 | zh | paddle_inference | Windows, Android | candidate | 否 |
-| ppocr-v6-tiny | 通用（移动） | zh, en | onnxruntime | Android, Windows | candidate | 否 |
-| ppocr-v6-small | 通用（均衡） | zh, en | onnxruntime | Windows | candidate | 否 |
-| handwriting-zh-specialized | 中文手写专用 | zh | onnxruntime | Windows | candidate | 否 |
-| formula-ocr-v1 | 公式（LaTeX） | latex | onnxruntime | Windows, Android | candidate | 否 |
-| layout-doc-v1 | 版面分析 | zh, en | onnxruntime | Windows | candidate | 否 |
+| ID | 类别 | 语言 | 运行时 | 平台 | 文件（大小） | 状态 | 许可证核查 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| rapidocr-ppocrv4-onnx | 通用（中文/英文/混合） | zh, en | onnxruntime | Windows, Android, Linux | det 4.52 MiB + rec 10.36 MiB + cls 0.56 MiB（PyPI wheel） | candidate（真实样本可推理） | 是（Apache-2.0） |
+| ppocrv5-mobile-onnx | 通用（移动） | zh, en | onnxruntime | Android, Windows, Linux | det 4.60 MiB + rec 15.86 MiB（直链） | candidate（C++ 实测兼容） | 是（Apache-2.0） |
+| ppocrv5-server-onnx | 通用（高精度） | zh, en | onnxruntime | Windows, Linux | det 84.04 MiB + rec 80.66 MiB（直链） | candidate（C++ 实测兼容） | 是（Apache-2.0） |
+| ppocrv6-tiny-onnx | 通用（移动） | zh, en, chinese_cht, japan | onnxruntime | Android, Windows, Linux | det 1.74 MiB + rec 4.28 MiB（直链） | candidate（C++ 实测兼容） | 是（Apache-2.0） |
+| ppocrv6-small-onnx | 通用（均衡） | zh, en, chinese_cht, japan | onnxruntime | Windows, Android, Linux | det 9.47 MiB + rec 20.25 MiB（直链） | candidate（C++ 实测兼容） | 是（Apache-2.0） |
+| ppocrv6-medium-onnx | 通用（高质量） | zh, en, chinese_cht, japan | onnxruntime | Windows, Linux | det 59.24 MiB + rec 73.08 MiB（直链） | candidate（C++ 实测兼容） | 是（Apache-2.0） |
+| handwriting-zh-specialized | 中文手写专用 | zh | onnxruntime | Windows | — | candidate | 否 |
+| formula-ocr-v1 | 公式（LaTeX） | latex | onnxruntime | Windows, Android | — | candidate | 否 |
+| layout-doc-v1 | 版面分析 | zh, en | onnxruntime | Windows | — | candidate | 否 |
 
 ## 分层规划（对应规划 4.2 / 4.3）
 
@@ -39,3 +41,13 @@
 - 运行：`tools/onnx_ocr.py`（可选依赖，不把模型提交进仓库）→ `ocrpro_cli layout` → `ocrpro_cli export`。
 - 真实 8 页样本结果：359 个文本节点；每页 1.08–1.66 s（Linux x64 CPU）；原始置信度均值 0.866（High 140 / Medium 187 / Low 30 / VeryLow 2）；版面块 318（paragraph 292 / formula 13 / list 5 / heading 3）。
 - 限制：无人工核实转写，CER/WER 未计算；尚未接入 C++ 原生后端与 Android/Windows 应用 UI。
+
+## PP-OCRv5 / PP-OCRv6 ONNX 实测记录（迭代 35）
+
+- 来源：PyPI `rapidocr==3.10.1` 的 `rapidocr/default_models.yaml`（模型文件托管于 ModelScope `RapidAI/RapidOCR` 标签 `v3.10.0`），许可证声明见同 wheel `dist-info/licenses/MODEL_LICENSES.md`：`default_models.yaml` 登记的 PP-OCRv3/v4/v5/v6 全部检测/识别/分类权重均为 Apache-2.0。
+- 已下载并核对 SHA-256 一致：`ch_PP-OCRv5_det_mobile.onnx`、`ch_PP-OCRv5_rec_mobile.onnx`、`ch_PP-OCRv5_det_server.onnx`、`ch_PP-OCRv5_rec_server.onnx`、`PP-OCRv6_det_tiny.onnx`、`PP-OCRv6_rec_tiny.onnx`、`PP-OCRv6_det_small.onnx`、`PP-OCRv6_rec_small.onnx`、`PP-OCRv6_det_medium.onnx`、`PP-OCRv6_rec_medium.onnx`（大小与哈希见 JSON）。
+- 与现有 C++ 原生后端兼容性：检测输入为动态 `NCHW`，识别输入固定高 48、动态宽，输出 `[N,T,C]`，且 ONNX 元数据内嵌 `character` 词表（v5 mobile 18385 类、v6 tiny 6906 类），无需外部词典文件。
+- 真实样本第 1 页（Linux x64 CPU，ORT 1.18.1，含进程启动与模型加载）：
+  - PP-OCRv5 mobile：49 个区域/节点，2.42 s，峰值 RSS 557 MB；
+  - PP-OCRv6 tiny：36 个区域/节点，0.83 s，峰值 RSS 357 MB。
+  - 仅单页初步冒烟，不代表精度对比；完整多模型对比与置信度/校准见 `OCR_EVALUATION.md`（迭代 36+）。

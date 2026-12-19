@@ -2,6 +2,13 @@
 
 遵循 [Keep a Changelog](https://keepachangelog.com/) 风格；本项目当前处于 0.1.x 预发布阶段。
 
+## [0.2.0-dev] - 2026-12-19
+
+### Added
+
+- **模型注册表**：登记 PP-OCRv5 mobile/server 与 PP-OCRv6 tiny/small/medium ONNX 模型包（真实大小、SHA-256、ModelScope 直链、Apache-2.0 依据），`ModelFile` 新增 `url`；`tools/fetch_models.py` 支持直链断点续传下载、SHA-256 校验、失败清理与 `--model list`。
+- **验证**：C++ 原生 ONNX 引擎无需改动即可运行 PP-OCRv5/v6 模型（内嵌 character 词表）。
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

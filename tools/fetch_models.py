@@ -98,6 +98,69 @@ def install_from_wheel(wheel_path: Path, model: dict, models_root: Path) -> dict
             "installed": installed, "path": str(target)}
 
 
+def _download_resumable(url: str, dest: Path, timeout: int = 300) -> None:
+    """Download `url` into `dest`, resuming with HTTP Range when a partial file exists."""
+    existing = dest.stat().st_size if dest.exists() else 0
+    headers = {"User-Agent": "OCRPro/0.1"}
+    if existing > 0:
+        headers["Range"] = f"bytes={existing}-"
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        status = getattr(resp, "status", resp.getcode())
+        mode = "ab" if (existing > 0 and status == 206) else "wb"
+        with open(dest, mode) as dst:
+            shutil.copyfileobj(resp, dst)
+
+
+def install_from_urls(model: dict, models_root: Path) -> dict:
+    """Install a model whose registry files carry direct URLs (no PyPI wheel).
+
+    Each file is downloaded to `<name>.part` (resumable), SHA-256 verified, then
+    atomically renamed. Partial/unverified files are removed on mismatch.
+    """
+    if model.get("license_checked") is not True:
+        raise ValueError("model license_checked is false; refusing to install")
+    files = model.get("files", [])
+    if not files or any(not spec.get("url") for spec in files):
+        raise ValueError("model files lack direct download urls")
+    base = models_root / (model.get("category") or "General") / model["id"]
+    target = base / model["version"]
+    target.mkdir(parents=True, exist_ok=True)
+    installed = []
+    for spec in files:
+        name = spec["name"]
+        part = target / (name + ".part")
+        try:
+            for attempt in range(2):
+                try:
+                    _download_resumable(spec["url"], part)
+                    break
+                except Exception:
+                    if attempt == 1:
+                        raise
+            actual = sha256_file(part)
+            if actual.lower() != spec["sha256"].lower():
+                part.unlink(missing_ok=True)
+                raise ValueError(f"sha256 mismatch for {name}")
+            os.replace(part, target / name)
+        except Exception:
+            if part.exists():
+                part.unlink(missing_ok=True)
+            if target.exists() and not (base / "CURRENT").exists():
+                shutil.rmtree(target, ignore_errors=True)
+            raise
+        installed.append({"name": name, "sha256": actual,
+                          "size_bytes": (target / name).stat().st_size})
+    _activate(base, model["version"])
+    return {"model_id": model["id"], "version": model["version"],
+            "installed": installed, "path": str(target)}
+
+
+def has_direct_urls(model: dict) -> bool:
+    files = model.get("files", [])
+    return bool(files) and all(spec.get("url") for spec in files)
+
+
 def download_wheel(project: str = PYPI_PROJECT, version: str = PYPI_VERSION,
                    dest_dir: Path | None = None) -> Path:
     api = f"https://pypi.org/pypi/{project}/{version}/json"
@@ -120,19 +183,27 @@ def download_wheel(project: str = PYPI_PROJECT, version: str = PYPI_VERSION,
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default="rapidocr-ppocrv4-onnx")
+    parser.add_argument("--model", default="rapidocr-ppocrv4-onnx", help="model id from the registry, or 'list'")
     parser.add_argument("--out", default="OCRProData/Models")
     parser.add_argument("--wheel", help="use a local wheel instead of downloading")
     parser.add_argument("--registry", default=str(REGISTRY_PATH))
     args = parser.parse_args(argv)
     registry = load_registry(Path(args.registry))
+    if args.model == "list":
+        for m in registry.get("models", []):
+            total = sum(int(f.get("size_bytes", 0)) for f in m.get("files", []))
+            kind = "url" if has_direct_urls(m) else ("wheel" if m.get("files") else "candidate")
+            print(f"{m.get('id'):26s} {m.get('version'):8s} {m.get('category'):18s} "
+                  f"{total/1048576:7.1f} MiB  {kind:9s} license_checked={m.get('license_checked')}")
+        return 0
     model = find_model(registry, args.model)
     try:
         if args.wheel:
-            wheel = Path(args.wheel)
+            result = install_from_wheel(Path(args.wheel), model, Path(args.out))
+        elif has_direct_urls(model):
+            result = install_from_urls(model, Path(args.out))
         else:
-            wheel = download_wheel()
-        result = install_from_wheel(wheel, model, Path(args.out))
+            result = install_from_wheel(download_wheel(), model, Path(args.out))
     except Exception as exc:
         print(f"install failed: {exc}", file=sys.stderr)
         return 1

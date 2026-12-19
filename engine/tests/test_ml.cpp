@@ -72,6 +72,7 @@ OCRPRO_TEST(sha256_matches_known_vectors) {
 
 OCRPRO_TEST(model_registry_validates_and_serializes) {
   ModelDescriptor good = make_descriptor("ppocr-v5-ch", "1.0.0", "model.onnx", "bytes");
+  good.files[0].url = "https://example.invalid/model.onnx";
   ModelDescriptor bad = make_descriptor("unlicensed-model", "0.1.0", "model.onnx", "bytes");
   bad.license_checked = false;
 
@@ -93,6 +94,7 @@ OCRPRO_TEST(model_registry_validates_and_serializes) {
   REQUIRE(m != nullptr);
   CHECK_EQ(m->files.size(), static_cast<size_t>(1));
   CHECK_EQ(m->files[0].sha256, sha256_hex("bytes"));
+  CHECK_EQ(m->files[0].url, std::string("https://example.invalid/model.onnx"));
   CHECK(m->license_checked);
   CHECK_EQ(m->total_size_bytes(), static_cast<uint64_t>(5));
 

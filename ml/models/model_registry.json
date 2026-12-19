@@ -61,130 +61,6 @@
       "notes": "Reference pipeline verified via tools/onnx_ocr.py on 8-page real sample: 359 nodes, mean raw confidence 0.866, 1.1-1.7 s/page; no verified transcription so CER/WER not computed. Not yet integrated into C++ engine/platform apps."
     },
     {
-      "id": "ppocr-v5-ch",
-      "name": "PP-OCRv5 中文识别（候选）",
-      "version": "candidate",
-      "category": "ChineseHandwriting",
-      "files": [],
-      "languages": [
-        "zh"
-      ],
-      "scenarios": [
-        "handwriting",
-        "print"
-      ],
-      "runtime": "paddle_inference",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "hardware": [
-        "cpu",
-        "gpu"
-      ],
-      "source_url": "https://github.com/PaddlePaddle/PaddleOCR",
-      "license": "Apache-2.0",
-      "license_checked": false,
-      "license_notes": "待核对具体模型权重与训练数据的分发/商用条款后才能设为 true",
-      "accuracy": {
-        "dataset": "",
-        "cer": -1.0,
-        "wer": -1.0,
-        "samples": 0
-      },
-      "speed": {
-        "hardware": "",
-        "ms_per_page": -1.0
-      },
-      "memory_mb": 0,
-      "vram_mb": 0,
-      "status": "candidate",
-      "notes": "规划指定保留在对比列表；未下载、未评估"
-    },
-    {
-      "id": "ppocr-v6-tiny",
-      "name": "PP-OCRv6 tiny（候选）",
-      "version": "candidate",
-      "category": "General",
-      "files": [],
-      "languages": [
-        "zh",
-        "en"
-      ],
-      "scenarios": [
-        "mobile",
-        "low_power"
-      ],
-      "runtime": "onnxruntime",
-      "platforms": [
-        "android",
-        "windows"
-      ],
-      "hardware": [
-        "cpu",
-        "nnapi",
-        "xnnpack"
-      ],
-      "source_url": "https://github.com/PaddlePaddle/PaddleOCR",
-      "license": "Apache-2.0",
-      "license_checked": false,
-      "license_notes": "版本可用性与权重许可待官方确认",
-      "accuracy": {
-        "dataset": "",
-        "cer": -1.0,
-        "wer": -1.0,
-        "samples": 0
-      },
-      "speed": {
-        "hardware": "",
-        "ms_per_page": -1.0
-      },
-      "memory_mb": 0,
-      "vram_mb": 0,
-      "status": "candidate",
-      "notes": "移动端候选；未下载、未评估"
-    },
-    {
-      "id": "ppocr-v6-small",
-      "name": "PP-OCRv6 small（候选）",
-      "version": "candidate",
-      "category": "General",
-      "files": [],
-      "languages": [
-        "zh",
-        "en"
-      ],
-      "scenarios": [
-        "balanced"
-      ],
-      "runtime": "onnxruntime",
-      "platforms": [
-        "windows"
-      ],
-      "hardware": [
-        "cpu",
-        "gpu"
-      ],
-      "source_url": "https://github.com/PaddlePaddle/PaddleOCR",
-      "license": "Apache-2.0",
-      "license_checked": false,
-      "license_notes": "待核对",
-      "accuracy": {
-        "dataset": "",
-        "cer": -1.0,
-        "wer": -1.0,
-        "samples": 0
-      },
-      "speed": {
-        "hardware": "",
-        "ms_per_page": -1.0
-      },
-      "memory_mb": 0,
-      "vram_mb": 0,
-      "status": "candidate",
-      "notes": "Windows 均衡候选；未下载、未评估"
-    },
-    {
       "id": "handwriting-zh-specialized",
       "name": "中文手写专用识别模型（候选）",
       "version": "candidate",
@@ -302,6 +178,308 @@
       "vram_mb": 0,
       "status": "candidate",
       "notes": "用于复杂版面；当前使用 XY-cut 规则基线"
+    },
+    {
+      "id": "ppocrv5-mobile-onnx",
+      "name": "PP-OCRv5 mobile ONNX（检测+识别，中文/英文/混合）",
+      "version": "3.10.0",
+      "category": "General",
+      "files": [
+        {
+          "name": "ch_PP-OCRv5_det_mobile.onnx",
+          "remote_path": "PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx",
+          "size_bytes": 4819576,
+          "sha256": "4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae"
+        },
+        {
+          "name": "ch_PP-OCRv5_rec_mobile.onnx",
+          "remote_path": "PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx",
+          "size_bytes": 16631306,
+          "sha256": "5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5"
+        }
+      ],
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "scenarios": [
+        "handwriting",
+        "mixed",
+        "print"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "android",
+        "windows",
+        "linux"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
+      "source_url": "https://pypi.org/project/rapidocr/3.10.1/",
+      "license": "Apache-2.0",
+      "license_checked": true,
+      "license_notes": "RapidOCR 3.10.1 wheel dist-info/licenses/MODEL_LICENSES.md 声明 default_models.yaml 中登记的 PP-OCRv3/v4/v5/v6 等全部模型权重为 Apache-2.0（上游 PaddleOCR/Baidu）；本条目文件已从 modelscope RapidAI/RapidOCR v3.10.0 下载并逐一核对 SHA-256 与 wheel 登记值一致。二进制不入库。",
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "linux x64 CPU (sandbox, single page preliminary)",
+        "ms_per_page": 2420
+      },
+      "memory_mb": 557,
+      "vram_mb": 0,
+      "status": "candidate",
+      "notes": "移动端候选（Android 轻量模型）。C++ 原生 OnnxTextDetector/OnnxRecognitionEngine 已实测兼容（rec 内嵌 character 元数据 18385 类）。真实第 1 页 2.42 s、峰值 RSS 557 MB（含进程基线，未优化）；无核实标注 CER/WER 未测。"
+    },
+    {
+      "id": "ppocrv5-server-onnx",
+      "name": "PP-OCRv5 server ONNX（检测+识别，高精度）",
+      "version": "3.10.0",
+      "category": "General",
+      "files": [
+        {
+          "name": "ch_PP-OCRv5_det_server.onnx",
+          "remote_path": "PP-OCRv5/det/ch_PP-OCRv5_det_server.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_server.onnx",
+          "size_bytes": 88118768,
+          "sha256": "0f8846b1d4bba223a2a2f9d9b44022fbc22cc019051a602b41a7fda9667e4cad"
+        },
+        {
+          "name": "ch_PP-OCRv5_rec_server.onnx",
+          "remote_path": "PP-OCRv5/rec/ch_PP-OCRv5_rec_server.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_server.onnx",
+          "size_bytes": 84577022,
+          "sha256": "e09385400eaaaef34ceff54aeb7c4f0f1fe014c27fa8b9905d4709b65746562a"
+        }
+      ],
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "scenarios": [
+        "handwriting",
+        "mixed",
+        "print"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
+      "source_url": "https://pypi.org/project/rapidocr/3.10.1/",
+      "license": "Apache-2.0",
+      "license_checked": true,
+      "license_notes": "RapidOCR 3.10.1 wheel dist-info/licenses/MODEL_LICENSES.md 声明 default_models.yaml 中登记的 PP-OCRv3/v4/v5/v6 等全部模型权重为 Apache-2.0（上游 PaddleOCR/Baidu）；本条目文件已从 modelscope RapidAI/RapidOCR v3.10.0 下载并逐一核对 SHA-256 与 wheel 登记值一致。二进制不入库。",
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "",
+        "ms_per_page": 0
+      },
+      "memory_mb": 0,
+      "vram_mb": 0,
+      "status": "candidate",
+      "notes": "Windows 高质量档候选。模型文件已下载核对 SHA-256；性能/精度对比见 OCR_EVALUATION.md。"
+    },
+    {
+      "id": "ppocrv6-tiny-onnx",
+      "name": "PP-OCRv6 tiny ONNX（检测+识别，移动端）",
+      "version": "3.10.0",
+      "category": "General",
+      "files": [
+        {
+          "name": "PP-OCRv6_det_tiny.onnx",
+          "remote_path": "PP-OCRv6/det/PP-OCRv6_det_tiny.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_tiny.onnx",
+          "size_bytes": 1829618,
+          "sha256": "f42c0fbd294d95eac1a550e131b277dac97462c8025fa4b6c3cec1b7894bd3d5"
+        },
+        {
+          "name": "PP-OCRv6_rec_tiny.onnx",
+          "remote_path": "PP-OCRv6/rec/PP-OCRv6_rec_tiny.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_tiny.onnx",
+          "size_bytes": 4489813,
+          "sha256": "e16e242de5937ad92609223f19bc2aff3727ee40b095f996907c24749bad251b"
+        }
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "chinese_cht",
+        "japan"
+      ],
+      "scenarios": [
+        "handwriting",
+        "mixed",
+        "print",
+        "low_power"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "android",
+        "windows",
+        "linux"
+      ],
+      "hardware": [
+        "cpu",
+        "nnapi",
+        "xnnpack"
+      ],
+      "source_url": "https://pypi.org/project/rapidocr/3.10.1/",
+      "license": "Apache-2.0",
+      "license_checked": true,
+      "license_notes": "RapidOCR 3.10.1 wheel dist-info/licenses/MODEL_LICENSES.md 声明 default_models.yaml 中登记的 PP-OCRv3/v4/v5/v6 等全部模型权重为 Apache-2.0（上游 PaddleOCR/Baidu）；本条目文件已从 modelscope RapidAI/RapidOCR v3.10.0 下载并逐一核对 SHA-256 与 wheel 登记值一致。二进制不入库。",
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "linux x64 CPU (sandbox, single page preliminary)",
+        "ms_per_page": 830
+      },
+      "memory_mb": 357,
+      "vram_mb": 0,
+      "status": "candidate",
+      "notes": "Android 轻量首选候选。C++ 原生引擎已实测兼容（rec 内嵌 character 元数据 6906 类）。真实第 1 页 0.83 s、峰值 RSS 357 MB（含进程基线，未优化）；无核实标注 CER/WER 未测。"
+    },
+    {
+      "id": "ppocrv6-small-onnx",
+      "name": "PP-OCRv6 small ONNX（检测+识别，均衡）",
+      "version": "3.10.0",
+      "category": "General",
+      "files": [
+        {
+          "name": "PP-OCRv6_det_small.onnx",
+          "remote_path": "PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+          "size_bytes": 9929594,
+          "sha256": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f"
+        },
+        {
+          "name": "PP-OCRv6_rec_small.onnx",
+          "remote_path": "PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+          "size_bytes": 21234383,
+          "sha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884"
+        }
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "chinese_cht",
+        "japan"
+      ],
+      "scenarios": [
+        "handwriting",
+        "mixed",
+        "print"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "windows",
+        "android",
+        "linux"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
+      "source_url": "https://pypi.org/project/rapidocr/3.10.1/",
+      "license": "Apache-2.0",
+      "license_checked": true,
+      "license_notes": "RapidOCR 3.10.1 wheel dist-info/licenses/MODEL_LICENSES.md 声明 default_models.yaml 中登记的 PP-OCRv3/v4/v5/v6 等全部模型权重为 Apache-2.0（上游 PaddleOCR/Baidu）；本条目文件已从 modelscope RapidAI/RapidOCR v3.10.0 下载并逐一核对 SHA-256 与 wheel 登记值一致。二进制不入库。",
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "",
+        "ms_per_page": 0
+      },
+      "memory_mb": 0,
+      "vram_mb": 0,
+      "status": "candidate",
+      "notes": "默认均衡档候选（small 检测+识别）；wheel 同时打包该对模型；模型哈希已核对。"
+    },
+    {
+      "id": "ppocrv6-medium-onnx",
+      "name": "PP-OCRv6 medium ONNX（检测+识别，高质量）",
+      "version": "3.10.0",
+      "category": "General",
+      "files": [
+        {
+          "name": "PP-OCRv6_det_medium.onnx",
+          "remote_path": "PP-OCRv6/det/PP-OCRv6_det_medium.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_medium.onnx",
+          "size_bytes": 62119454,
+          "sha256": "92078b7355007ccfffcd4c8cd441a3afd4538904d06881b29a155e1e679907c2"
+        },
+        {
+          "name": "PP-OCRv6_rec_medium.onnx",
+          "remote_path": "PP-OCRv6/rec/PP-OCRv6_rec_medium.onnx",
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_medium.onnx",
+          "size_bytes": 76629984,
+          "sha256": "eef444829dbbe18d7fea59a3f6eb75647518d2b3a9568d27c92e42940204894b"
+        }
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "chinese_cht",
+        "japan"
+      ],
+      "scenarios": [
+        "handwriting",
+        "mixed",
+        "print",
+        "dense"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
+      "source_url": "https://pypi.org/project/rapidocr/3.10.1/",
+      "license": "Apache-2.0",
+      "license_checked": true,
+      "license_notes": "RapidOCR 3.10.1 wheel dist-info/licenses/MODEL_LICENSES.md 声明 default_models.yaml 中登记的 PP-OCRv3/v4/v5/v6 等全部模型权重为 Apache-2.0（上游 PaddleOCR/Baidu）；本条目文件已从 modelscope RapidAI/RapidOCR v3.10.0 下载并逐一核对 SHA-256 与 wheel 登记值一致。二进制不入库。",
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "",
+        "ms_per_page": 0
+      },
+      "memory_mb": 0,
+      "vram_mb": 0,
+      "status": "candidate",
+      "notes": "Windows 高质量档候选；模型哈希已核对，性能/精度对比见 OCR_EVALUATION.md。"
     }
   ]
 }
