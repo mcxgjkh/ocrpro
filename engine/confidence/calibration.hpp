@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -64,12 +65,20 @@ class Calibrator {
   /// `human_edited` / `original_highlighter` flags are never modified.
   void apply(odm::Document& doc, const Thresholds& thresholds = {}) const;
 
+  /// Optional per-profile decision thresholds stored alongside fitted parameters.
+  /// `apply()` only uses the thresholds passed to it; callers can read these when a
+  /// calibration profile was tuned together with its decision boundaries.
+  void set_thresholds(const Thresholds& thresholds) { thresholds_ = thresholds; }
+  bool has_thresholds() const { return thresholds_.has_value(); }
+  Thresholds thresholds() const { return thresholds_.value_or(Thresholds{}); }
+
   std::string to_json(int indent = 2) const;
   static Calibrator from_json(const std::string& json_text);
 
  private:
   std::string id_;
   std::map<std::string, CalibrationParams> params_;
+  std::optional<Thresholds> thresholds_;
 
   static std::string key(std::string_view model, std::string_view kind);
 };

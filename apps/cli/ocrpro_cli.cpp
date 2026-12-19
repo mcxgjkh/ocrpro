@@ -40,7 +40,7 @@ int usage() {
                "  ocrpro_cli layout <in.json> <out.json>\n"
                "  ocrpro_cli pdf-text <in.pdf>\n"
                "  ocrpro_cli export <doc.json> <out.docx|out.pdf> [--preserve-layout] [--fidelity img...] [--font font.ttf]\n"
-               "  ocrpro_cli recognize <out.json> --det <det.onnx> --rec <rec.onnx> [--title t] [--calibration cal.json] <images...>\n";
+               "  ocrpro_cli recognize <out.json> --det <det.onnx> --rec <rec.onnx> [--model-id id] [--title t] [--calibration cal.json] <images...>\n";
   return 2;
 }
 
@@ -89,7 +89,7 @@ int main(int argc, char** argv) {
     }
     if (cmd == "recognize" && argc >= 5) {
       const std::string out_path = argv[2];
-      std::string det_path, rec_path, title, calibration_path;
+      std::string det_path, rec_path, title, calibration_path, model_id;
       int det_max_side = 2048;
       bool det_low_memory = true;
       std::vector<std::string> images;
@@ -99,6 +99,7 @@ int main(int argc, char** argv) {
         else if (arg == "--rec" && i + 1 < argc) rec_path = argv[++i];
         else if (arg == "--title" && i + 1 < argc) title = argv[++i];
         else if (arg == "--calibration" && i + 1 < argc) calibration_path = argv[++i];
+        else if (arg == "--model-id" && i + 1 < argc) model_id = argv[++i];
         else if (arg == "--det-max-side" && i + 1 < argc) det_max_side = std::stoi(argv[++i]);
         else if (arg == "--det-low-memory" && i + 1 < argc) det_low_memory = std::stoi(argv[++i]) != 0;
         else images.push_back(arg);
@@ -116,6 +117,7 @@ int main(int argc, char** argv) {
       }
       recognition::OnnxRecognitionConfig rec_config;
       rec_config.model_path = rec_path;
+      if (!model_id.empty()) rec_config.model_id = model_id;
       auto recognizer = recognition::OnnxRecognitionEngine::create(rec_config, &error);
       if (!recognizer) {
         std::cerr << "recognizer init failed: " << error << "\n";
@@ -126,6 +128,9 @@ int main(int argc, char** argv) {
       if (!calibration_path.empty()) {
         pipeline_config.calibrator =
             confidence::Calibrator::from_json(read_text(calibration_path));
+        if (pipeline_config.calibrator.has_thresholds()) {
+          pipeline_config.thresholds = pipeline_config.calibrator.thresholds();
+        }
       }
       pipeline::ModelBinding models;
       models.primary = std::shared_ptr<recognition::IRecognitionEngine>(std::move(recognizer));
@@ -145,7 +150,7 @@ int main(int argc, char** argv) {
                   << " nodes=" << doc.pages.back().nodes.size() << "\n";
         ++page_index;
       }
-      pipeline_config.calibrator.apply(doc);
+      pipeline_config.calibrator.apply(doc, pipeline_config.thresholds);
       write_text(out_path, doc.to_json(2));
       int nodes = 0;
       for (const auto& p : doc.pages) nodes += static_cast<int>(p.nodes.size());

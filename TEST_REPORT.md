@@ -18,7 +18,7 @@ cmake --build build
 ./build/ocrpro_core_tests
 ```
 
-结果：**73 tests, 0 failed, 0 checks failed**。
+结果：**74 tests, 0 failed, 0 checks failed**。
 
 | 模块 | 测试数 | 覆盖要点 |
 | --- | --- | --- |
@@ -142,4 +142,4 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - 检测：接缝拼接 3 项新单测；合成基准召回 5 场景 1.00；真实 8 页 v6 small RSS 1180→655 MiB。
 - 校准：合成验证页 28 节点拟合全局参数，C++ 加载测试通过；ECE 0.258→0.122（非真实手写）。
 - PDF 原生文字层：自有导出（回退字体与嵌入子集）与 reportlab ASCII85+Flate 2 页 PDF 提取通过；真实扫描样本正确返回无文字层。
-- 最终本地命令：`./build/ocrpro_core_tests`（73 passed）、`python3 -m unittest discover -s tools/tests`（45 OK）、`dotnet run --project apps/windows/tests/OCRPro.Core.Tests`（8 组通过）。
+- 最终本地命令：`./build/ocrpro_core_tests`（74 passed）、`python3 -m unittest discover -s tools/tests`（45 OK）、`dotnet run --project apps/windows/tests/OCRPro.Core.Tests`（8 组通过）。

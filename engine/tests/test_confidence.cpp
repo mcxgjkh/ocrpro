@@ -159,3 +159,24 @@ OCRPRO_TEST(committed_synthetic_calibration_loads_and_lowers_overconfidence) {
   // Unknown model falls back to identity because only model-specific params are stored.
   CHECK(std::abs(cal.calibrate(before, "other-model", "zh") - before) < 1e-9);
 }
+
+OCRPRO_TEST(calibrator_profile_thresholds_roundtrip) {
+  const std::string profile = R"({
+    "id": "p1",
+    "thresholds": {"high": 0.52, "medium": 0.45, "low": 0.35},
+    "params": [{"model_id": "m", "kind": "*", "a": 0.5, "b": -0.5, "sample_count": 10}]
+  })";
+  const auto cal = Calibrator::from_json(profile);
+  CHECK(cal.has_thresholds());
+  CHECK(std::abs(cal.thresholds().medium - 0.45) < 1e-9);
+  CHECK(level_for(cal.calibrate(0.99, "m", "zh"), cal.thresholds()) != ConfidenceLevel::VeryLow);
+  const auto reloaded = Calibrator::from_json(cal.to_json());
+  CHECK(reloaded.has_thresholds());
+  CHECK(std::abs(reloaded.thresholds().high - 0.52) < 1e-9);
+
+  // Invalid threshold ordering is ignored (defaults used).
+  const auto bad = Calibrator::from_json(R"({"id":"bad","thresholds":{"high":0.3,"medium":0.8,"low":0.5},"params":[]})");
+  CHECK(!bad.has_thresholds());
+  // Profiles without thresholds keep the previous behaviour.
+  CHECK(!Calibrator::from_json(R"({"id":"x","params":[]})").has_thresholds());
+}

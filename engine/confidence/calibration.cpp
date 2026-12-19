@@ -146,6 +146,11 @@ std::string Calibrator::to_json(int indent) const {
                       {"ece_before", p.ece_before},   {"ece_after", p.ece_after}});
   }
   j["params"] = params;
+  if (thresholds_.has_value()) {
+    j["thresholds"] = {{"high", thresholds_->high},
+                       {"medium", thresholds_->medium},
+                       {"low", thresholds_->low}};
+  }
   return j.dump(indent);
 }
 
@@ -168,6 +173,16 @@ Calibrator Calibrator::from_json(const std::string& json_text) {
       p.ece_before = pj.value("ece_before", 0.0);
       p.ece_after = pj.value("ece_after", 0.0);
       c.set_params(p);
+    }
+  }
+  if (j.contains("thresholds") && j["thresholds"].is_object()) {
+    const auto& tj = j["thresholds"];
+    Thresholds t;
+    t.high = tj.value("high", t.high);
+    t.medium = tj.value("medium", t.medium);
+    t.low = tj.value("low", t.low);
+    if (t.low > 0.0 && t.low <= t.medium && t.medium <= t.high && t.high <= 1.0) {
+      c.set_thresholds(t);
     }
   }
   return c;
