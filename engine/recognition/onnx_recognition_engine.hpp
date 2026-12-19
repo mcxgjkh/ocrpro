@@ -1,0 +1,54 @@
+#pragma once
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "interfaces/recognition.hpp"
+#include "recognition/onnx_runtime.hpp"
+
+namespace ocrpro::recognition {
+
+struct OnnxRecognitionConfig {
+  std::string model_path;       // PP-OCRv4 rec ONNX (metadata contains "character")
+  int intra_op_threads = 0;     // 0 = runtime default
+  std::string model_id = "ppocrv4-onnx-rec";
+};
+
+struct CtcDecodeResult {
+  std::string text;
+  double confidence = 0.0;
+};
+
+/// Build the full CTC alphabet: index 0 = blank, then model metadata lines
+/// (6623 characters), then space at the end (matching PP-OCRv4 training).
+std::vector<std::string> build_ppocr_alphabet(const std::string& metadata_character_block);
+
+/// Greedy CTC decode over logits shaped [T, C] (row-major, probabilities or logits;
+/// softmax is applied per timestep). `alphabet` must have C entries.
+CtcDecodeResult decode_ctc_greedy(const float* data, int64_t time_steps, int64_t classes,
+                                  const std::vector<std::string>& alphabet);
+
+/// Native PP-OCRv4 recognition backend loaded through the dynamic ONNX Runtime C API.
+/// Implements IRecognitionEngine so the shared pipeline can use it on any platform.
+class OnnxRecognitionEngine : public IRecognitionEngine {
+ public:
+  static std::unique_ptr<OnnxRecognitionEngine> create(const OnnxRecognitionConfig& config,
+                                                       std::string* error = nullptr);
+
+  std::string id() const override { return model_id_; }
+  std::string backend() const override { return "onnxruntime"; }
+  bool available() const override { return session_ != nullptr && !input_name_.empty(); }
+  RecognitionResponse recognize(const RecognitionRequest& request) const override;
+
+ private:
+  OnnxRecognitionEngine() = default;
+  std::shared_ptr<OnnxSession> session_;
+  std::vector<std::string> alphabet_;
+  std::string input_name_;
+  std::string output_name_;
+  std::string model_id_;
+};
+
+}  // namespace ocrpro::recognition

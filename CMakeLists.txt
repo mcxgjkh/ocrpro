@@ -39,6 +39,8 @@ add_library(ocrpro_core STATIC
   engine/core/sha256.cpp
   engine/interfaces/recognition.cpp
   engine/recognition/replay_backend.cpp
+  engine/recognition/onnx_runtime.cpp
+  engine/recognition/onnx_recognition_engine.cpp
   ml/model_manager/model_registry.cpp
   ml/model_manager/model_store.cpp
   ml/runtime/runtime_probe.cpp
@@ -48,6 +50,7 @@ target_include_directories(ocrpro_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/engine
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
+  ${CMAKE_CURRENT_SOURCE_DIR}/third_party/onnxruntime
   ${CMAKE_CURRENT_SOURCE_DIR}/ml
   ${CMAKE_CURRENT_SOURCE_DIR}/exporter
   ${CMAKE_CURRENT_SOURCE_DIR}
@@ -106,6 +109,8 @@ if(OCRPRO_BUILD_TESTS)
     engine/tests/test_export_docx.cpp
     engine/tests/test_export_pdf.cpp
     engine/tests/test_capi.cpp
+    engine/tests/test_onnx_runtime.cpp
+    engine/tests/test_onnx_recognition.cpp
     engine/tests/test_ml.cpp
   )
   target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)
@@ -113,5 +118,7 @@ if(OCRPRO_BUILD_TESTS)
     target_link_libraries(ocrpro_core_tests PRIVATE ocrpro)
   endif()
   target_include_directories(ocrpro_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/tests)
+  target_compile_definitions(ocrpro_core_tests PRIVATE
+    OCRPRO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
   add_test(NAME ocrpro_core_tests COMMAND ocrpro_core_tests)
 endif()

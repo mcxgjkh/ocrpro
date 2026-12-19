@@ -57,3 +57,5 @@
 | 25 | 本次 | Android PDF 导入：`PdfImporter` 用 PdfRenderer 逐页渲染 PNG 到应用私有目录并接入首页「导入 PDF」；文档更新 | 由 Android CI 编译验证（本地无 SDK）；待真机验证 |
 | 26 | 本次 | 模型获取工具 `tools/fetch_models.py`：PyPI 下载 wheel、按注册表 SHA-256 校验、原子安装到 `<Models>/<Category>/<id>/<version>`、CURRENT/HISTORY 激活；3 个新测试 | Python 21 项通过；RapidOCR 3 个模型文件实际校验安装到 gitignored `OCRProData/Models` |
 | 27 | 本次 | 新增 `tools/validate_odm.py`（结构不变量校验）+ 3 个测试；真实样本 ODM 校验通过（0 issues） | Python 21 项通过 |
+| 28 | 本次 | 引入 ONNX Runtime 1.18.1 C API 头（MIT）与动态加载封装：`OnnxRuntimeLibrary`/`OnnxSession`（元数据、张量推理、错误处理）；真实 PP-OCRv4 rec 模型元数据 6623 字符表与 6625 类输出验证 | C++ 57 项；env 下真实模型会话通过 |
+| 29 | 本次 | C++ 原生 `OnnxRecognitionEngine`（IRecognitionEngine）：裁剪预处理 NCHW 48 高归一化、动态宽度、CTC greedy（概率/对数兼容）、元数据字符表；印刷行裁剪实测 "Force equals mass times acceleration." conf=0.96 | C++ 60 项；env 下真实模型推理通过；真实手写裁剪受经典检测框质量限制 |

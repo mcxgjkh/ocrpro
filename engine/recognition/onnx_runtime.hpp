@@ -1,0 +1,79 @@
+#pragma once
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+// Opaque ONNX Runtime C types (we only include the C API header in the .cpp file).
+struct OrtApi;
+struct OrtEnv;
+
+namespace ocrpro::recognition {
+
+struct OnnxIoInfo {
+  std::string name;
+  std::vector<int64_t> shape;  // -1 means dynamic
+  int element_type = 0;
+};
+
+struct OnnxTensor {
+  std::vector<int64_t> shape;
+  std::vector<float> data;
+};
+
+/// Process-wide dynamically loaded ONNX Runtime C API. No link-time dependency:
+/// the runtime library is resolved at first use (env OCRPRO_ONNXRUNTIME_LIB or
+/// standard library names), so builds and tests work without the runtime installed.
+class OnnxRuntimeLibrary {
+ public:
+  static OnnxRuntimeLibrary& shared();
+
+  bool ensure_loaded(const std::string& explicit_path = {});
+  bool loaded() const { return api_ != nullptr; }
+  const std::string& error() const { return error_; }
+  std::string version_string() const;
+  /// Opaque OrtApi pointer cast back in onnx_runtime.cpp.
+  const OrtApi* api() const { return api_; }
+  OrtEnv* env() const { return env_; }
+
+ private:
+  OnnxRuntimeLibrary() = default;
+  void* handle_ = nullptr;
+  const OrtApi* api_ = nullptr;
+  OrtEnv* env_ = nullptr;
+  std::string error_;
+  std::string version_;
+};
+
+/// Thin RAII wrapper around one OrtSession supporting metadata lookup and a single
+/// float-input/single-float-output Run (enough for PP-OCR rec/det/cls models).
+class OnnxSession {
+ public:
+  ~OnnxSession();
+  OnnxSession(const OnnxSession&) = delete;
+  OnnxSession& operator=(const OnnxSession&) = delete;
+
+  /// Returns nullptr and fills `error` when the runtime or model cannot be loaded.
+  static std::unique_ptr<OnnxSession> create(const std::string& model_path, int threads = 0,
+                                             std::string* error = nullptr);
+
+  std::vector<OnnxIoInfo> inputs() const;
+  std::vector<OnnxIoInfo> outputs() const;
+  /// Reads a custom metadata key (e.g. "character" embedded in PP-OCR rec models).
+  std::string metadata(const std::string& key) const;
+
+  bool run(const std::string& input_name, const OnnxTensor& input,
+           const std::string& output_name, OnnxTensor* output, std::string* error = nullptr) const;
+
+  std::string input_name(size_t index = 0) const;
+  std::string output_name(size_t index = 0) const;
+
+ private:
+  OnnxSession() = default;
+  std::string model_path_;
+  void* session_ = nullptr;  // OrtSession*
+  void* memory_info_ = nullptr;  // OrtMemoryInfo*
+};
+
+}  // namespace ocrpro::recognition
