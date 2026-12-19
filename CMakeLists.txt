@@ -41,6 +41,7 @@ add_library(ocrpro_core STATIC
   engine/recognition/replay_backend.cpp
   engine/recognition/onnx_runtime.cpp
   engine/recognition/onnx_recognition_engine.cpp
+  engine/recognition/onnx_text_detector.cpp
   ml/model_manager/model_registry.cpp
   ml/model_manager/model_store.cpp
   ml/runtime/runtime_probe.cpp
@@ -111,6 +112,7 @@ if(OCRPRO_BUILD_TESTS)
     engine/tests/test_capi.cpp
     engine/tests/test_onnx_runtime.cpp
     engine/tests/test_onnx_recognition.cpp
+    engine/tests/test_onnx_detector.cpp
     engine/tests/test_ml.cpp
   )
   target_link_libraries(ocrpro_core_tests PRIVATE ocrpro_core)

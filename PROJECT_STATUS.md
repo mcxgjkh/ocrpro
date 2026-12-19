@@ -13,7 +13,7 @@
 | GitHub 推送与 CI | ✅ 可用 | 全部提交已推送；Core / Android / Windows / Python Tools 四条 Actions **全部 success** |
 | Windows 构建（CI） | ✅ 已验证 | GitHub Actions windows-latest：C++ MSVC 构建、.NET 核心测试、**WinUI 3 App 构建成功**；未做交互/真机测试 |
 | Android 构建（CI） | ✅ 已验证 | GitHub Actions ubuntu-latest：Gradle `assembleDebug` 成功（JNI + Kotlin + Compose，APK 已上传 artifact）；本地无 SDK，未做模拟器/真机测试 |
-| ONNX Runtime 推理 | 🟡 C++ 识别后端已可用 | `OnnxRuntimeLibrary`/`OnnxSession` 动态加载；C++ `OnnxRecognitionEngine` 真实模型推理通过；ML 文本检测后端与平台 UI 接入待做 |
+| ONNX Runtime 推理 | 🟢 C++ 原生链路可用 | `OnnxTextDetector` + `OnnxRecognitionEngine` 经 `ocrpro_cli recognize` 在真实第1页输出 67 节点结构化 ODM（2.07s）；平台 App 尚未调用/下载模型 |
 | OCR 模型文件 | 🟡 有 1 个可用 | RapidOCR PP-OCRv4 ONNX（Apache-2.0，SHA-256 登记，不入库）；PP-OCRv5/v6、手写专用、公式模型仍为候选未验证 |
 | 真实手写笔记样本 | 🟡 已有 1 份 | 用户提供 8 页中英混合扫描 PDF（本地 gitignored，无核实标注）；合成样本 8 张 + 1 PDF 仍作为回归基线 |
 
@@ -34,7 +34,7 @@
 
 ## 3. 已验证的测试与数据
 
-- C++ 单元测试：**60 项通过**（ODM、置信度、图像、检测、模型管理、版面、管线、DOCX、PDF、C ABI）。
+- C++ 单元测试：**61 项通过**（ODM、置信度、图像、检测、模型管理、版面、管线、DOCX、PDF、C ABI）。
 - Python 单元测试：**21 项通过**（指标 + 导出校验 + PDF 导入 + ONNX 工具）。
 - .NET 核心测试：**5 组通过**（原生编辑/导出、ODM 模型、仓库原子保存、模型下载/续传/校验/回滚）。
 - 导出实测：DOCX 可被 python-docx 打开（9 段 + 1 表）；文字版 PDF 与保真 PDF 可被 pypdf 提取中文文本；保真 PDF 含 1 张页面图像。

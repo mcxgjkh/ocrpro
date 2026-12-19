@@ -108,9 +108,9 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 
 ## 6d. GitHub Actions 结果
 
-- Core Engine CI：success（CMake + 60 C++ tests + 14 Python tests + 导出校验）
+- Core Engine CI：success（CMake + 61 C++ tests + 14 Python tests + 导出校验）
 - Android CI：success（Gradle assembleDebug，JNI/Kotlin/Compose 编译通过，APK artifact 上传）
-- Windows CI：success（vcpkg zlib + MSVC 构建 + 60 C++ tests + .NET 核心测试 + WinUI App 构建）
+- Windows CI：success（vcpkg zlib + MSVC 构建 + 61 C++ tests + .NET 核心测试 + WinUI App 构建）
 - Python Tools CI：success（14 tests + 合成数据集重建校验）
 
 ## 6e. ODM 校验（迭代 27）

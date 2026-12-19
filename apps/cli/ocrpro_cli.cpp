@@ -9,7 +9,11 @@
 #include "document/odm.hpp"
 #include "exporter/docx/docx_exporter.hpp"
 #include "exporter/pdf/pdf_exporter.hpp"
+#include "image/image.hpp"
 #include "layout/layout_analyzer.hpp"
+#include "pipeline/pipeline.hpp"
+#include "recognition/onnx_recognition_engine.hpp"
+#include "recognition/onnx_text_detector.hpp"
 
 using namespace ocrpro;
 
@@ -33,7 +37,8 @@ int usage() {
   std::cout << "usage:\n"
                "  ocrpro_cli info <doc.json>\n"
                "  ocrpro_cli layout <in.json> <out.json>\n"
-               "  ocrpro_cli export <doc.json> <out.docx|out.pdf> [--preserve-layout] [--fidelity img...]\n";
+               "  ocrpro_cli export <doc.json> <out.docx|out.pdf> [--preserve-layout] [--fidelity img...]\n"
+               "  ocrpro_cli recognize <out.json> --det <det.onnx> --rec <rec.onnx> [--title t] <images...>\n";
   return 2;
 }
 
@@ -68,6 +73,61 @@ int main(int argc, char** argv) {
       write_text(argv[3], doc.to_json(2));
       std::cout << "laid out " << doc.pages.size() << " page(s); reviews="
                 << doc.confidence_info.review_count << "\n";
+      return 0;
+    }
+    if (cmd == "recognize" && argc >= 5) {
+      const std::string out_path = argv[2];
+      std::string det_path, rec_path, title;
+      std::vector<std::string> images;
+      for (int i = 3; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--det" && i + 1 < argc) det_path = argv[++i];
+        else if (arg == "--rec" && i + 1 < argc) rec_path = argv[++i];
+        else if (arg == "--title" && i + 1 < argc) title = argv[++i];
+        else images.push_back(arg);
+      }
+      if (det_path.empty() || rec_path.empty() || images.empty()) return usage();
+      std::string error;
+      recognition::OnnxDetectorConfig det_config;
+      det_config.model_path = det_path;
+      auto detector = recognition::OnnxTextDetector::create(det_config, &error);
+      if (!detector) {
+        std::cerr << "detector init failed: " << error << "\n";
+        return 1;
+      }
+      recognition::OnnxRecognitionConfig rec_config;
+      rec_config.model_path = rec_path;
+      auto recognizer = recognition::OnnxRecognitionEngine::create(rec_config, &error);
+      if (!recognizer) {
+        std::cerr << "recognizer init failed: " << error << "\n";
+        return 1;
+      }
+      pipeline::PipelineConfig pipeline_config;
+      pipeline_config.calibrator = confidence::Calibrator("identity");
+      pipeline::ModelBinding models;
+      models.primary = std::shared_ptr<recognition::IRecognitionEngine>(std::move(recognizer));
+      std::shared_ptr<detection::ITextDetector> shared_detector(std::move(detector));
+      pipeline::OcrPipeline pipeline(pipeline_config, models, shared_detector);
+      odm::Document doc;
+      doc.metadata.title = title.empty() ? "OCR Pro note" : title;
+      doc.metadata.created_at = "1970-01-01T00:00:00Z";
+      doc.metadata.updated_at = doc.metadata.created_at;
+      doc.metadata.source_name = images.front();
+      int page_index = 0;
+      for (const auto& image_path : images) {
+        const image::Image img = image::load(image_path);
+        pipeline::PipelineStats stats;
+        doc.pages.push_back(pipeline.process_page(img, page_index, image_path, "", &stats));
+        std::cout << "page " << page_index << ": regions=" << stats.regions
+                  << " nodes=" << doc.pages.back().nodes.size() << "\n";
+        ++page_index;
+      }
+      pipeline_config.calibrator.apply(doc);
+      write_text(out_path, doc.to_json(2));
+      int nodes = 0;
+      for (const auto& p : doc.pages) nodes += static_cast<int>(p.nodes.size());
+      std::cout << "wrote " << doc.pages.size() << " page(s), " << nodes
+                << " nodes to " << out_path << "\n";
       return 0;
     }
     if (cmd == "export" && argc >= 4) {
