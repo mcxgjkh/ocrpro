@@ -15,6 +15,28 @@
 - 与 Python 参考链路（56 节点、单页 1.1–1.7s）相比召回区域更多但框切分更碎，内存偏高（需按规划 5.3 做输入限幅/内存复用/tiling 调优）。
 - 原生识别文本存在明显错字（如 "optimization" 可对、"Construction" 变形），**无人工核实转写仍不计算 CER/WER**。
 
+## 0c. 六模型真实样本对比（迭代 36，2026-12-19，临时参考，非核实准确率）
+
+运行方式：C++ 原生 `ocrpro_cli recognize`（ORT 1.18.1，Linux x64 CPU 沙箱），同一进程一次加载模型并顺序处理 8 页真实样本，`/usr/bin/time` 记录总耗时与峰值 RSS；每个模型输出本地 gitignored ODM（`testdata/real/user_mixed_01/model_outputs/`）。
+
+| 模型 | 节点数(8页) | 总耗时 | 平均/页 | 峰值 RSS | 对临时共识参考 CER | WER | 备注 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PP-OCRv4（RapidOCR 1.4.4） | 429 | 14.88 s | 1.86 s | 1113 MiB | 0.369 | 0.900 | 旧基线，行切分偏碎 |
+| PP-OCRv5 mobile | 354 | 12.93 s | 1.62 s | 1142 MiB | 0.304 | 0.629 | 移动档 |
+| PP-OCRv5 server | 323 | 47.60 s | 5.95 s | 4707 MiB | 0.279 | 0.563 | 高精度档；内存需优化 |
+| PP-OCRv6 tiny | 258 | 6.12 s | 0.77 s | 679 MiB | 0.350 | 0.745 | 最快最省；Android 轻量首选 |
+| PP-OCRv6 small | 296 | 12.94 s | 1.62 s | 1180 MiB | 0.272 | 0.471 | 均衡档 |
+| PP-OCRv6 medium | 293 | 34.56 s | 4.32 s | 2087 MiB | 0.269 | 0.475 | 质量档 |
+
+> **以上 CER/WER 不是真实手写准确率**：参考由 6 个模型输出按几何重叠聚类后取文本中位数生成（`tools/provisional_eval.py`），8 页共 570 行中仅 272 行为高一致共识、298 行为分歧行，且 `reference_status` 全部为 `provisional_*`（未被人工核实）。数值仅用于模型横向排序与回归监测，`OCR_EVALUATION.md` 第 1 节与任何对外口径不得将其表述为真实 CER/WER。`evaluate` 输出中的 `verified_reference` 为 `false`。
+
+## 0d. 人工核实闭环（工具已就绪）
+
+1. `python3 tools/provisional_eval.py build --inputs name=odm.json ... --out provisional_reference.json` 生成临时参考（本地，gitignored）。
+2. `export-review --ref provisional_reference.json --out review.csv` 导出逐行核对表；人工填写 `accept_1_or_0` 或 `corrected_text`。
+3. `apply-review --ref provisional_reference.json --review review.csv --out verified_reference.json`：被确认/更正的行标记为 `verified_human`。
+4. `evaluate --ref verified_reference.json --model ...`：当参考全部由核实行组成时输出 `verified_reference: true`，才可写入正式 CER/WER 并进入 `OCR_EVALUATION` 准确率统计。当前**尚未收到人工核对结果**。
+
 ## 1. 当前可用的评估结论
 
 | 评估项 | 结果 | 数据来源 | 可否代表真实手写 |
@@ -46,10 +68,9 @@
 
 `tools/compare_results.py`：对比两次评估汇总，CER/WER 超过容差（默认 0.002）或检测召回下降超过 0.01 视为回归并返回非零退出码。
 
-## 4. 模型候选（均未实测）
+## 4. 模型候选
 
-详见 `MODEL_REGISTRY.md`。候选：PP-OCRv5、PP-OCRv6 tiny/small/medium、中文手写专用模型、英文 Transformer 手写模型、公式识别模型、版面分析模型、深度复核模型。
-所有模型状态均为 `candidate`，`license_checked=false`，未下载二进制、未做任何精度/速度测试。
+详见 `MODEL_REGISTRY.md`。已下载并核对 SHA-256、且已用 C++ 原生引擎实测兼容的模型：PP-OCRv4（RapidOCR 1.4.4）、PP-OCRv5 mobile/server、PP-OCRv6 tiny/small/medium（均 Apache-2.0）。仍为未验证候选：中文手写专用模型、英文 Transformer 手写模型、公式识别模型、版面分析模型、深度复核模型（`license_checked=false`，未下载）。
 
 ## 5. 置信度校准现状
 

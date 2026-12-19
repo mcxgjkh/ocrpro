@@ -6,8 +6,9 @@
 
 - [x] 推送仓库并验证 GitHub Actions（core / windows / android / python-tools 全部 success）。
 - [x] RapidOCR PP-OCRv4 ONNX 已移植为 C++ 原生后端（OnnxTextDetector/OnnxRecognitionEngine），经 C ABI/JNI/PInvoke 接入双端与 Android 模型下载。
-- [ ] 模型注册表落盘为可下载清单：为 PP-OCRv5 / PP-OCRv6（tiny/small/medium）填写真实文件清单、SHA-256、许可证核查结论。
+- [x] 模型注册表落盘为可下载清单：PP-OCRv5 mobile/server、PP-OCRv6 tiny/small/medium 真实文件清单、SHA-256、直链与许可证结论已登记并逐文件核对（迭代 35）。
 - [ ] 对已收到的 8 页中英混合真实样本进行人工核实标注/框标注（`reference_status=verified`）→ 产出首批 CER/WER 与检测召回报告（样本本地保存，不上传）。
+  - 已就绪：多模型共识临时参考 + 6 模型临时 CER/耗时对比 + CSV 核对表导出/回收工具（迭代 36）；**等待人工核对**，临时数值不得计入正式准确率。
 - [ ] Windows/Android 端完成「图片导入 → 识别 → 展示 → 保存」真实流程（替换当前占位提示）。
 
 ## P1
