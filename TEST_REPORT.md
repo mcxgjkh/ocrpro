@@ -39,7 +39,7 @@ cmake --build build
 python3 -m unittest discover -s tools/tests -v
 ```
 
-结果：**14 tests, OK**（6 项指标 + 3 项导出校验 + 2 项 PDF 导入 + 3 项 ONNX 工具辅助函数）。
+结果：**21 tests, OK**（指标 6 + 导出校验 3 + PDF 导入 2 + ONNX 工具 3 + 模型获取 3 + ODM 校验 3 + 合成等）。
 
 ## 4. .NET 核心测试（Linux 上真实调用 libocrpro.so）
 
@@ -112,6 +112,10 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - Android CI：success（Gradle assembleDebug，JNI/Kotlin/Compose 编译通过，APK artifact 上传）
 - Windows CI：success（vcpkg zlib + MSVC 构建 + 56 C++ tests + .NET 核心测试 + WinUI App 构建）
 - Python Tools CI：success（14 tests + 合成数据集重建校验）
+
+## 6e. ODM 校验（迭代 27）
+
+`tools/validate_odm.py` 检查版本、节点/块引用完整性、bbox/置信度范围、quad 点数、review_count 一致性。对真实样本 `odm.json` 输出 `ok: true, issue_count: 0`。
 
 ## 7. 未执行的测试（如实记录）
 

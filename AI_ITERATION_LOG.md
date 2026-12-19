@@ -55,4 +55,5 @@
 - 真实 OCR：以 Apache-2.0 的 RapidOCR PP-OCRv4 ONNX 验证参考链路（模型不入库，SHA-256 入注册表），真实样本仅本地处理未上传。
 | 24 | 本次 | 公式误报修复：真实词汇笔记中的同义词等号（despair = hopelessness）被判为公式；新增短 token/数学符号判据并排除含 CJK 的等号行；真实样本公式块 31→13，段落块 279→292 | C++ 56 项通过 |
 | 25 | 本次 | Android PDF 导入：`PdfImporter` 用 PdfRenderer 逐页渲染 PNG 到应用私有目录并接入首页「导入 PDF」；文档更新 | 由 Android CI 编译验证（本地无 SDK）；待真机验证 |
-| 26 | 本次 | 模型获取工具 `tools/fetch_models.py`：PyPI 下载 wheel、按注册表 SHA-256 校验、原子安装到 `<Models>/<Category>/<id>/<version>`、CURRENT/HISTORY 激活；3 个新测试 | Python 18 项通过；RapidOCR 3 个模型文件实际校验安装到 gitignored `OCRProData/Models` |
+| 26 | 本次 | 模型获取工具 `tools/fetch_models.py`：PyPI 下载 wheel、按注册表 SHA-256 校验、原子安装到 `<Models>/<Category>/<id>/<version>`、CURRENT/HISTORY 激活；3 个新测试 | Python 21 项通过；RapidOCR 3 个模型文件实际校验安装到 gitignored `OCRProData/Models` |
+| 27 | 本次 | 新增 `tools/validate_odm.py`（结构不变量校验）+ 3 个测试；真实样本 ODM 校验通过（0 issues） | Python 21 项通过 |
