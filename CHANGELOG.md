@@ -4,6 +4,12 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 72)
+
+- **PDF 文本导出 Image 块**：文本模式不再只输出 `[图像区域]` 占位，而是从页面原图裁剪 `bbox` 并以 XObject（DeviceRGB + Flate）按版面流嵌入（`PdfExportOptions::embed_images`、`image_root`）；缺图/关闭时保留占位。CLI `export` 新增 `--image-root`。
+- **CFF/OTF 字体**：验证 `.otf`（CFF）字体传入 `--font` 时安全回退 STSong（保留 ToUnicode 可搜索文本），不崩溃；CFF 字形子集嵌入仍不支持（已知限制）。
+- **测试**：新增 PDF 图片块 XObject 嵌入/关闭对照测试，96 项 C++ 测试。
+
 ### Added (第三阶段 · 迭代 71)
 
 - **域平衡混合采样**：`TrainConfig.mixed_train_splits`（`build_train_loader`：ConcatDataset + 等期望份额 WeightedRandomSampler，epoch 长度 = 主 split）+ `--mix-splits` CLI + 单测。

@@ -426,17 +426,20 @@ int main(int argc, char** argv) {
       bool preserve_layout = false;
       bool fidelity = false;
       std::string font_path;
+      std::string image_root;
       std::vector<std::string> images;
       for (int i = 4; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--preserve-layout") preserve_layout = true;
         else if (arg == "--fidelity") fidelity = true;
         else if (arg == "--font" && i + 1 < argc) font_path = argv[++i];
+        else if (arg == "--image-root" && i + 1 < argc) image_root = argv[++i];
         else images.push_back(arg);
       }
       if (out_path.size() >= 5 && out_path.substr(out_path.size() - 5) == ".docx") {
         exporter::DocxExportOptions options;
         options.preserve_layout = preserve_layout;
+        options.image_root = image_root;
         const auto res = exporter::export_docx(doc, out_path, options);
         if (!res.ok) {
           std::cerr << "export failed: " << res.error << "\n";
@@ -447,6 +450,7 @@ int main(int argc, char** argv) {
       }
       exporter::PdfExportOptions options;
       options.fidelity = fidelity;
+      options.image_root = image_root;
       options.font_path = font_path.empty() ? doc.export_settings.pdf_font_path : font_path;
       if (fidelity) {
         for (const auto& path : images) options.page_images.push_back(image::load(path));

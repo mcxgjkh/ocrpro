@@ -16,8 +16,15 @@ struct PdfExportOptions {
   /// Confidence review highlighting is never drawn in exports.
   bool include_review_highlights = false;
   /// Page images used as backgrounds in fidelity mode; index matches page.index.
-  /// Required when fidelity = true.
+  /// Required when fidelity = true. In text mode they may also supply pixels for
+  /// cropping Image blocks; otherwise page.original_image (resolved via image_root)
+  /// is loaded.
   std::vector<image::Image> page_images;
+  /// Text mode: embed cropped page images for ODM Image blocks when the page image is
+  /// reachable (default true). When false or unavailable a placeholder text is used.
+  bool embed_images = true;
+  /// Base directory for relative `page.original_image` paths (text mode image blocks).
+  std::string image_root;
   /// Optional TrueType (.ttf/.ttc) font with CJK glyphs (`glyf` outlines). When set and
   /// loadable, a glyph subset is embedded (CIDFontType2/Identity-H) so the PDF does not
   /// depend on reader-installed CJK fonts. Empty or unreadable falls back to STSong-Light.

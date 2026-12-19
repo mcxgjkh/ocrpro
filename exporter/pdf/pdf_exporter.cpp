@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -183,6 +184,11 @@ struct TextEncoder {
   }
 };
 
+struct FlowImage {
+  std::string name;  // PDF XObject name on the page, e.g. /Im1
+  image::Image image;
+};
+
 struct TextFlow {
   double page_width = kA4Width;
   double page_height = kA4Height;
@@ -190,17 +196,60 @@ struct TextFlow {
   double y = 0.0;
   std::string content;
   TextEncoder encoder;
+  std::vector<FlowImage> images;
+  bool text_open = false;
 
   void begin() {
     content += "BT\n";
     y = page_height - margin;
+    text_open = true;
   }
   void new_page() {
-    content += "ET\n";
+    if (text_open) {
+      content += "ET\n";
+      text_open = false;
+    }
     begin();
   }
   void end() {
-    if (!content.empty()) content += "ET\n";
+    if (text_open) {
+      content += "ET\n";
+      text_open = false;
+    }
+  }
+  /// Places an image block in the flow (cropped page region); returns false when the
+  /// image is unusable. XObject names are local to the page.
+  bool add_image(const image::Image& img) {
+    if (img.empty() || img.width <= 0 || img.height <= 0) return false;
+    const double usable = page_width - 2 * margin;
+    double w = img.width * kPxToPt;
+    double h = img.height * kPxToPt;
+    if (w > usable) {
+      h *= usable / w;
+      w = usable;
+    }
+    const double max_h = page_height - 2 * margin;
+    if (h > max_h) {
+      w *= max_h / h;
+      h = max_h;
+    }
+    if (w <= 0 || h <= 0) return false;
+    if (y - h < margin) new_page();
+    if (text_open) {
+      content += "ET\n";
+      text_open = false;
+    }
+    const std::string name = "/Im" + std::to_string(images.size() + 1);
+    images.push_back({name, img});
+    char buf[160];
+    const double y0 = y - h;
+    std::snprintf(buf, sizeof(buf), "q\n%.2f 0 0 %.2f %.2f %.2f cm\n%s Do\nQ\n", w, h,
+                  margin, y0, name.c_str());
+    content += buf;
+    y = y0 - 6.0;
+    content += "BT\n";
+    text_open = true;
+    return true;
   }
   void line(const std::string& text, double size, double x) {
     if (y - size * 1.25 < margin) new_page();
@@ -255,6 +304,7 @@ struct BuiltPage {
   double height = kA4Height;
   bool has_image = false;
   int image_obj = 0;
+  std::vector<FlowImage> images;  // Image blocks embedded in text mode
 };
 
 void collect_text_codepoints(const odm::Document& doc, std::set<uint32_t>& out) {
@@ -271,6 +321,48 @@ void collect_text_codepoints(const odm::Document& doc, std::set<uint32_t>& out) 
     }
   }
   out.insert(' ');
+}
+
+std::optional<image::Image> load_pdf_page_image(const odm::Page& page,
+                                                const PdfExportOptions& options,
+                                                size_t page_index) {
+  if (page_index < options.page_images.size() && !options.page_images[page_index].empty()) {
+    return options.page_images[page_index];
+  }
+  if (!options.embed_images || page.original_image.empty()) return std::nullopt;
+  std::vector<std::string> candidates{page.original_image};
+  if (!options.image_root.empty()) {
+    const char last = options.image_root.back();
+    candidates.insert(candidates.begin(),
+                      last == '/' || last == '\\' ? options.image_root + page.original_image
+                                                    : options.image_root + "/" + page.original_image);
+  }
+  for (const auto& candidate : candidates) {
+    try {
+      image::Image img = image::load(candidate);
+      if (!img.empty()) return img;
+    } catch (...) {
+    }
+  }
+  return std::nullopt;
+}
+
+std::optional<image::Image> crop_pdf_image(const image::Image& source, const Rect& region) {
+  if (source.empty()) return std::nullopt;
+  const int x0 = std::clamp(static_cast<int>(std::floor(region.x)), 0, source.width - 1);
+  const int y0 = std::clamp(static_cast<int>(std::floor(region.y)), 0, source.height - 1);
+  const int x1 = std::clamp(static_cast<int>(std::ceil(region.x + region.w)), x0 + 1, source.width);
+  const int y1 = std::clamp(static_cast<int>(std::ceil(region.y + region.h)), y0 + 1, source.height);
+  const int w = x1 - x0;
+  const int h = y1 - y0;
+  if (w < 4 || h < 4) return std::nullopt;
+  image::Image out(w, h, source.channels);
+  const size_t row_bytes = static_cast<size_t>(w) * source.channels;
+  for (int row = 0; row < h; ++row) {
+    const uint8_t* src = source.pixel(x0, y0 + row);
+    std::copy(src, src + row_bytes, out.data.data() + static_cast<size_t>(row) * row_bytes);
+  }
+  return out;
 }
 
 }  // namespace
@@ -303,7 +395,9 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
   std::vector<BuiltPage> built_pages;
 
   if (!options.fidelity) {
-    for (const auto& page : doc.pages) {
+    for (size_t pi = 0; pi < doc.pages.size(); ++pi) {
+      const auto& page = doc.pages[pi];
+      const std::optional<image::Image> page_image = load_pdf_page_image(page, options, pi);
       TextFlow flow;
       flow.encoder = encoder;
       flow.begin();
@@ -346,9 +440,15 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
             }
             break;
           }
-          case odm::BlockType::Image:
-            flow.paragraph("[\u56fe\u50cf\u533a\u57df]", 11.0, 0.0);
+          case odm::BlockType::Image: {
+            bool placed = false;
+            if (options.embed_images && page_image) {
+              const auto crop = crop_pdf_image(*page_image, block.bbox);
+              if (crop) placed = flow.add_image(*crop);
+            }
+            if (!placed) flow.paragraph("[\u56fe\u50cf\u533a\u57df]", 11.0, 0.0);
             break;
+          }
           default:
             flow.paragraph(text, 11.5, 0.0);
             break;
@@ -359,6 +459,7 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
       bp.content = flow.content;
       bp.width = flow.page_width;
       bp.height = flow.page_height;
+      bp.images = std::move(flow.images);
       built_pages.push_back(std::move(bp));
     }
   } else {
@@ -449,6 +550,7 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
   std::vector<int> page_object_ids;
   for (auto& bp : built_pages) {
     std::string resources = "<< /Font << /F1 " + std::to_string(font_id) + " 0 R >>";
+    std::string xobjects;
     if (bp.has_image) {
       const image::Image& img = options.page_images[&bp - built_pages.data()];
       const std::string compressed = deflate_bytes(image_to_rgb_bytes(img));
@@ -456,8 +558,17 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
           "/Type /XObject /Subtype /Image /Width " + std::to_string(img.width) + " /Height " +
               std::to_string(img.height) + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode",
           compressed);
-      resources += " /XObject << /Im0 " + std::to_string(bp.image_obj) + " 0 R >>";
+      xobjects += " /Im0 " + std::to_string(bp.image_obj) + " 0 R";
     }
+    for (const auto& fi : bp.images) {
+      const std::string compressed = deflate_bytes(image_to_rgb_bytes(fi.image));
+      const int obj = pdf.add_stream(
+          "/Type /XObject /Subtype /Image /Width " + std::to_string(fi.image.width) + " /Height " +
+              std::to_string(fi.image.height) + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode",
+          compressed);
+      xobjects += " " + fi.name + " " + std::to_string(obj) + " 0 R";
+    }
+    if (!xobjects.empty()) resources += " /XObject <<" + xobjects + " >>";
     resources += " >>";
     const int content_id = pdf.add_stream("", bp.content);
     char buf[256];

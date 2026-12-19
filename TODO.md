@@ -60,6 +60,6 @@
 - [ ] 任务 6 Android 真机测试：阻塞（无真机）。
 - [x] 任务 7 公式识别进入运行时：`IFormulaRecognizer`/`OnnxFormulaRecognizer`（C++ ONNX，Pillow 兼容预处理，输出与 Python 逐字符一致，迭代 66）+ CLI `formula` + C ABI（迭代 67）+ Android JNI/`FormulaService`、Windows P/Invoke/`FormulaRecognizerService`/`ApplyFormulas`（迭代 68）；平台 UI 一键触发按钮仍待接。
 - [ ] 任务 8 布局模型优化：PP-DocLayoutV3 已接入；V4 对比、笔记布局/表格/批注/公式区域误判未做。
-- [ ] 任务 9 编辑器与导出验收：双端代码完成（CI 构建）；真机/桌面实际验收阻塞。
+- [~] 任务 9 编辑器与导出验收：PDF 文本模式 Image 块已嵌入裁剪图（迭代 72）、CFF/OTF 字体安全回退 STSong 已验证、双端代码完成（CI 构建）；**真机/桌面实际运行验收与 UI 流程检查仍阻塞**。
 - [ ] 任务 10 发布准备：许可证/部署/签名与打包脚本已有；签名 APK 与 Windows 安装包实测阻塞。
 - [x] 任务 11 AI 自主持续迭代：每轮分析→修改→编译→测试→回归→日志。

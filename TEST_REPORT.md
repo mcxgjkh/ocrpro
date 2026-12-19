@@ -217,3 +217,9 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 
 - 训练工程单测 10 项通过（新增 `test_domain_balanced_mixed_loader_weights`：权重和 3.0/3.0、epoch 采样数=主 split 长度、非混合模式无 sampler）。
 - 真实训练：`finetune_handwriting_balanced_v1` 30 epoch、1513 s（CPU），`best.pt` epoch 27；评估 `val_hand_seen` CER 0.0799 / `val_hand_unseen` 0.4188 / `val_print` 0.0005。对照实验 2：0.0663 / 0.4177 / 0.3072。结论：域平衡混合几乎消除印刷域遗忘，跨书写者泛化未改善（合成数据边界）；不得作为真实手写准确率。
+
+## 19. 第三阶段迭代 72（PDF 图片块与 CFF/OTF 回退）
+
+- 新增 `pdf_text_export_embeds_image_blocks_when_page_image_available`：真实临时 PNG 页面原图 + Image 块，文本 PDF 内含 `/Subtype /Image`、`/Im1 Do`、`/XObject <<`；`embed_images=false` 时无 XObject。
+- OTF（CFF）字体导出验证：`--font NimbusSans-Regular.otf` 导出成功（1638 B），自动回退 STSong 并写入 ToUnicode（`/FontFile2` 不存在）。CFF 字形子集嵌入未实现。
+- 当前 C++ 单元测试 96 项通过。

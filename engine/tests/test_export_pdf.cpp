@@ -1,6 +1,7 @@
 #include "pdf/pdf_exporter.hpp"
 #include "pdf_text/pdf_text_extractor.hpp"
 
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -100,6 +101,40 @@ OCRPRO_TEST(pdf_fidelity_embeds_image_and_invisible_text) {
   const std::string path = ::ocrpro::test::temp_path("ocrpro_test_fidelity.pdf");
   const auto res = export_pdf(doc, path, options);
   CHECK_MSG(res.ok, res.error);
+}
+
+OCRPRO_TEST(pdf_text_export_embeds_image_blocks_when_page_image_available) {
+  Document doc;
+  Page p;
+  p.index = 0;
+  p.width = 600;
+  p.height = 400;
+  p.nodes.push_back(make_node("n1", "图片上方文字", 40, 30, 200, 24));
+  LayoutBlock text_block{"b1", BlockType::Paragraph, p.nodes[0].bbox, {"n1"}, 0, false, "", false, {}};
+  image::Image source(300, 400, 3, 255);
+  for (int y = 50; y < 150; ++y) {
+    for (int x = 50; x < 250; ++x) source.pixel(x, y)[0] = 0;
+  }
+  const std::string image_path = test::temp_path("ocrpro_pdf_image_block.png");
+  image::save_png(image_path, source);
+  p.original_image = image_path;
+  LayoutBlock image_block{"b2", BlockType::Image, {40, 200, 200, 100}, {}, 0, false, "", false, {}};
+  p.blocks = {text_block, image_block};
+  doc.pages.push_back(p);
+
+  const std::vector<uint8_t> pdf = build_pdf(doc);
+  const std::string text(pdf.begin(), pdf.end());
+  CHECK(text.find("/Subtype /Image") != std::string::npos);
+  CHECK(text.find("/Im1 Do") != std::string::npos);
+  CHECK(text.find("/XObject <<") != std::string::npos);
+
+  // Disabling image embedding keeps the actionable placeholder and writes no XObject.
+  PdfExportOptions plain;
+  plain.embed_images = false;
+  const std::vector<uint8_t> plain_pdf = build_pdf(doc, plain);
+  const std::string plain_text(plain_pdf.begin(), plain_pdf.end());
+  CHECK(plain_text.find("/Subtype /Image") == std::string::npos);
+  std::remove(image_path.c_str());
 }
 
 OCRPRO_TEST(pdf_export_rejects_invalid_requests) {
