@@ -21,6 +21,7 @@ data class OcrPage(
     val index: Int,
     val width: Double,
     val height: Double,
+    val originalImage: String,
     val nodes: MutableList<OcrNode>,
 )
 
@@ -65,6 +66,7 @@ object OdmParser {
                     index = pageObj.optInt("index", i),
                     width = pageObj.optDouble("width", 0.0),
                     height = pageObj.optDouble("height", 0.0),
+                    originalImage = pageObj.optString("original_image", ""),
                     nodes = nodes,
                 )
             )

@@ -66,4 +66,5 @@
 | 34 | 本次 | 文档与状态同步到迭代 33：原生 C++ ONNX 全链路实测数据、C ABI/JNI/PInvoke 接入、真实模型部署脚本、测试计数（C++ 62 / Python 21 / .NET 6 组） | 与当前代码和 CI 状态一致 |
 | 35 | 本次 | P0 模型清单：登记 PP-OCRv5 mobile/server、PP-OCRv6 tiny/small/medium 共 5 个模型包的直链、大小、SHA-256、Apache-2.0 许可证依据（RapidOCR 3.10.1）；`fetch_models.py` 支持直链断点续传校验安装与 `--model list`；`ModelFile` 增加 `url` 字段与校验；C++ 引擎原样兼容 v5/v6 模型 | C++ 62 项、Python 24 项通过；10 个模型文件实际下载哈希与 RapidOCR 清单逐一一致；真实第1页 v5 mobile 49 节点/2.42s/557MB，v6 tiny 36 节点/0.83s/357MB |
 | 36 | 本次 | P0/P1 评估闭环：`tools/provisional_eval.py`（多模型几何聚类共识临时参考、CSV 人工核对表、`verified_human` 回写、页级 CER/WER 评估且强制区分核实状态）+ 5 项单测；6 模型 8 页实测耗时/内存与临时 CER 对比写入 OCR_EVALUATION | Python 29 项通过；临时参考 570 行（272 共识/298 分歧，非核实）；v6 medium/v5 server/v6 small 临时 CER 0.269/0.279/0.272 领先，v6 tiny 0.77 s/页 679 MiB 最快最省；正式 CER/WER 待人工核对 |
+| 37 | 本次 | P0 双端流程补齐：Android 图片/PDF 后台识别→保存→编辑器，编辑器显示原图+待复核黄框+点节点定位/"原图定位"，模型页支持 v6 tiny/v5 mobile/v4 直链断点续传下载与 SHA-256 校验；Windows 支持图片/批量/PDF（Windows.Data.Pdf 渲染）识别→保存→原图预览+框高亮联动，模型自动发现 v6 tiny→small→v5m→v4 | .NET 6 组测试通过；Android/Windows 由 CI 构建验证（无本地 SDK/Windows 主机运行验证） |
 

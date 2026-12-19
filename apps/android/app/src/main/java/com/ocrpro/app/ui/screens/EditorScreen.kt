@@ -1,9 +1,14 @@
 package com.ocrpro.app.ui.screens
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,11 +34,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ocrpro.app.data.DocumentStore
 import com.ocrpro.app.data.OcrNode
+import com.ocrpro.app.data.OcrPage
 import com.ocrpro.app.data.OdmParser
 import com.ocrpro.app.native.NativeBridge
 import java.io.File
@@ -50,6 +61,8 @@ fun EditorScreen(
     val handle = remember { NativeBridge.documentFromJson(json) }
     var parsed by remember { mutableStateOf(runCatching { OdmParser.parse(json) }.getOrNull()) }
     var status by remember { mutableStateOf("") }
+    var selectedPage by remember { mutableStateOf(0) }
+    var selectedNodeId by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(handle) {
         onDispose { if (handle != 0L) NativeBridge.destroy(handle) }
@@ -61,6 +74,9 @@ fun EditorScreen(
             parsed = runCatching { OdmParser.parse(json) }.getOrNull()
         }
     }
+
+    val pages = parsed?.pages ?: emptyList()
+    val page = pages.getOrNull(selectedPage.coerceIn(0, (pages.size - 1).coerceAtLeast(0)))
 
     Scaffold(
         topBar = {
@@ -86,7 +102,7 @@ fun EditorScreen(
         ) {
             item {
                 Text(
-                    "黄色背景 = 低置信度，请核对；导出时默认不会带出黄色。",
+                    "黄色背景/黄框 = 低置信度，请核对；导出时默认不会带出黄色。",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
@@ -106,10 +122,33 @@ fun EditorScreen(
                 if (status.isNotEmpty()) {
                     Text(status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
                 }
+                if (pages.size > 1) {
+                    Row(Modifier.padding(vertical = 4.dp)) {
+                        pages.forEachIndexed { index, _ ->
+                            TextButton(onClick = {
+                                selectedPage = index
+                                selectedNodeId = null
+                            }) {
+                                Text(if (index == selectedPage) "第 ${index + 1} 页 ●" else "第 ${index + 1} 页")
+                            }
+                        }
+                    }
+                }
             }
-            items(parsed?.pages?.flatMap { it.nodes } ?: emptyList(), key = { it.id }) { node ->
+            page?.let { current ->
+                item {
+                    PagePreview(page = current, selectedNodeId = selectedNodeId)
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+            items(page?.nodes ?: emptyList(), key = { it.id }) { node ->
                 NodeEditor(
                     node = node,
+                    selected = node.id == selectedNodeId,
+                    onLocate = {
+                        selectedPage = node.pageIndex
+                        selectedNodeId = node.id
+                    },
                     onTextChange = { newText ->
                         if (handle != 0L) {
                             NativeBridge.applyEdit(handle, node.pageIndex, node.id, newText)
@@ -129,8 +168,53 @@ fun EditorScreen(
 }
 
 @Composable
-private fun NodeEditor(node: OcrNode, onTextChange: (String) -> Unit, onConfirm: () -> Unit) {
+private fun PagePreview(page: OcrPage, selectedNodeId: String?) {
+    if (page.width <= 0.0 || page.height <= 0.0) return
+    val bitmap = remember(page.originalImage) {
+        runCatching { BitmapFactory.decodeFile(page.originalImage) }.getOrNull()
+    } ?: return
+    val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
+    Box(
+        Modifier.fillMaxWidth()
+            .aspectRatio((page.width / page.height).toFloat())
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Image(
+            bitmap = imageBitmap,
+            contentDescription = "原始页面",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            val scaleX = size.width / page.width.toFloat()
+            val scaleY = size.height / page.height.toFloat()
+            val stroke = 2.dp.toPx()
+            page.nodes.forEach { node ->
+                val topLeft = Offset((node.x * scaleX.toDouble()).toFloat(), (node.y * scaleY.toDouble()).toFloat())
+                val boxSize = Size((node.w * scaleX.toDouble()).toFloat(), (node.h * scaleY.toDouble()).toFloat())
+                when {
+                    node.id == selectedNodeId -> drawRect(
+                        color = Color(0xCC1565C0), topLeft = topLeft, size = boxSize, style = Stroke(stroke * 2)
+                    )
+                    node.needsReview -> drawRect(
+                        color = Color(0xFFE65100), topLeft = topLeft, size = boxSize, style = Stroke(stroke)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NodeEditor(
+    node: OcrNode,
+    selected: Boolean,
+    onLocate: () -> Unit,
+    onTextChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+) {
     val container = when {
+        selected -> Color(0xFFE3F2FD)
         node.needsReview -> Color(0xFFFFF3C4) // 低置信度黄色提醒
         else -> MaterialTheme.colorScheme.surface
     }
@@ -152,6 +236,7 @@ private fun NodeEditor(node: OcrNode, onTextChange: (String) -> Unit, onConfirm:
                         Text("待复核")
                         TextButton(onClick = onConfirm) { Text("确认") }
                     }
+                    TextButton(onClick = onLocate) { Text("原图定位") }
                 }
             },
         )

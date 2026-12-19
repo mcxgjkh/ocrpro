@@ -16,12 +16,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import com.ocrpro.app.data.DocumentStore
 import com.ocrpro.app.data.PdfImporter
 import com.ocrpro.app.data.RecognitionService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
@@ -38,41 +43,68 @@ fun HomeScreen(
     onOpenDocument: (File) -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
     var documents by remember { mutableStateOf(store.documents()) }
+
+    fun recognizeAndOpen(images: List<File>, title: String) {
+        scope.launch {
+            busy = true
+            message = "正在本地识别 ${images.size} 页…"
+            val result = withContext(Dispatchers.IO) {
+                RecognitionService.recognizeImages(context, images, title)
+            }
+            result.fold(
+                onSuccess = { json ->
+                    val docFile = store.newDocumentFile("note")
+                    store.write(docFile, json)
+                    documents = store.documents()
+                    busy = false
+                    message = null
+                    onOpenDocument(docFile)
+                },
+                onFailure = { error ->
+                    busy = false
+                    message = "已保存原图 ${images.size} 页，但识别暂不可用：${error.message}"
+                },
+            )
+        }
+    }
 
     val pickImage = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        if (uri != null) {
+        if (uri != null && !busy) {
             runCatching {
-                val file = store.importImage(uri, uri.lastPathSegment)
-                val result = RecognitionService.recognize(context, file)
-                result.fold(
-                    onSuccess = { json ->
-                        val docFile = store.newDocumentFile("note")
-                        store.write(docFile, json)
-                        documents = store.documents()
-                        onOpenDocument(docFile)
-                    },
-                    onFailure = { error ->
-                        message = "已保存原图：${file.name}\n识别暂不可用：${error.message}"
-                    },
-                )
-            }.onFailure { message = "导入失败：${it.message}" }
+                store.importImage(uri, uri.lastPathSegment)
+            }.fold(
+                onSuccess = { file -> recognizeAndOpen(listOf(file), "OCR Pro") },
+                onFailure = { message = "导入失败：${it.message}" },
+            )
         }
     }
 
     val pickPdf = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        if (uri != null) {
-            runCatching {
-                val pages = PdfImporter.importPdf(context, uri)
-                message = "已导入 PDF 共 ${pages.size} 页到本地 images 目录（原文件不上传）。" +
-                    "识别后端接入后可直接对这些页面运行 OCR。"
-            }.onFailure { error ->
-                message = "PDF 导入失败：${error.message}"
+        if (uri != null && !busy) {
+            scope.launch {
+                busy = true
+                message = "正在渲染 PDF 页面到本地…"
+                val imported = withContext(Dispatchers.IO) {
+                    runCatching { PdfImporter.importPdf(context, uri) }
+                }
+                imported.fold(
+                    onSuccess = { pages ->
+                        busy = false
+                        recognizeAndOpen(pages, "OCR Pro PDF")
+                    },
+                    onFailure = { error ->
+                        busy = false
+                        message = "PDF 导入失败：${error.message}"
+                    },
+                )
             }
         }
     }
@@ -85,13 +117,21 @@ fun HomeScreen(
             style = MaterialTheme.typography.bodyMedium,
         )
         Spacer(Modifier.height(16.dp))
-        Button(onClick = { pickImage.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
-            Text("导入图片")
-        }
+        Button(
+            onClick = { pickImage.launch("image/*") },
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("导入图片并识别") }
         Button(
             onClick = { pickPdf.launch("application/pdf") },
+            enabled = !busy,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        ) { Text("导入 PDF") }
+        ) { Text("导入 PDF 并识别") }
+
+        if (busy) {
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
 
         message?.let {
             Spacer(Modifier.height(12.dp))
@@ -104,7 +144,7 @@ fun HomeScreen(
         Text("文档", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         if (documents.isEmpty()) {
-            Text("暂无文档。导入图片或打开已有 ODM 文档。", style = MaterialTheme.typography.bodyMedium)
+            Text("暂无文档。导入图片或 PDF 开始识别。", style = MaterialTheme.typography.bodyMedium)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(documents) { file ->

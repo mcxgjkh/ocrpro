@@ -14,6 +14,10 @@ public sealed class NodeItem : INotifyPropertyChanged
     {
         Id = node.Id;
         PageIndex = node.PageIndex;
+        X = node.Bbox.X;
+        Y = node.Bbox.Y;
+        Width = node.Bbox.W;
+        Height = node.Bbox.H;
         OriginalText = node.OriginalText;
         Confidence = node.Confidence;
         OriginalHighlighter = node.OriginalHighlighter;
@@ -24,6 +28,10 @@ public sealed class NodeItem : INotifyPropertyChanged
 
     public string Id { get; }
     public int PageIndex { get; }
+    public double X { get; }
+    public double Y { get; }
+    public double Width { get; }
+    public double Height { get; }
     public string OriginalText { get; }
     public double Confidence { get; }
     public bool OriginalHighlighter { get; }

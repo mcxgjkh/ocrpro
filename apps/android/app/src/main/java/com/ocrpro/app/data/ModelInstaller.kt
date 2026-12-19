@@ -13,26 +13,76 @@ import java.security.NoSuchAlgorithmException
 import java.util.zip.ZipInputStream
 
 /**
- * Downloads and installs a registered model package (RapidOCR wheel from PyPI),
- * verifying every extracted model file against the SHA-256 in the bundled registry.
- * Only runs when the user taps the download button; no notes are ever uploaded.
+ * Downloads and installs registered model packages, verifying every model file against
+ * the SHA-256 in the bundled registry. Supports direct-URL packages (PP-OCRv5/v6 with
+ * HTTP Range resume) and the legacy RapidOCR PyPI wheel (PP-OCRv4).
+ * Only runs when the user taps a download button; notes are never uploaded.
  */
 object ModelInstaller {
-    const val MODEL_ID = "rapidocr-ppocrv4-onnx"
+    data class ModelOption(
+        val id: String,
+        val title: String,
+        val subtitle: String,
+        val recommended: Boolean = false,
+    )
 
-    class InstallResult(val version: String, val installedCount: Int)
+    class InstallResult(val modelId: String, val version: String, val installedCount: Int)
 
-    fun targetDir(context: Context): File =
-        File(File(context.filesDir, "OCRProData"), "Models/General/$MODEL_ID/1.4.4")
+    val options = listOf(
+        ModelOption(
+            "ppocrv6-tiny-onnx",
+            "PP-OCRv6 tiny（推荐）",
+            "检测+识别 ONNX · 约 6 MB · 移动端最快，Apache-2.0",
+            recommended = true,
+        ),
+        ModelOption(
+            "ppocrv5-mobile-onnx",
+            "PP-OCRv5 mobile",
+            "检测+识别 ONNX · 约 20 MB · 均衡，Apache-2.0",
+        ),
+        ModelOption(
+            "rapidocr-ppocrv4-onnx",
+            "RapidOCR PP-OCRv4",
+            "检测+识别+方向分类 ONNX · 约 15 MB · 旧基线，Apache-2.0",
+        ),
+    )
 
-    fun isInstalled(context: Context): Boolean {
-        val dir = targetDir(context)
-        return listOf(
-            "ch_PP-OCRv4_det_infer.onnx",
-            "ch_PP-OCRv4_rec_infer.onnx",
-            "ch_ppocr_mobile_v2.0_cls_infer.onnx"
-        ).all { File(dir, it).exists() }
+    private fun loadRegistry(context: Context): JSONObject {
+        val text = context.assets.open("model_registry.json").bufferedReader().use { it.readText() }
+        return JSONObject(text)
     }
+
+    private fun findModel(context: Context, modelId: String): JSONObject {
+        val models = loadRegistry(context).getJSONArray("models")
+        for (i in 0 until models.length()) {
+            val model = models.getJSONObject(i)
+            if (model.optString("id") == modelId) return model
+        }
+        throw IllegalStateException("模型注册表缺少 $modelId")
+    }
+
+    fun modelDir(context: Context, modelId: String): File {
+        val model = findModel(context, modelId)
+        val category = model.optString("category", "General")
+        val version = model.optString("version")
+        return File(File(context.filesDir, "OCRProData"), "Models/$category/$modelId/$version")
+    }
+
+    fun isInstalled(context: Context, modelId: String): Boolean {
+        return runCatching {
+            val model = findModel(context, modelId)
+            val dir = modelDir(context, modelId)
+            val files = model.getJSONArray("files")
+            files.length() > 0 && (0 until files.length()).all { i ->
+                val spec = files.getJSONObject(i)
+                val f = File(dir, spec.getString("name"))
+                f.isFile && f.length() == spec.optLong("size_bytes", f.length())
+            }
+        }.getOrDefault(false)
+    }
+
+    fun isInstalled(context: Context): Boolean =
+        options.any { isInstalled(context, it.id) }
 
     private fun sha256(file: File): String {
         val digest = try {
@@ -51,48 +101,74 @@ object ModelInstaller {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun loadRegistry(context: Context): JSONObject {
-        val text = context.assets.open("model_registry.json").bufferedReader().use { it.readText() }
-        val models = JSONObject(text).getJSONArray("models")
-        for (i in 0 until models.length()) {
-            val model = models.getJSONObject(i)
-            if (model.optString("id") == MODEL_ID) return model
-        }
-        throw IllegalStateException("模型注册表缺少 $MODEL_ID")
-    }
-
-    private fun download(url: String, dest: File) {
+    /** Resumable download to [part] using HTTP Range when a partial file already exists. */
+    private fun downloadResumable(url: String, part: File) {
+        val existing = if (part.exists()) part.length() else 0L
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 30000
             readTimeout = 120000
             instanceFollowRedirects = true
+            if (existing > 0) setRequestProperty("Range", "bytes=$existing-")
         }
         try {
             connection.connect()
-            if (connection.responseCode !in 200..299) {
-                throw IllegalStateException("模型下载失败 HTTP ${connection.responseCode}")
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                throw IllegalStateException("模型下载失败 HTTP $code")
             }
+            val append = existing > 0 && code == 206
             connection.inputStream.use { input ->
-                FileOutputStream(dest).use { output -> input.copyTo(output) }
+                FileOutputStream(part, append).use { output -> input.copyTo(output) }
             }
         } finally {
             connection.disconnect()
         }
     }
 
-    /** Blocking; call from a background thread. */
-    fun installRapidOcr(context: Context): InstallResult {
-        val model = loadRegistry(context)
-        if (!model.optBoolean("license_checked", false)) {
-            throw IllegalStateException("模型许可证未核查，拒绝安装")
-        }
+    private fun installDirectUrls(context: Context, model: JSONObject): InstallResult {
+        val modelId = model.getString("id")
         val version = model.optString("version")
-        val pypi = JSONObject(URL("https://pypi.org/pypi/rapidocr-onnxruntime/$version/json")
-            .openStream().bufferedReader().use { it.readText() })
+        val target = modelDir(context, modelId).apply { mkdirs() }
+        val specs = model.getJSONArray("files")
+        var installed = 0
+        for (i in 0 until specs.length()) {
+            val spec = specs.getJSONObject(i)
+            val name = spec.getString("name")
+            val url = spec.optString("url")
+            if (url.isNullOrEmpty()) throw IllegalStateException("模型缺少下载地址: $name")
+            val part = File(target, "$name.part")
+            try {
+                downloadResumable(url, part)
+                val actual = sha256(part)
+                if (!actual.equals(spec.getString("sha256"), ignoreCase = true)) {
+                    part.delete()
+                    throw IllegalStateException("SHA-256 校验失败: $name")
+                }
+                val finalFile = File(target, name)
+                if (finalFile.exists()) finalFile.delete()
+                if (!part.renameTo(finalFile)) {
+                    part.delete()
+                    throw IllegalStateException("无法写入 $name")
+                }
+                installed++
+            } catch (t: Throwable) {
+                part.delete()
+                throw t
+            }
+        }
+        File(target.parentFile, "CURRENT").writeText("$version\n")
+        return InstallResult(modelId, version, installed)
+    }
+
+    private fun installWheelModel(context: Context, model: JSONObject): InstallResult {
+        val modelId = model.getString("id")
+        val version = model.optString("version")
+        val pypi = JSONObject(
+            URL("https://pypi.org/pypi/rapidocr-onnxruntime/$version/json")
+                .openStream().bufferedReader().use { it.readText() }
+        )
         val urls = pypi.getJSONArray("urls")
         var wheelUrl = ""
-        val fileSpecs = model.getJSONArray("files")
-        val specs = (0 until fileSpecs.length()).map { fileSpecs.getJSONObject(it) }
         for (i in 0 until urls.length()) {
             val u = urls.getJSONObject(i)
             if (u.optString("filename").endsWith(".whl")) {
@@ -103,8 +179,10 @@ object ModelInstaller {
         if (wheelUrl.isEmpty()) throw IllegalStateException("PyPI 未找到 wheel")
 
         val wheel = File(context.cacheDir, "rapidocr-$version.whl")
-        if (!wheel.exists() || wheel.length() == 0L) download(wheelUrl, wheel)
-        val target = targetDir(context).apply { mkdirs() }
+        if (!wheel.exists() || wheel.length() == 0L) downloadResumable(wheelUrl, wheel)
+        val target = modelDir(context, modelId).apply { mkdirs() }
+        val fileSpecs = model.getJSONArray("files")
+        val specs = (0 until fileSpecs.length()).map { fileSpecs.getJSONObject(it) }
         var installed = 0
         try {
             ZipInputStream(wheel.inputStream().buffered()).use { zip ->
@@ -136,8 +214,23 @@ object ModelInstaller {
             throw IllegalStateException("模型文件不完整：$installed/${specs.size}")
         }
         File(target.parentFile, "CURRENT").writeText("$version\n")
-        return InstallResult(version, installed)
+        return InstallResult(modelId, version, installed)
     }
+
+    /** Blocking; call from a background thread. */
+    fun install(context: Context, modelId: String): InstallResult {
+        val model = findModel(context, modelId)
+        if (!model.optBoolean("license_checked", false)) {
+            throw IllegalStateException("模型许可证未核查，拒绝安装")
+        }
+        val files = model.getJSONArray("files")
+        val allUrls = files.length() > 0 && (0 until files.length()).all {
+            !files.getJSONObject(it).optString("url").isNullOrEmpty()
+        }
+        return if (allUrls) installDirectUrls(context, model) else installWheelModel(context, model)
+    }
+
+    fun installRapidOcr(context: Context): InstallResult = install(context, "rapidocr-ppocrv4-onnx")
 
     fun onMain(block: () -> Unit) = Handler(Looper.getMainLooper()).post(block)
 }
