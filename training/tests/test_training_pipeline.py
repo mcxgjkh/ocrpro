@@ -15,7 +15,8 @@ from training.datasets.torch_dataset import (NUM_CLASSES, SPACE_INDEX, collate, 
                                              encode_text)
 from training.models.ctc_crnn import CtcCrnn, count_parameters  # noqa: E402
 from training.train.ctc_trainer import (TrainConfig, build_index_to_char,  # noqa: E402
-                                        edit_distance, evaluate, greedy_decode)
+                                        build_train_loader, edit_distance, evaluate,
+                                        greedy_decode)
 
 
 class TrainingPipelineTest(unittest.TestCase):
@@ -75,6 +76,31 @@ class TrainingPipelineTest(unittest.TestCase):
         data = json.loads(json.dumps(cfg.__dict__))
         self.assertEqual(data["experiment"], "t")
         self.assertEqual(data["lr_schedule"], "cosine")
+
+    def test_domain_balanced_mixed_loader_weights(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = {"samples": []}
+            for i in range(6):
+                manifest["samples"].append({"id": f"h{i}", "split": "hand",
+                                            "image": f"images/h{i}.png", "text": "a"})
+            for i in range(2):
+                manifest["samples"].append({"id": f"p{i}", "split": "print",
+                                            "image": f"images/p{i}.png", "text": "b"})
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            cfg = TrainConfig(experiment="t", data_root=str(root), train_split="hand",
+                              mixed_train_splits=["print"], epochs=1, batch_size=2)
+            loader, epoch_samples = build_train_loader(root, cfg)
+            self.assertEqual(epoch_samples, 6)
+            weights = loader.sampler.weights
+            self.assertEqual(len(weights), 8)
+            self.assertAlmostEqual(float(sum(weights[:6])), 3.0, places=6)
+            self.assertAlmostEqual(float(sum(weights[6:])), 3.0, places=6)
+            self.assertEqual(len(list(loader.sampler)), 6)
+            plain_loader, plain_samples = build_train_loader(
+                root, TrainConfig(experiment="p", data_root=str(root), train_split="hand"))
+            self.assertEqual(plain_samples, 6)
+            self.assertFalse(isinstance(plain_loader.sampler, torch.utils.data.WeightedRandomSampler))
 
 
 if __name__ == "__main__":

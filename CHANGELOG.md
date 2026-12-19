@@ -4,6 +4,11 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 71)
+
+- **域平衡混合采样**：`TrainConfig.mixed_train_splits`（`build_train_loader`：ConcatDataset + 等期望份额 WeightedRandomSampler，epoch 长度 = 主 split）+ `--mix-splits` CLI + 单测。
+- **实验 6**：`finetune_handwriting_balanced_v1`（印刷/手写等比例混合）——`val_hand_seen` CER 0.0799、`val_hand_unseen` 0.4188、`val_print` **0.0005**（对照单域微调 0.0663 / 0.4177 / 0.3072）：印刷域遗忘基本消除，跨书写者泛化无改善；记录于 `MODEL_EXPERIMENT_LOG.md` 与 `training/experiments/eval_finetune_handwriting_balanced_v1.json`。
+
 ### Fixed (第三阶段 · 迭代 70)
 
 - **公式预处理与 rapid_latex_ocr 对齐**：RGB→灰度改为 PIL 相同的四舍五入（`(299r+587g+114b+500)/1000`），float→uint8 改为 PIL `convert("L")` 的截断；`tools/formula_ocr.py` 预交换通道以抵消 rapid_latex_ocr 内部 RGB→BGR 转换，使 Python 与 C++ 使用同一 RGB 语义。

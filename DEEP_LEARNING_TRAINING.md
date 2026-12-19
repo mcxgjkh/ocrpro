@@ -33,7 +33,7 @@ training/
 
 ## 3. 训练能力（规划 5.4）
 
-`training/train/ctc_trainer.py` 支持：模型初始化、预训练权重加载（`init_checkpoint`）、冻结 backbone（`freeze_backbone`）、全模型微调、AdamW + cosine/step 学习率调度、CUDA 下混合精度（CPU 自动关闭）、梯度裁剪、checkpoint（`last.pt`/`best.pt`）、JSONL 训练日志、验证集 CER/行完全匹配、早停、多实验对比（`summary.json`）。
+`training/train/ctc_trainer.py` 支持：模型初始化、预训练权重加载（`init_checkpoint`）、冻结 backbone（`freeze_backbone`）、全模型微调、**域平衡混合采样**（`mixed_train_splits` / `--mix-splits`：`ConcatDataset` + `WeightedRandomSampler`，各 split 期望样本量相等，epoch 长度不变）、AdamW + cosine/step 学习率调度、CUDA 下混合精度（CPU 自动关闭）、梯度裁剪、checkpoint（`last.pt`/`best.pt`）、JSONL 训练日志、验证集 CER/行完全匹配、早停、多实验对比（`summary.json`）。
 
 ## 4. 导出与部署（规划 5.7）
 

@@ -44,7 +44,25 @@
 
 - 结论：本机 CPU 上动态 INT8 **更慢**（14–17 ms/行）且训练书写者 CER 略升，**不采用**；记录在 `training/experiments/quantization_eval.json`。
 
+## 实验 6：`finetune_handwriting_balanced_v1`（域平衡混合采样，缓解印刷域遗忘）
+
+- 目的：规划任务 3 要求比较混合训练/重复采样/域平衡方案。实验 2 全模型微调后印刷域 CER 从 0.0000 退化到 0.3072；本实验在每个 epoch 中把 `finetune_train`（手写风格）与 `pretrain_train`（印刷）以**等期望样本量**混合采样（各约 1500/epoch，总步数不变），其余超参与实验 2 完全相同。
+- 数据：同一 `synthetic_handwriting_v1`（manifest 哈希与实验 1-5 相同，无新数据）；评测集不变：`val_hand_seen` 200 / `val_hand_unseen` 240（留出书写者）/ `val_print` 200。
+- 配置：`training/configs/recognition/finetune_handwriting_balanced.json`（初始化 `pretrain_print_v1/best.pt`，lr 4e-4 cosine，batch 24，30 epoch，seed 20261219，`mixed_train_splits: ["pretrain_train"]`）。
+- 代码：`train/ctc_trainer.py::build_train_loader` 支持 `mixed_train_splits`（`ConcatDataset` + `WeightedRandomSampler`，各 split 权重总和相等，epoch 长度 = 主 split 大小）；`--mix-splits` CLI 参数；新增单测。
+- 结果（`best.pt`，epoch 27，1513 s，`training/experiments/eval_finetune_handwriting_balanced_v1.json`）：
+
+| 指标 | 单域微调（实验 2） | 域平衡混合（实验 6） | 变化 |
+| --- | ---: | ---: | --- |
+| val_hand_seen CER | 0.0663 | 0.0799 | +0.0136（略差） |
+| val_hand_unseen CER（留出书写者） | 0.4177 | 0.4188 | ≈ 持平 |
+| val_print CER | 0.3072 | **0.0005** | 印刷域遗忘基本消除 |
+
+- 结论：等比例混合回放几乎完全保住印刷域（行完全匹配 0.995），代价是 seen 手写 CER 略升；**跨书写者 CER 仍约 0.42 无改善**，说明瓶颈是书写者泛化而非灾难性遗忘，需要真实/多样书写者数据（受人工标注阻塞）。模型仍为 `experimental`，不得作为真实手写准确率。
+- checkpoint：`OCRProData/TrainingRuns/finetune_handwriting_balanced_v1/{best,last}.pt`（本地，不入库）。
+
 ## 结论与边界
 
 - 训练闭环（数据→训练→评估→导出→C++ 部署→量化对比）已真实跑通，日志与 checkpoint 均保留在本地 `OCRProData/TrainingRuns/`。
 - 自研模型**仅用合成数据**，留出书写者 CER 0.4177、真实样本未评估；状态为 `experimental`，不得设为生产模型，也不得引用为真实手写准确率。
+- 实验 6 表明域平衡混合可将印刷域遗忘降到 0.0005，但留出书写者 CER 0.4188 说明合成字体泛化瓶颈未解。

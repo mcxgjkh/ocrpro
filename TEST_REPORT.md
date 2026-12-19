@@ -212,3 +212,8 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - 对齐 PIL：RGB→L 使用四舍五入公式、float→uint8 使用截断；修正后合成公式页回归输出不变（95 项 C++ 测试通过）。
 - 真实样本（本地处理）6 页 13 个公式块：C++ CLI `formula` 13/13 recognized；与 Python rapid_latex_ocr（修正 RGB→BGR 通道顺序后）输出逐字符一致 13/13。未记录/提交任何 LaTeX 文本；无 `verified_human` 公式标注，因此不计算公式准确率。
 - Python 单元测试 73 项通过。
+
+## 18. 第三阶段迭代 71（域平衡混合采样实验）
+
+- 训练工程单测 10 项通过（新增 `test_domain_balanced_mixed_loader_weights`：权重和 3.0/3.0、epoch 采样数=主 split 长度、非混合模式无 sampler）。
+- 真实训练：`finetune_handwriting_balanced_v1` 30 epoch、1513 s（CPU），`best.pt` epoch 27；评估 `val_hand_seen` CER 0.0799 / `val_hand_unseen` 0.4188 / `val_print` 0.0005。对照实验 2：0.0663 / 0.4177 / 0.3072。结论：域平衡混合几乎消除印刷域遗忘，跨书写者泛化未改善（合成数据边界）；不得作为真实手写准确率。

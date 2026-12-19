@@ -25,6 +25,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--experiment", default="")
     parser.add_argument("--train-split", default="")
     parser.add_argument("--val-splits", nargs="*", default=None)
+    parser.add_argument("--mix-splits", nargs="*", default=None,
+                        help="extra training splits mixed with equal share per epoch")
     parser.add_argument("--epochs", type=int, default=0)
     parser.add_argument("--batch-size", type=int, default=0)
     parser.add_argument("--lr", type=float, default=0.0)
@@ -41,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
             values[key] = value
     if args.val_splits:
         values["val_splits"] = args.val_splits
+    if args.mix_splits:
+        values["mixed_train_splits"] = args.mix_splits
     if args.epochs:
         values["epochs"] = args.epochs
     if args.batch_size:

@@ -1,0 +1,18 @@
+{
+  "experiment": "finetune_handwriting_balanced_v1",
+  "data_root": "OCRProData/TrainingData/handwriting_v1",
+  "train_split": "finetune_train",
+  "mixed_train_splits": ["pretrain_train"],
+  "val_splits": ["val_hand_seen", "val_hand_unseen", "val_print"],
+  "epochs": 30,
+  "batch_size": 24,
+  "lr": 0.0004,
+  "weight_decay": 0.0001,
+  "hidden": 192,
+  "freeze_backbone": false,
+  "init_checkpoint": "OCRProData/TrainingRuns/pretrain_print_v1/best.pt",
+  "lr_schedule": "cosine",
+  "early_stopping_patience": 10,
+  "seed": 20261219,
+  "num_threads": 4
+}

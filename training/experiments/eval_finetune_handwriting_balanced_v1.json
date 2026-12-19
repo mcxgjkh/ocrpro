@@ -1,0 +1,23 @@
+{
+  "checkpoint": "OCRProData/TrainingRuns/finetune_handwriting_balanced_v1/best.pt",
+  "splits": {
+    "val_hand_seen": {
+      "samples": 200,
+      "cer": 0.0799,
+      "line_exact_match": 0.68,
+      "ref_chars": 2127
+    },
+    "val_hand_unseen": {
+      "samples": 240,
+      "cer": 0.4188,
+      "line_exact_match": 0.1,
+      "ref_chars": 2660
+    },
+    "val_print": {
+      "samples": 200,
+      "cer": 0.0005,
+      "line_exact_match": 0.995,
+      "ref_chars": 2158
+    }
+  }
+}

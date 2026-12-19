@@ -15,7 +15,7 @@ from pathlib import Path
 
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader
+from torch.utils.data import ConcatDataset, DataLoader, WeightedRandomSampler
 
 from training.datasets.torch_dataset import NUM_CLASSES, LineDataset, collate
 from training.models.ctc_crnn import CtcCrnn, count_parameters
@@ -26,6 +26,10 @@ class TrainConfig:
     experiment: str = "experiment"
     data_root: str = "OCRProData/TrainingData/handwriting_v1"
     train_split: str = "pretrain_train"
+    # Optional extra splits mixed into each epoch with equal expected sample share
+    # (domain-balanced replay: e.g. mix print lines into a handwriting finetune so the
+    # printed domain is not forgotten). Empty list = plain single-split training.
+    mixed_train_splits: list[str] = field(default_factory=list)
     val_splits: list[str] = field(default_factory=lambda: ["val_print"])
     epochs: int = 10
     batch_size: int = 16
@@ -101,6 +105,35 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device,
     }
 
 
+def build_train_loader(root: Path, config: TrainConfig) -> tuple[DataLoader, int]:
+    """Builds the training loader.
+
+    Without `mixed_train_splits` this is a plain shuffled loader over `train_split`.
+    With `mixed_train_splits`, all splits are concatenated and sampled with balanced
+    weights so every split contributes the same expected number of samples per epoch;
+    the epoch length stays equal to the primary split size, keeping epoch counts
+    comparable with single-split runs.
+    """
+    if not config.mixed_train_splits:
+        dataset = LineDataset(root, config.train_split)
+        loader = DataLoader(dataset, batch_size=config.batch_size, shuffle=True,
+                            collate_fn=collate, num_workers=0, drop_last=False)
+        return loader, len(dataset)
+    splits = [config.train_split, *config.mixed_train_splits]
+    datasets = [LineDataset(root, split) for split in splits]
+    sizes = [len(d) for d in datasets]
+    epoch_samples = sizes[0]
+    per_split = epoch_samples / float(len(datasets))
+    weights: list[float] = []
+    for size in sizes:
+        weights.extend([per_split / float(size)] * size)
+    sampler = WeightedRandomSampler(weights, num_samples=epoch_samples, replacement=True)
+    concat = ConcatDataset(datasets)
+    loader = DataLoader(concat, batch_size=config.batch_size, sampler=sampler, collate_fn=collate,
+                        num_workers=0, drop_last=False)
+    return loader, epoch_samples
+
+
 def run_training(config: TrainConfig) -> dict:
     torch.manual_seed(config.seed)
     if config.num_threads > 0:
@@ -109,9 +142,7 @@ def run_training(config: TrainConfig) -> dict:
     use_amp = bool(config.amp and device.type == "cuda")
 
     root = Path(config.data_root)
-    train_ds = LineDataset(root, config.train_split)
-    train_loader = DataLoader(train_ds, batch_size=config.batch_size, shuffle=True,
-                              collate_fn=collate, num_workers=0, drop_last=False)
+    train_loader, train_samples = build_train_loader(root, config)
     val_loaders = {split: DataLoader(LineDataset(root, split), batch_size=config.batch_size,
                                      shuffle=False, collate_fn=collate)
                    for split in config.val_splits}
@@ -200,7 +231,7 @@ def run_training(config: TrainConfig) -> dict:
         "amp": use_amp,
         "parameters": count_parameters(model),
         "trainable_parameters": sum(p.numel() for p in trainable),
-        "train_samples": len(train_ds),
+        "train_samples": train_samples,
         "epochs_run": len(history),
         "best": best,
         "final": history[-1] if history else None,

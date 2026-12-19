@@ -54,7 +54,7 @@
 - [x] 多页并发 `pipeline::process_pages` + CLI `--page-threads`；真实 8 页 CPU 实测 1/2/4 线程输出逐节点一致（迭代 61）。
 - [~] 任务 1 真实手写数据与基准：`tools/annotation_kit.py`（预标注→逐项 verify→finalize→validate→manifest）+ 目录/忽略规则 + `docs/LOCAL_ANNOTATION.md`（迭代 69），与 `provisional_eval.py` 文字校对流程衔接；**`verified_human` 人工核实标注与框/版面/公式标注本身仍为阻塞项（需人工参与）**。
 - [ ] 任务 2 候选识别模型对比（中/英/混合/数字符号/长行）：PP-OCRv5/v6 与 CTC-CRNN 有合成集与 `user_provided` 参考对比；SVTR、Transformer+CTC、TrOCR 未接入；真实手写评估受标注阻塞。
-- [ ] 任务 3 真实数据训练和微调：合成预训练+微调/冻结对照已完成（基线）；真实手写数据微调为阻塞项（需真实标签）。
+- [~] 任务 3 真实数据训练和微调：合成预训练+微调/冻结对照+域平衡混合（印刷遗忘 0.3072→0.0005，留出书写者仍 0.4188，迭代 71）已完成；**真实手写数据微调为阻塞项（需 `verified_human` 标签）**。
 - [x] 任务 4 模型生产门禁：`tools/model_gate.py` + `ml/models/gate_evidence/*.json` + `MODEL_GATE_REPORT.md`（artifact_verified 9 / runtime_verified 8 / benchmark_verified 0 / deployment_ready 0 / production 0 / experimental 2）；补齐 `verified_human` 基准、跨书写者与速度/回归证据前不得进入 deployment_ready。
 - [ ] 任务 5 Windows GPU：外部实测已记录（CUDA 可运行但性能异常、DML 可用需 ≥1.15.4、TensorRT 缺运行时）；异步流水线/显存监控/OOM 降级/CUDA 性能诊断/WinML 实测仍缺。
 - [ ] 任务 6 Android 真机测试：阻塞（无真机）。
