@@ -1,6 +1,6 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-19 · 版本：0.2.0-dev（迭代 45；Core/Python CI 绿，Android/Windows 最新提交以 Actions 实跑为准）
+更新时间：2026-12-19 · 版本：0.2.0-dev（迭代 51；阶段性审核报告见 `STAGE_REPORT.md`；最新相关提交 CI 全部 success，真机/桌面运行未验证）
 
 ## 1. 开发环境实测
 
