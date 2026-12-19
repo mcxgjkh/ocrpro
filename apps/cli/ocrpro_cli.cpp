@@ -92,6 +92,7 @@ int main(int argc, char** argv) {
       std::string det_path, rec_path, title, calibration_path, model_id;
       int det_max_side = 2048;
       bool det_low_memory = true;
+      double det_thresh = 0.3, det_box_thresh = 0.5, det_box_expand = 0.28;
       std::vector<std::string> images;
       for (int i = 3; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -102,6 +103,9 @@ int main(int argc, char** argv) {
         else if (arg == "--model-id" && i + 1 < argc) model_id = argv[++i];
         else if (arg == "--det-max-side" && i + 1 < argc) det_max_side = std::stoi(argv[++i]);
         else if (arg == "--det-low-memory" && i + 1 < argc) det_low_memory = std::stoi(argv[++i]) != 0;
+        else if (arg == "--det-thresh" && i + 1 < argc) det_thresh = std::stod(argv[++i]);
+        else if (arg == "--det-box-thresh" && i + 1 < argc) det_box_thresh = std::stod(argv[++i]);
+        else if (arg == "--det-box-expand" && i + 1 < argc) det_box_expand = std::stod(argv[++i]);
         else images.push_back(arg);
       }
       if (det_path.empty() || rec_path.empty() || images.empty()) return usage();
@@ -110,6 +114,9 @@ int main(int argc, char** argv) {
       det_config.model_path = det_path;
       det_config.max_side_len = det_max_side;
       det_config.low_memory = det_low_memory;
+      det_config.thresh = det_thresh;
+      det_config.box_thresh = det_box_thresh;
+      det_config.box_expand = det_box_expand;
       auto detector = recognition::OnnxTextDetector::create(det_config, &error);
       if (!detector) {
         std::cerr << "detector init failed: " << error << "\n";
