@@ -4,6 +4,11 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Changed (第三阶段 · 迭代 62)
+
+- **Windows GPU 基准脚本**：`scripts/run_windows_benchmark.ps1` 重写，采集硬件（含 `nvidia-smi` 真实显存，规避 `AdapterRAM` 32 位溢出）、`onnxruntime.dll`/`DirectML.dll`/`nvcuda.dll` 版本与 SHA-256、模型与图片哈希、`backends` 探测输出；每个 provider×batch 记录实际 provider/`engine_info`/`fallback_reason`/严格模式/耗时/峰值工作集与私有字节/CPU 时间/整卡显存与利用率峰值/stdout-stderr 尾部；新增 `-Strict`、`-PageThreads`、`-SampleIntervalMs` 参数。
+- **脚本验证**：在 Linux PowerShell 7.4.6 下用模拟 CLI 实跑验证输出 JSON 结构（无法在沙箱验证 Windows 专属 cmdlet）；新增 4 项静态契约测试。
+
 ### Added (第三阶段 · 迭代 61)
 
 - **文档一致性**：README / PROJECT_STATUS / ARCHITECTURE / OCR_EVALUATION / NEURAL_NETWORK_STRATEGY / MODEL_EXPERIMENT_LOG / TODO 与代码逐项核对（版本、测试数、ODM 1.1.0、神经检测/神经版面、两阶段管线、CTC-CRNN 参数量 2,421,628、`user_provided` 与 `verified_*` 区分）。

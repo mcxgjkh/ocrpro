@@ -56,7 +56,24 @@ nnapi      unavailable  Unknown provider name ...
 1. 安装带 CUDA/TensorRT 的 ONNX Runtime（或 DirectML 版），放到 `OCRProData/Runtime/onnxruntime.dll`。
 2. `ocrpro_cli backends` 确认目标 provider 显示 available。
 3. `ocrpro_cli recognize out.json --det ... --rec ... --provider cuda --no-cpu-fallback <pages>`；若失败必须报错而不是回退。
-4. 运行 `scripts/run_windows_benchmark.ps1`，把硬件、驱动、CUDA 版本、耗时、内存/显存写入 `benchmarks/results/windows_gpu.json`，并同步到 `WINDOWS_BENCHMARK.md`。
+4. 运行 `scripts/run_windows_benchmark.ps1`（迭代 62 增强），写入 `benchmarks/results/windows_gpu.json`，并同步到 `WINDOWS_BENCHMARK.md`：
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\run_windows_benchmark.ps1 \
+     -Cli build\Release\ocrpro_cli.exe -Det <det.onnx> -Rec <rec.onnx> \
+     -Images <page1.png> <page2.png> -Providers cpu,cuda,dml -BatchSizes 1,8 \
+     -Strict -Out benchmarks\results\windows_gpu.json
+   ```
+
+   输出包含：
+   - `hardware`：OS、CPU 物理/逻辑核、内存、显卡列表、`nvidia_smi`（真实显存总量，规避 `AdapterRAM` 32 位溢出）；
+   - `software`：`onnxruntime.dll` / `DirectML.dll`（程序目录与系统目录版本、实际生效版本）/ `nvcuda.dll` 版本与 SHA-256、CUDA Toolkit 版本；
+   - `model` / `dataset`：检测/识别模型及各页图片的大小与 SHA-256；
+   - `probes.backends`：`ocrpro_cli backends` 的原始输出；
+   - `runs[]`：每个 provider×batch 的请求/实际 provider、`engine_info`（detector/recognizer/backend）、`fallback_reason`、`strict`、退出码、耗时与秒/页、页数/节点数、峰值工作集/私有字节、进程 CPU 时间、`nvidia-smi` 整卡显存占用与利用率峰值（DirectML 在 WDDM 下显存不可见）、stdout/stderr 尾部。
+   - `-Strict` 对应 `--no-cpu-fallback`；`-PageThreads N` 对应 `--page-threads`。
+   - 无 GPU 时脚本照常运行并如实记录 `unavailable`/回退/失败，不伪造 GPU 数据。
+   - 说明：本脚本在当前 Linux 沙箱中无 PowerShell 可执行环境，**仅做静态审查、未实机运行**；首次在 Windows 运行时以 `pwsh`/Windows PowerShell 5.1 校验输出 JSON 结构。
 5. 精度必须与 CPU 结果对比（同一 `--det/--rec`、同一批页面），差异超阈值时不得默认启用。
 
 ## 6. VLM（PaddleOCR-VL 等）

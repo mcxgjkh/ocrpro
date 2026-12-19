@@ -158,3 +158,9 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 
   结论：CPU 上 ORT 已使用内部线程池，页面并发收益有限（4 线程 −15%），而内存随并发数近似线性增长；默认保持 `--page-threads 1`，仅在 GPU/多核余量场景按需开启，后续需增加内存/显存预算控制与 OOM 降级。
 - Windows GPU 外部实测（用户提供，非本机运行）：`WINDOWS_GPU_TEST_REPORT.md` 记录 RTX 2060 6GB / Win11 下 CUDA 可运行但 8 页 138 s（CPU 7.4 s）异常、DirectML 9.98 s；第三阶段代码新增 DirectML.dll 版本门禁（≥1.13，实测 1.15.4 可用、系统自带 1.8 失败）与 WinML 枚举。
+
+## 9. 第三阶段迭代 62（Windows GPU 基准脚本）
+
+- `scripts/run_windows_benchmark.ps1` 重写后经 PowerShell 7.4.6 语法解析通过；在 Linux 上用模拟 `ocrpro_cli` + mock CIM 对象实跑，输出 JSON 顶层含 `hardware/software/model/dataset/probes/runs`，`runs[]` 含实际 provider、`engine_info`、`fallback_reason`、`strict`、`seconds`、`nodes`、`peak_working_set_mb`、`cpu_time_s` 等字段，空 `nvidia_smi` 输出为 `[]`。
+- 限制：`Get-CimInstance`/`nvidia-smi`/`DirectML.dll` 等 Windows 专属路径未在真实 Windows 上执行；需在 Windows 机器首次运行时校验 JSON。
+- Python 单元测试 58 项（新增 4 项脚本静态契约测试）通过。
