@@ -8,6 +8,7 @@
 
 - **模型注册表**：登记 PP-OCRv5 mobile/server 与 PP-OCRv6 tiny/small/medium ONNX 模型包（真实大小、SHA-256、ModelScope 直链、Apache-2.0 依据），`ModelFile` 新增 `url`；`tools/fetch_models.py` 支持直链断点续传下载、SHA-256 校验、失败清理与 `--model list`。
 - **验证**：C++ 原生 ONNX 引擎无需改动即可运行 PP-OCRv5/v6 模型（内嵌 character 词表）。
+- **Windows**：共享模型注册表加载与逐文件 URL 下载、运行时 DLL/注册表自动复制到输出、多窗口与快捷键。
 - **Android/PDF**：C++ 原生 PDF 文字层提取（数字版 PDF 快速路径，扫描版回退渲染）；Android Room 文档库/全文搜索、WorkManager 后台识别与重试、Room 索引同步。
 - **检测**：分块接缝处同行/同列文本片段拼接（跨块边界）；ONNX 检测低内存会话与长边限幅（RSS −42%~−54%）。
 - **置信度校准**：`tools/fit_calibration.py` 拟合 Platt 参数（仅 verified* 参考）并产出 Calibrator JSON；CLI `--calibration` 应用；合成集 ECE 0.258→0.122。
@@ -24,6 +25,7 @@
 - **共享核心**：C++20 引擎、ODM v1.0.0 文档模型、JSON 往返、版本门禁、编辑历史/精确撤销。
 - **置信度**：按模型/语种 Platt 校准、ECE 指标、四级分级、黄色提醒与真实荧光笔字段分离。
 - **图像**：stb 解码、灰度/缩放/旋转/裁剪/亮度对比度、去阴影、中值去噪、锐化、Otsu/自适应阈值、倾斜估计、方向检测、透视矫正、分块与框合并、坐标仿射跟踪。
+- **Windows**：共享模型注册表加载与逐文件 URL 下载、运行时 DLL/注册表自动复制到输出、多窗口与快捷键。
 - **Android/PDF**：C++ 原生 PDF 文字层提取（数字版 PDF 快速路径，扫描版回退渲染）；Android Room 文档库/全文搜索、WorkManager 后台识别与重试、Room 索引同步。
 - **检测**：`ITextDetector` 接口、经典连通域+行合并基线（含同行碎片/细小符号合并）。
 - **版面**：XY-cut 阅读顺序、标题/列表/公式/段落分类与分块、缩进嵌套层级。

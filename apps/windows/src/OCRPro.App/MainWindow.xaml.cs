@@ -72,6 +72,11 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private void OnNewWindow(object sender, RoutedEventArgs e)
+    {
+        new MainWindow().Activate();
+    }
+
     private async void OnOpenDocument(object sender, RoutedEventArgs e)
     {
         var picker = new FileOpenPicker();

@@ -21,4 +21,13 @@
   <ItemGroup>
     <ProjectReference Include="..\OCRPro.Core\OCRPro.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Populated by scripts/fetch_onnxruntime.ps1 and tools/fetch_models.py; optional at build time. -->
+    <None Include="$(MSBuildThisFileDirectory)..\..\..\..\OCRProData\Runtime\onnxruntime.dll"
+          Condition="Exists('$(MSBuildThisFileDirectory)..\..\..\..\OCRProData\Runtime\onnxruntime.dll')"
+          Link="onnxruntime.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)..\..\..\..\ml\models\model_registry.json"
+          Condition="Exists('$(MSBuildThisFileDirectory)..\..\..\..\ml\models\model_registry.json')"
+          Link="model_registry.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

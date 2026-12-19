@@ -19,7 +19,7 @@
 - [x] DOCX 导出内嵌原始图片裁剪区域（Image 块嵌入 PNG/关系，缺原图降级占位）；迭代 38。
 - [x] PDF 将中文字体（TrueType `glyf`/TTC）嵌入并子集化（CIDFontType2 + ToUnicode + FontFile2），真实 8 页实测通过（迭代 40）。
 - [x] Android：PDF 原生文字层快速提取（C++ 解析 + JNI）、Room 文档库/搜索、WorkManager 后台识别/重试（迭代 43）；待真机验证。
-- [ ] Windows：打包/复制 onnxruntime.dll 到输出目录（脚本已提供）、多页批量任务、多窗口/多文档、原图与文字并排联动、键盘快捷键。
+- [x] Windows：csproj 自动复制 onnxruntime.dll/注册表、模型注册表加载与逐文件 URL 下载、多页/批量识别、多窗口、原图预览与节点框联动、Ctrl+O/S/Z（迭代 37/44，待 Windows CI 与桌面运行验证）。
 - [x] `preserve_layout` DOCX 使用真实页面像素尺寸映射到 A4 可打印区域并限幅（迭代 38）。
 - [x] 检测分块边界裁断文本行的接缝拼接（跨块同行/同列片段合并，3 项单测）与低内存会话（迭代 42）。
 - [ ] 端到端模型推理基准（Windows CPU/GPU、Android 真机）与显存/内存采样。

@@ -159,6 +159,44 @@ Run("model_download_verify_and_resume", () =>
     }
 });
 
+Run("model_registry_loads_verified_packages", () =>
+{
+    var registryPath = Path.Combine("ml", "models", "model_registry.json");
+    Check(File.Exists(registryPath), "registry file exists");
+    var packages = ModelRegistry.LoadFromFile(registryPath);
+    Check(packages.All(p => p.Files.Count > 0), "only packages with files");
+    var tiny = ModelRegistry.Find(packages, "ppocrv6-tiny-onnx");
+    Check(tiny is not null, "v6 tiny present");
+    Check(tiny!.Files.Count == 2, "v6 tiny has det+rec");
+    Check(tiny.Files.All(f => f.Url is not null && f.Url.StartsWith("https://")), "direct URLs parsed");
+    Check(ModelRegistry.Find(packages, "handwriting-zh-specialized") is null, "unlicensed candidate excluded");
+    Check(ModelRegistry.Find(packages, "rapid-latex-ocr-onnx") is not null, "formula model licensed");
+});
+
+Run("model_download_uses_per_file_url", () =>
+{
+    var payload = Encoding.UTF8.GetBytes("direct url model payload");
+    string sha;
+    using (var sha256 = SHA256.Create())
+        sha = string.Concat(sha256.ComputeHash(payload).Select(b => b.ToString("x2")));
+    var handler = new FakeHandler(payload);
+    var root = Path.Combine(Path.GetTempPath(), "ocrpro_models_url_" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        var service = new ModelDownloadService(root, new HttpClient(handler));
+        var package = new ModelPackage("direct-model", "3.10.0", "https://example.invalid/ignored",
+            new[] { new ModelFileSpec("det.onnx", sha, payload.Length, "https://cdn.example.invalid/pkg/det.onnx") });
+        var result = service.DownloadAndInstallAsync(package).GetAwaiter().GetResult();
+        Check(result.Success, "direct url download success: " + (result.Error ?? ""));
+        Check(handler.LastRequestUri == "https://cdn.example.invalid/pkg/det.onnx", "per-file URL used");
+        Check(File.Exists(Path.Combine(service.ModelDirectory("direct-model", "3.10.0"), "det.onnx")), "file installed");
+    }
+    finally
+    {
+        if (Directory.Exists(root)) Directory.Delete(root, true);
+    }
+});
+
 Run("native_onnx_engine_end_to_end_when_models_available", () =>
 {
     var det = Environment.GetEnvironmentVariable("OCRPRO_TEST_DET_MODEL");
@@ -180,11 +218,13 @@ sealed class FakeHandler : HttpMessageHandler
 {
     private readonly byte[] _payload;
     public int RangeRequests { get; private set; }
+    public string? LastRequestUri { get; private set; }
 
     public FakeHandler(byte[] payload) => _payload = payload;
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        LastRequestUri = request.RequestUri?.ToString();
         var range = request.Headers.Range;
         if (range is not null && range.Ranges.Count > 0 && range.Ranges.First().From is long from)
         {

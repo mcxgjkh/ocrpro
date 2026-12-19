@@ -22,9 +22,22 @@
         <CommandBar Grid.Row="1" DefaultLabelPosition="Right" Background="Transparent">
             <AppBarButton Label="导入图片" Click="OnImportImage" />
             <AppBarButton Label="批量图片" Click="OnImportBatch" />
-            <AppBarButton Label="打开文档" Click="OnOpenDocument" />
-            <AppBarButton Label="保存" Click="OnSave" />
-            <AppBarButton Label="撤销" Click="OnUndo" />
+            <AppBarButton Label="打开文档" Click="OnOpenDocument">
+                <AppBarButton.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="O" Modifiers="Control" />
+                </AppBarButton.KeyboardAccelerators>
+            </AppBarButton>
+            <AppBarButton Label="保存" Click="OnSave">
+                <AppBarButton.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="S" Modifiers="Control" />
+                </AppBarButton.KeyboardAccelerators>
+            </AppBarButton>
+            <AppBarButton Label="撤销" Click="OnUndo">
+                <AppBarButton.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="Z" Modifiers="Control" />
+                </AppBarButton.KeyboardAccelerators>
+            </AppBarButton>
+            <AppBarButton Label="新窗口" Click="OnNewWindow" />
             <AppBarButton Label="导出 DOCX" Click="OnExportDocx" />
             <AppBarButton Label="导出 PDF" Click="OnExportPdf" />
             <AppBarButton Label="清理缓存" Click="OnClearCache" />

@@ -5,7 +5,7 @@ using System.Text;
 
 namespace OCRPro.Core.Services;
 
-public sealed record ModelFileSpec(string Name, string Sha256, long SizeBytes);
+public sealed record ModelFileSpec(string Name, string Sha256, long SizeBytes, string? Url = null);
 
 public sealed record ModelPackage(string Id, string Version, string BaseUrl, IReadOnlyList<ModelFileSpec> Files);
 
@@ -76,7 +76,9 @@ public sealed class ModelDownloadService
             ct.ThrowIfCancellationRequested();
             var finalPath = Path.Combine(targetDir, file.Name);
             var partPath = finalPath + ".part";
-            var url = package.BaseUrl.TrimEnd('/') + "/" + Uri.EscapeDataString(file.Name);
+            var url = !string.IsNullOrEmpty(file.Url)
+                ? file.Url
+                : package.BaseUrl.TrimEnd('/') + "/" + Uri.EscapeDataString(file.Name);
             try
             {
                 await DownloadFileAsync(url, partPath, progress, done, total, ct);
