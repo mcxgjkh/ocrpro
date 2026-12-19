@@ -4,6 +4,12 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 66)
+
+- **C++ 公式识别器**：`engine/formula/formula_recognizer.{hpp,cpp}` —— `IFormulaRecognizer` + `OnnxFormulaRecognizer`（image_resizer 自适应宽度循环、encoder、贪心自回归 decoder、BPE `tokenizer.json` 解码、LaTeX 空白清理）；精确移植 Pillow 8bpc 重采样（Bilinear/Lanczos-3）与 rapid_latex_ocr 预处理，真实合成公式页输出与 Python 实现**逐字符一致**。
+- **ODM 回填**：`apply_formula_recognizer()` 仅为空且未标 `unrecognized` 的 Formula 块识别；成功写 `formula_latex`，失败标 `unrecognized` 并保留原图证据，无图不计不改。
+- **测试**：4 项新测试（LaTeX 清理对照、回填/失败语义、env-gated 真实模型整页识别与空白图拒绝），93 项 C++ 测试。
+
 ### Added (第三阶段 · 迭代 65)
 
 - **ONNX typed 输入**：`OnnxSession::run_typed` 支持 float32/int64/bool 张量输入（`OnnxTypedInput` + `make_*_input`），用于 LaTeX 公式 decoder（token ids、attention mask、context）；`decoder.onnx` 实测一步输出 `[1,1,8000]`，尺寸不匹配在进入运行时前报错。

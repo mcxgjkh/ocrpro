@@ -7,7 +7,7 @@
 | 工具/能力 | 状态 | 说明 |
 | --- | --- | --- |
 | Linux 终端 / 文件读写 / Git | ✅ 可用 | Ubuntu 24.04，Git 2.43 |
-| C++20（g++ 13.3 / clang++）+ CMake 3.28 + Ninja + zlib | ✅ 可用 | 核心库、共享库、基准、89 项单测均实际构建并运行 |
+| C++20（g++ 13.3 / clang++）+ CMake 3.28 + Ninja + zlib | ✅ 可用 | 核心库、共享库、基准、93 项单测均实际构建并运行 |
 | Python 3.11 + torch 2.15(CPU) + onnx/onnxruntime + Pillow + pypdf + python-docx + rapid_latex_ocr | ✅ 可用 | 训练工程、评估/导出校验/拟合/公式/基准/错误分类工具与 68 项单测 |
 | .NET SDK 6.0.301 | ✅ 可用 | `OCRPro.Core` 与其测试在 Linux 上实际构建运行（5 组测试通过） |
 | GitHub 推送与 CI | ✅ 可用 | 全部提交已推送；四条 Actions 历次修复后曾全绿，最终状态以最新提交实跑为准（无本地 Android SDK/Windows 主机） |

@@ -181,3 +181,10 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 
 - 新增 `onnx_runtime_run_typed_int64_bool_inputs_with_formula_models_when_available`（env-gated：`OCRPRO_ONNXRUNTIME_LIB` + `OCRPRO_TEST_FORMULA_DIR`）：真实 encoder.onnx 以 float (1,1,32,32) 输入得到 context；decoder.onnx 以 int64 token id、bool mask、float context 三输入运行一步，输出 `[1,1,8000]`；int64 数据长度与 shape 不匹配时返回 `size mismatch` 错误。
 - 当前 C++ 单元测试 89 项通过。
+
+## 13. 第三阶段迭代 66（C++ 公式识别器）
+
+- 新增 `engine/formula/formula_recognizer.{hpp,cpp}`：Pillow 兼容 8bpc 重采样（Bilinear/Lanczos-3）与 rapid_latex_ocr 预处理/后处理移植，`OnnxFormulaRecognizer`（resizer + encoder + 贪心 decoder + tokenizer.json）。
+- 真实模型（env-gated）对合成公式页 `testdata/original/formula/formula_notes_01.png` 的 C++ 输出与 Python rapid_latex_ocr 输出逐字符一致；空白 64×64 图像返回 `blank formula image` 失败，不编造公式。
+- `normalize_latex_whitespace` 8 条样例与 Python `post_process` 输出一致；`apply_formula_recognizer` 计数与 `unrecognized` 语义测试通过。
+- 当前 C++ 单元测试 93 项通过。

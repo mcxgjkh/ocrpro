@@ -2,7 +2,7 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.3.0-dev，2026-12-19，第二阶段结束 / 第三阶段启动）**：C++ 原生 ONNX 检测（PP-OCRv4/v5/v6）+ CTC 识别 + 可选神经版面（PP-DocLayoutV3）已接入共享管线，并通过 C ABI/JNI/PInvoke 接通 Android/Windows；训练工程（`training/`）与自研 CTC-CRNN 基线已跑通；Windows GPU 已有实测（CUDA 可运行但性能异常、DirectML 可运行、TensorRT 缺运行时）。**89 项 C++ 单测、68 项 Python 单测、10 组 .NET 测试**通过；Core / Android / Windows / Python Tools / Training 五条 CI 通过。真实手写准确率因缺少**人工核实**标注仍未认证（现有 `user_provided` 参考下 v6 small CER 0.2038）；详见 [PROJECT_STATUS.md](PROJECT_STATUS.md)、[STAGE2_REPORT.md](STAGE2_REPORT.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
+> **当前状态（v0.3.0-dev，2026-12-19，第二阶段结束 / 第三阶段启动）**：C++ 原生 ONNX 检测（PP-OCRv4/v5/v6）+ CTC 识别 + 可选神经版面（PP-DocLayoutV3）已接入共享管线，并通过 C ABI/JNI/PInvoke 接通 Android/Windows；训练工程（`training/`）与自研 CTC-CRNN 基线已跑通；Windows GPU 已有实测（CUDA 可运行但性能异常、DirectML 可运行、TensorRT 缺运行时）。**93 项 C++ 单测、68 项 Python 单测、10 组 .NET 测试**通过；Core / Android / Windows / Python Tools / Training 五条 CI 通过。真实手写准确率因缺少**人工核实**标注仍未认证（现有 `user_provided` 参考下 v6 small CER 0.2038）；详见 [PROJECT_STATUS.md](PROJECT_STATUS.md)、[STAGE2_REPORT.md](STAGE2_REPORT.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
 ## 核心原则
 

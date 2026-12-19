@@ -24,7 +24,8 @@ apps/windows (C# + WinUI 3) ─── P/Invoke ─┘
 | `engine/layout` | `OnnxLayoutDetector`（PP-DocLayoutV3 神经版面）+ XY-cut 回退与阅读顺序 | `layout_analyzer.cpp`、`onnx_layout_detector.cpp`、`neural_layout.cpp` |
 | `engine/pipeline` | 预处理→检测（分块）→识别（级联）→版面→置信度的编排 | `pipeline.cpp` |
 | `engine/interfaces` | 识别引擎接口与后端工厂注册表 | `recognition.hpp` |
-| `engine/recognition` | `ReplayBackend`（仅测试夹具） | `replay_backend.cpp` |
+| `engine/recognition` | ONNX Runtime 动态加载会话（`run`/`run_multi`/`run_typed`）、DBNet 检测器、CTC 识别引擎、GPU provider 管理、`ReplayBackend` 测试夹具 | `onnx_runtime.cpp`、`onnx_text_detector.cpp`、`onnx_recognition_engine.cpp`、`gpu_backend.cpp`、`replay_backend.cpp` |
+| `engine/formula` | `IFormulaRecognizer` + `OnnxFormulaRecognizer`（RapidLaTeXOCR：image_resizer/encoder/decoder + BPE tokenizer；Pillow 兼容重采样；ODM Formula 块回填，失败不编造） | `formula_recognizer.cpp` |
 | `ml/model_manager` | 模型描述符、注册表（许可证门禁）、模型存储（校验/激活/回滚） | `model_registry.cpp`、`model_store.cpp` |
 | `ml/runtime` | 推理运行时动态库探测（dlopen/LoadLibrary） | `runtime_probe.cpp` |
 | `exporter` | ZIP 写入器、DOCX 导出、文字版/原稿保真 PDF 导出 | `docx_exporter.cpp`、`pdf_exporter.cpp` |
