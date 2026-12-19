@@ -206,3 +206,9 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - 新增 `tools/annotation_kit.py` 与 5 项单测：suggest 生成 pseudo_label（非人工真值）、verify/finalize 必须全部核实且提供 `verified_by`、坐标越界校验、manifest 的 SHA-256 与计数、CLI 端到端（suggest→verify→finalize→validate→manifest）。
 - 新增 gitignored 标注目录与 `docs/LOCAL_ANNOTATION.md`；本地无真实人工标注，**未生成任何 verified_human 指标**。
 - Python 单元测试 73 项通过。
+
+## 17. 第三阶段迭代 70（公式预处理对齐与真实样本一致性）
+
+- 对齐 PIL：RGB→L 使用四舍五入公式、float→uint8 使用截断；修正后合成公式页回归输出不变（95 项 C++ 测试通过）。
+- 真实样本（本地处理）6 页 13 个公式块：C++ CLI `formula` 13/13 recognized；与 Python rapid_latex_ocr（修正 RGB→BGR 通道顺序后）输出逐字符一致 13/13。未记录/提交任何 LaTeX 文本；无 `verified_human` 公式标注，因此不计算公式准确率。
+- Python 单元测试 73 项通过。

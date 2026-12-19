@@ -4,6 +4,11 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Fixed (第三阶段 · 迭代 70)
+
+- **公式预处理与 rapid_latex_ocr 对齐**：RGB→灰度改为 PIL 相同的四舍五入（`(299r+587g+114b+500)/1000`），float→uint8 改为 PIL `convert("L")` 的截断；`tools/formula_ocr.py` 预交换通道以抵消 rapid_latex_ocr 内部 RGB→BGR 转换，使 Python 与 C++ 使用同一 RGB 语义。
+- **真实样本公式一致性**：对真实 8 页样本（本地 gitignored）中 6 页共 13 个 Formula 块，C++ `formula` 命令 13/13 输出非空；与 Python 参考（修正通道顺序后）逐字符一致 13/13。无 `verified_human` 标注，**不作公式准确率声明**。
+
 ### Added (第三阶段 · 迭代 69)
 
 - **本地标注工具**：`tools/annotation_kit.py`（`suggest`：从 ODM 生成 pseudo_label 预标注；`verify`：逐项标记核实；`finalize`：全部核实 + `--verified-by` 才升为 `verified_human`；`validate`：状态/字段/越界检查；`manifest`：文件 SHA-256、版本与状态清单）。

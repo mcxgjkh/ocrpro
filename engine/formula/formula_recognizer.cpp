@@ -52,12 +52,12 @@ GrayImage to_gray_image(const image::Image& img) {
       const int r = img.data[i * 3];
       const int gg = img.data[i * 3 + 1];
       const int b = img.data[i * 3 + 2];
-      g.pixels[i] = static_cast<uint8_t>((r * 299 + gg * 587 + b * 114) / 1000);
+      g.pixels[i] = static_cast<uint8_t>((r * 299 + gg * 587 + b * 114 + 500) / 1000);
     } else {
       const int r = img.data[i * 4];
       const int gg = img.data[i * 4 + 1];
       const int b = img.data[i * 4 + 2];
-      g.pixels[i] = static_cast<uint8_t>((r * 299 + gg * 587 + b * 114) / 1000);
+      g.pixels[i] = static_cast<uint8_t>((r * 299 + gg * 587 + b * 114 + 500) / 1000);
     }
   }
   return g;
@@ -210,12 +210,12 @@ bool normalize_and_crop(const GrayImage& src, GrayImage* out) {
   if (mean > 128.0) {
     for (size_t i = 0; i < total; ++i) {
       gray[i] = norm[i] < 128.0 ? 255 : 0;
-      data[i] = static_cast<uint8_t>(std::lround(std::clamp(norm[i], 0.0, 255.0)));
+      data[i] = static_cast<uint8_t>(std::clamp(norm[i], 0.0, 255.0));
     }
   } else {
     for (size_t i = 0; i < total; ++i) {
       gray[i] = norm[i] > 128.0 ? 255 : 0;
-      data[i] = static_cast<uint8_t>(std::lround(std::clamp(255.0 - norm[i], 0.0, 255.0)));
+      data[i] = static_cast<uint8_t>(std::clamp(255.0 - norm[i], 0.0, 255.0));
     }
   }
   int min_x = src.w, max_x = -1, min_y = src.h, max_y = -1;

@@ -114,7 +114,10 @@ def make_backend(model_dir: Path):
         from PIL import Image
 
         if isinstance(image, Image.Image):
-            image = np.array(image.convert("RGB"))
+            # rapid_latex_ocr converts ndarray inputs with cv2 RGB->BGR and then feeds
+            # the result to PIL as RGB, which swaps R/B in luma. Pre-swap here so the
+            # model receives the intended RGB channels (matches the C++ recognizer).
+            image = np.array(image.convert("RGB"))[:, :, ::-1].copy()
         pred, _ = ocr(image)
         return pred
 
