@@ -79,11 +79,17 @@
 
 详见 `MODEL_REGISTRY.md`。已下载并核对 SHA-256、且已用 C++ 原生引擎实测兼容的模型：PP-OCRv4（RapidOCR 1.4.4）、PP-OCRv5 mobile/server、PP-OCRv6 tiny/small/medium（均 Apache-2.0）。仍为未验证候选：中文手写专用模型、英文 Transformer 手写模型、公式识别模型、版面分析模型、深度复核模型（`license_checked=false`，未下载）。
 
-## 5. 置信度校准现状
+## 5. 置信度校准现状（迭代 41）
 
-- 算法与评测：`Calibrator::fit()`（Platt scaling）在合成过置信分布上可降低 ECE（单测验证），支持 `model|kind` 独立参数与通配回退。
-- 生产参数：**尚未拟合**；当前使用 identity 校准（`calibrated = raw`，`calibrated_id=identity`）。
-- 接入真实模型后必须：按（模型, 语种, 文字类型）收集正确/错误样本 → 拟合参数 → 用独立验证集报告校准前后 ECE、黄色提醒精确率/召回率。
+- 算法与评测：`Calibrator::fit()`（Platt scaling，logit(raw) 上的逻辑回归，L2 向 identity 收缩）与 `expected_calibration_error`；支持 `model|kind` 独立参数与通配回退。
+- 拟合工具：`tools/fit_calibration.py` 仅接受 `reference_status` 以 `verified` 开头的参考（`verified_synthetic` 可用，临时标注被拒绝），逐节点按「规范化文本是否出现在参考文本中」判定正确性，输出与 C++ `Calibrator::from_json` 兼容的 JSON，并报告 ECE/Brier/黄色提醒查准查全。
+- 已提交参数（**仅合成验证页，不代表真实手写**）：`ml/models/calibration/ppocrv6-small-synthetic-platt.json`，模型 `ppocrv6-small-onnx`，数据为 8 张渲染合成页、28 节点、节点级准确率 0.679（9 个错误）。
+  - 全局参数：`a = 0.4928`, `b = -0.7513`（样本 28）。
+  - 全局：ECE 0.258 → 0.122，Brier 0.270 → 0.203。
+  - 黄色提醒（校准后 < 0.75 触发）：未校准时 0/28 被标、错误召回 0；校准后 19/28 被标，错误召回 0.778（7/9），查准 0.368（真实错误很少，误标较多）。
+  - 分组（n）：zh 8（ECE 0.395→0.273，Brier 0.351→0.099，提醒查准 0.80/查全 1.0）、en 14（ECE 0.250→0.210，提醒 0）、mixed 6（ECE 0.137，提醒 0）。样本过少，未写入分组参数（`--min-kind-samples 20`）。
+- 使用：`ocrpro_cli recognize ... --calibration ml/models/calibration/ppocrv6-small-synthetic-platt.json`（已实测写入 `calibrator_id` 与分级）。
+- 限制：参数来自渲染字体合成页，**不可直接当作真实手写置信度**；真实手写需在人工核实的 8 页样本上重新拟合（`provisional_eval.py apply-review` → 生成核实参考 → 收集节点正确性 → 拟合；流程尚未串接真实核实数据）。生产默认仍为 identity，直到有核实样本。
 
 ## 6. 下一步评估计划
 

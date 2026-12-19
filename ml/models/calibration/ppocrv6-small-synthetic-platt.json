@@ -1,0 +1,14 @@
+{
+  "id": "ppocrv6-small-synthetic-platt",
+  "params": [
+    {
+      "model_id": "ppocrv6-small-onnx",
+      "kind": "*",
+      "a": 0.492797,
+      "b": -0.751285,
+      "sample_count": 28,
+      "ece_before": 0.258288,
+      "ece_after": 0.122464
+    }
+  ]
+}

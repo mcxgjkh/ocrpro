@@ -1,6 +1,8 @@
 #include "confidence/calibration.hpp"
 
 #include <cmath>
+#include <fstream>
+#include <sstream>
 #include <stdexcept>
 
 #include "test_framework.hpp"
@@ -140,4 +142,19 @@ OCRPRO_TEST(ece_of_perfectly_calibrated_bins_is_small) {
   const double ece = expected_calibration_error(samples, identity);
   CHECK(ece < 0.12);  // bin edges are coarse (0.8 lands in bin 8 => 0.8 vs 0.833)
   CHECK(ece >= 0.0);
+}
+
+OCRPRO_TEST(committed_synthetic_calibration_loads_and_lowers_overconfidence) {
+  std::ifstream in("ml/models/calibration/ppocrv6-small-synthetic-platt.json");
+  REQUIRE(in.good());
+  std::stringstream ss;
+  ss << in.rdbuf();
+  const auto cal = Calibrator::from_json(ss.str());
+  CHECK_EQ(cal.id(), std::string("ppocrv6-small-synthetic-platt"));
+  const double before = 0.97;
+  const double after = cal.calibrate(before, "ppocrv6-small-onnx", "zh");
+  CHECK(after < before);
+  CHECK(after > 0.0);
+  // Unknown model falls back to identity because only model-specific params are stored.
+  CHECK(std::abs(cal.calibrate(before, "other-model", "zh") - before) < 1e-9);
 }

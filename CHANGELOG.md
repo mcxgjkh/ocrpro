@@ -8,6 +8,7 @@
 
 - **模型注册表**：登记 PP-OCRv5 mobile/server 与 PP-OCRv6 tiny/small/medium ONNX 模型包（真实大小、SHA-256、ModelScope 直链、Apache-2.0 依据），`ModelFile` 新增 `url`；`tools/fetch_models.py` 支持直链断点续传下载、SHA-256 校验、失败清理与 `--model list`。
 - **验证**：C++ 原生 ONNX 引擎无需改动即可运行 PP-OCRv5/v6 模型（内嵌 character 词表）。
+- **置信度校准**：`tools/fit_calibration.py` 拟合 Platt 参数（仅 verified* 参考）并产出 Calibrator JSON；CLI `--calibration` 应用；合成集 ECE 0.258→0.122。
 - **PDF 字体**：TrueType（.ttf/.ttc）CJK 字形子集嵌入（CIDFontType2/Identity-H/FontFile2 + ToUnicode），文字版与保真版 PDF 可用；`tools/fetch_fonts.py` 下载文泉驿微米黑。
 - **公式**：LaTeX 子集→OMML 转换并接入 DOCX；`tools/formula_ocr.py` RapidLaTeXOCR 后端填充 ODM `formula_latex`；公式模型注册表条目。
 - **DOCX 导出**：Image 块内嵌裁剪后的原图（DrawingML/PNG/关系/内容类型，缺图降级占位）；`preserve_layout` 按页面真实尺寸校准到可打印区域。

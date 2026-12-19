@@ -38,7 +38,7 @@ int usage() {
                "  ocrpro_cli info <doc.json>\n"
                "  ocrpro_cli layout <in.json> <out.json>\n"
                "  ocrpro_cli export <doc.json> <out.docx|out.pdf> [--preserve-layout] [--fidelity img...] [--font font.ttf]\n"
-               "  ocrpro_cli recognize <out.json> --det <det.onnx> --rec <rec.onnx> [--title t] <images...>\n";
+               "  ocrpro_cli recognize <out.json> --det <det.onnx> --rec <rec.onnx> [--title t] [--calibration cal.json] <images...>\n";
   return 2;
 }
 
@@ -77,13 +77,14 @@ int main(int argc, char** argv) {
     }
     if (cmd == "recognize" && argc >= 5) {
       const std::string out_path = argv[2];
-      std::string det_path, rec_path, title;
+      std::string det_path, rec_path, title, calibration_path;
       std::vector<std::string> images;
       for (int i = 3; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--det" && i + 1 < argc) det_path = argv[++i];
         else if (arg == "--rec" && i + 1 < argc) rec_path = argv[++i];
         else if (arg == "--title" && i + 1 < argc) title = argv[++i];
+        else if (arg == "--calibration" && i + 1 < argc) calibration_path = argv[++i];
         else images.push_back(arg);
       }
       if (det_path.empty() || rec_path.empty() || images.empty()) return usage();
@@ -104,6 +105,10 @@ int main(int argc, char** argv) {
       }
       pipeline::PipelineConfig pipeline_config;
       pipeline_config.calibrator = confidence::Calibrator("identity");
+      if (!calibration_path.empty()) {
+        pipeline_config.calibrator =
+            confidence::Calibrator::from_json(read_text(calibration_path));
+      }
       pipeline::ModelBinding models;
       models.primary = std::shared_ptr<recognition::IRecognitionEngine>(std::move(recognizer));
       std::shared_ptr<detection::ITextDetector> shared_detector(std::move(detector));
