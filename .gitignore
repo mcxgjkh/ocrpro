@@ -64,3 +64,15 @@ benchmarks/results/*
 
 # Real user samples are local-only and must never be committed
 testdata/real/
+
+# Real-note annotations stay local (never commit human labels / transcriptions)
+testdata/verified_human/*
+!testdata/verified_human/.gitkeep
+testdata/pseudo_labels/*
+!testdata/pseudo_labels/.gitkeep
+testdata/detection_annotations/*
+!testdata/detection_annotations/.gitkeep
+testdata/layout_annotations/*
+!testdata/layout_annotations/.gitkeep
+testdata/formula_annotations/*
+!testdata/formula_annotations/.gitkeep

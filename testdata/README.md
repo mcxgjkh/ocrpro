@@ -13,6 +13,11 @@ testdata/
 │   └── pdf/             扫描版 PDF 样本
 ├── references/          参考标注（每条都带 reference_status）
 ├── provisional_labels/  AI 临时标注（不得作为准确率真值）
+├── verified_human/      人工核实的逐行转写（本地，git 忽略）
+├── pseudo_labels/       AI 预标注（本地，git 忽略，不是真值）
+├── detection_annotations/  文本框标注（本地，git 忽略）
+├── layout_annotations/     版面类别标注（本地，git 忽略）
+├── formula_annotations/    公式区域与 LaTeX 标注（本地，git 忽略）
 ├── model_outputs/       每次评估的模型输出（git 忽略，本地保存）
 └── reports/             自动生成的测试报告（git 忽略）
 ```
@@ -35,3 +40,9 @@ testdata/
 ```bash
 python3 tools/generate_synthetic_dataset.py
 ```
+
+## 真实手写标注（第三阶段任务 1）
+
+真实笔记的预标注、逐项核实（框/版面/公式）、`finalize` 与内容哈希版本清单由
+`tools/annotation_kit.py` 完成，流程与隐私约束见 `docs/LOCAL_ANNOTATION.md`。
+`testdata/verified_human/` 等目录内容已被 `.gitignore` 排除，只保留空目录占位。

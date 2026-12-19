@@ -52,7 +52,7 @@
 - [x] 任务 0 文档一致性：README/PROJECT_STATUS/ARCHITECTURE/OCR_EVALUATION/NEURAL_NETWORK_STRATEGY/MODEL_EXPERIMENT_LOG/TODO 与代码核对（迭代 61）。
 - [x] 错误不得伪装为空结果：检测失败经调用级 `DetectResult.error` 抛错，整页识别全失败抛错，部分失败计入 `primary_failures`；DirectML.dll 版本门禁（≥1.13，实测 1.15.4）；WinML 枚举（迭代 61）。
 - [x] 多页并发 `pipeline::process_pages` + CLI `--page-threads`；真实 8 页 CPU 实测 1/2/4 线程输出逐节点一致（迭代 61）。
-- [ ] 任务 1 真实手写数据与基准：预标注/临时参考/本地校对工具已具备；**`verified_human` 人工核实标注与框/版面/公式标注为阻塞项（需人工参与）**。
+- [~] 任务 1 真实手写数据与基准：`tools/annotation_kit.py`（预标注→逐项 verify→finalize→validate→manifest）+ 目录/忽略规则 + `docs/LOCAL_ANNOTATION.md`（迭代 69），与 `provisional_eval.py` 文字校对流程衔接；**`verified_human` 人工核实标注与框/版面/公式标注本身仍为阻塞项（需人工参与）**。
 - [ ] 任务 2 候选识别模型对比（中/英/混合/数字符号/长行）：PP-OCRv5/v6 与 CTC-CRNN 有合成集与 `user_provided` 参考对比；SVTR、Transformer+CTC、TrOCR 未接入；真实手写评估受标注阻塞。
 - [ ] 任务 3 真实数据训练和微调：合成预训练+微调/冻结对照已完成（基线）；真实手写数据微调为阻塞项（需真实标签）。
 - [x] 任务 4 模型生产门禁：`tools/model_gate.py` + `ml/models/gate_evidence/*.json` + `MODEL_GATE_REPORT.md`（artifact_verified 9 / runtime_verified 8 / benchmark_verified 0 / deployment_ready 0 / production 0 / experimental 2）；补齐 `verified_human` 基准、跨书写者与速度/回归证据前不得进入 deployment_ready。

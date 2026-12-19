@@ -4,6 +4,12 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 69)
+
+- **本地标注工具**：`tools/annotation_kit.py`（`suggest`：从 ODM 生成 pseudo_label 预标注；`verify`：逐项标记核实；`finalize`：全部核实 + `--verified-by` 才升为 `verified_human`；`validate`：状态/字段/越界检查；`manifest`：文件 SHA-256、版本与状态清单）。
+- **标注目录与隐私**：`testdata/{verified_human,pseudo_labels,detection_annotations,layout_annotations,formula_annotations}/`（内容 gitignored，仅 `.gitkeep` 入仓）；`docs/LOCAL_ANNOTATION.md` 工作流说明；`testdata/README.md` 同步。
+- **测试**：5 项新 Python 单测（伪标注绝不自动成为人工真值、finalize 校验、越界检测、manifest 哈希、CLI 端到端），Python 共 73 项。
+
 ### Added (第三阶段 · 迭代 68)
 
 - **Android 绑定**：JNI 新增 `formulaCreate/formulaDestroy/formulaRecognizeRgb/documentApplyFormulas`；Kotlin `FormulaService`（模型目录校验、单块识别、ODM 公式块回填，失败返回明确错误）。
