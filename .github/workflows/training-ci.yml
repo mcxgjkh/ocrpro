@@ -1,0 +1,61 @@
+name: Training CI
+
+on:
+  push:
+    paths:
+      - "training/**"
+      - "tools/build_language_eval.py"
+      - "tools/fetch_fonts.py"
+      - ".github/workflows/training-ci.yml"
+  pull_request:
+    paths:
+      - "training/**"
+
+jobs:
+  training:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+      - name: Install training dependencies (CPU torch)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install pillow numpy onnx onnxruntime
+      - name: Unit tests
+        run: python -m unittest discover -s training/tests -v
+      - name: Fetch training fonts (SHA-256 verified)
+        run: |
+          for f in longcang caveat patrickhand mashanzheng zhimangxing kalam; do
+            python tools/fetch_fonts.py --font "$f"
+          done
+      - name: Build a small synthetic dataset and run a smoke training
+        run: |
+          python training/datasets/build_synthetic_recognition.py --scale 0.05 --out /tmp/ocrpro_train_smoke
+          python - <<'PY'
+          import json, sys
+          sys.path.insert(0, '.')
+          from training.train.ctc_trainer import TrainConfig, run_training
+          cfg = TrainConfig(experiment='ci_smoke', data_root='/tmp/ocrpro_train_smoke',
+                            train_split='pretrain_train', val_splits=['val_print'],
+                            epochs=1, batch_size=4, num_threads=2, out_dir='/tmp/ocrpro_runs')
+          summary = run_training(cfg)
+          assert summary['epochs_run'] == 1
+          assert summary['final']['val']['val_print']['samples'] > 0
+          print('smoke training ok:', summary['final']['val'])
+          PY
+      - name: Export smoke checkpoint to ONNX
+        run: |
+          python training/export/export_onnx.py \
+            --checkpoint /tmp/ocrpro_runs/ci_smoke/last.pt \
+            --out /tmp/ocrpro_runs/ci_smoke/rec.onnx \
+            --model-id ci-smoke
+          python - <<'PY'
+          import onnx
+          m = onnx.load('/tmp/ocrpro_runs/ci_smoke/rec.onnx')
+          meta = {p.key: p.value for p in m.metadata_props}
+          assert 'character' in meta and meta['character'].count('\n') > 100
+          print('onnx metadata ok, characters:', meta['character'].count('\n') + 1)
+          PY

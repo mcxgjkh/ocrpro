@@ -74,7 +74,8 @@ def detect_mode(text: str) -> str:
     return "mixed" if has_cjk and has_latin else ("zh" if has_cjk else "en")
 
 
-def build(out_dir: Path, manifest_copy: Path | None, fonts_root: Path, seed: int) -> dict:
+def build(out_dir: Path, manifest_copy: Path | None, fonts_root: Path, seed: int,
+          scale: float = 1.0) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     specs = font_specs(fonts_root)
     for required in ("print", "longcang", "caveat", "patrick", "mashanzheng", "zhimangxing", "kalam"):
@@ -85,6 +86,7 @@ def build(out_dir: Path, manifest_copy: Path | None, fonts_root: Path, seed: int
     entries = []
     started = time.perf_counter()
     for split, count, domain, modes, augment, writer_group in SPLIT_SPECS:
+        count = max(8, int(count * scale))
         # Keep drawing mode tags and text unique across all splits.
         split_rng = np.random.default_rng(seed + abs(hash(split)) % 100003)
         texts = unique_texts(split_rng, count, modes, seen)
@@ -144,9 +146,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest-copy", default="")
     parser.add_argument("--fonts-root", default=str(DEFAULT_FONTS_ROOT))
     parser.add_argument("--seed", type=int, default=20261219)
+    parser.add_argument("--scale", type=float, default=1.0,
+                        help="multiply split sizes (CI smoke runs use a small scale)")
     args = parser.parse_args(argv)
     manifest = build(Path(args.out), Path(args.manifest_copy) if args.manifest_copy else None,
-                     Path(args.fonts_root), args.seed)
+                     Path(args.fonts_root), args.seed, args.scale)
     print(json.dumps({"images": manifest["images"], "splits": manifest["splits"],
                       "alphabet_size": manifest["alphabet_size"], "elapsed_s": manifest["elapsed_s"]},
                      ensure_ascii=False))

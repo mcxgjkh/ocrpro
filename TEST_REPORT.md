@@ -39,7 +39,7 @@ cmake --build build
 python3 -m unittest discover -s tools/tests -v
 ```
 
-结果：**52 tests, OK**（指标 6 + 导出校验 3 + PDF 导入 2 + ONNX 工具 3 + 模型获取/直链续传 6 + ODM 校验 3 + 临时标注评估 5 + 公式后端 5 + 校准拟合 4 + 基准工具 2 + 提供参考导入 2 + 真实评估 3 等）。
+结果：**54 tests, OK**（指标 6 + 导出校验 3 + PDF 导入 2 + ONNX 工具 3 + 模型获取/直链续传 6 + ODM 校验 3 + 临时标注评估 5 + 公式后端 5 + 校准拟合 4 + 基准工具 2 + 提供参考导入 2 + 真实评估 3 等）。
 
 ## 4. .NET 核心测试（Linux 上真实调用 libocrpro.so）
 
