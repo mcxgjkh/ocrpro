@@ -55,6 +55,28 @@ def validate_docx(path: str, expected_texts: list[str] | None = None,
             highlights = len(root.findall(".//w:highlight", W_NS))
             result["highlight_count"] = highlights
             result["paragraph_count"] = len(root.findall(".//w:p", W_NS))
+            # Embedded pictures: every r:embed must resolve to an existing zip part.
+            A_NS = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+                    "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+                    "wp": "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"}
+            blips = root.findall(".//a:blip", A_NS)
+            result["picture_count"] = len(root.findall(".//w:drawing", W_NS))
+            rels_xml = "word/_rels/document.xml.rels"
+            rel_targets: dict[str, str] = {}
+            if rels_xml in names:
+                rel_root = ET.fromstring(zf.read(rels_xml))
+                for rel in rel_root:
+                    rel_targets[rel.attrib.get("Id", "")] = rel.attrib.get("Target", "")
+            for blip in blips:
+                rid = blip.attrib.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed", "")
+                target = rel_targets.get(rid, "")
+                part = "word/" + target.lstrip("/") if target else ""
+                if not target or part not in names:
+                    issues.append(f"picture relationship {rid!r} -> {target!r} has no media part")
+                else:
+                    data = zf.read(part)
+                    if not data.startswith(b"\x89PNG\r\n\x1a\n") and not data.startswith(b"\xff\xd8"):
+                        issues.append(f"embedded media {part} is not PNG/JPEG")
             if max_highlights is not None and highlights > max_highlights:
                 issues.append(
                     f"too many yellow highlights ({highlights} > {max_highlights}); "

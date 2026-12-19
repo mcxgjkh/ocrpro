@@ -8,6 +8,7 @@
 
 - **模型注册表**：登记 PP-OCRv5 mobile/server 与 PP-OCRv6 tiny/small/medium ONNX 模型包（真实大小、SHA-256、ModelScope 直链、Apache-2.0 依据），`ModelFile` 新增 `url`；`tools/fetch_models.py` 支持直链断点续传下载、SHA-256 校验、失败清理与 `--model list`。
 - **验证**：C++ 原生 ONNX 引擎无需改动即可运行 PP-OCRv5/v6 模型（内嵌 character 词表）。
+- **DOCX 导出**：Image 块内嵌裁剪后的原图（DrawingML/PNG/关系/内容类型，缺图降级占位）；`preserve_layout` 按页面真实尺寸校准到可打印区域。
 - **平台流程**：Android 图片/PDF 后台识别保存与原图叠加预览、多模型直链下载；Windows 批量图片/PDF 渲染识别、原图预览与节点框联动、模型自动发现。
 - **评估**：`tools/provisional_eval.py` 多模型共识临时标注、CSV 人工核对工作流与页级 CER/WER 评估（强制区分 `provisional_*` 与 `verified_human`）；6 模型 8 页真实样本耗时/内存/临时 CER 实测记录。
 

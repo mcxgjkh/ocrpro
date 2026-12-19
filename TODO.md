@@ -16,11 +16,11 @@
 - [ ] 中文手写 / 英文手写 / 中英混合 / 公式 四类模型的实测对比与选择（写入 `OCR_EVALUATION.md`）。
 - [ ] 置信度校准参数拟合与阈值标定（用真实标注 + 各模型样本拟合，替换 identity calibrator）。
 - [ ] 公式识别后端（LaTeX 输出）与 DOCX OMML 导出；PDF 中公式真结构排版。
-- [ ] DOCX 导出内嵌原始图片/裁剪区域（Image 块不再只是占位）。
+- [x] DOCX 导出内嵌原始图片裁剪区域（Image 块嵌入 PNG/关系，缺原图降级占位）；迭代 38。
 - [ ] PDF 将中文字体（TrueType `glyf`）真正嵌入并子集化，避免依赖阅读器内置字体。
 - [ ] Android：PDF 原生文字层快速提取、Room 文档库、WorkManager 断点续传/后台任务（逐页渲染+后台识别已实现，待真机验证）。
 - [ ] Windows：打包/复制 onnxruntime.dll 到输出目录（脚本已提供）、多页批量任务、多窗口/多文档、原图与文字并排联动、键盘快捷键。
-- [ ] `preserve_layout` DOCX 使用真实页面坐标校准（页边距/印刷区域换算）。
+- [x] `preserve_layout` DOCX 使用真实页面像素尺寸映射到 A4 可打印区域并限幅（迭代 38）。
 - [ ] 检测分块在边界处裁断文本行的合并策略改进（当前依赖 IoU 去重）。
 - [ ] 端到端模型推理基准（Windows CPU/GPU、Android 真机）与显存/内存采样。
 

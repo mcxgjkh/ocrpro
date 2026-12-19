@@ -1,7 +1,10 @@
 #include "docx/docx_exporter.hpp"
 
+#include <fstream>
+#include <iterator>
 #include <string>
 
+#include "image/image.hpp"
 #include "test_framework.hpp"
 #include "test_paths.hpp"
 
@@ -191,4 +194,77 @@ OCRPRO_TEST(docx_archive_and_file_export) {
   const auto bad = export_docx(empty, ::ocrpro::test::temp_path("ocrpro_test_empty.docx"), {});
   CHECK(!bad.ok);
   CHECK(!bad.error.empty());
+}
+
+OCRPRO_TEST(docx_image_block_embeds_cropped_png) {
+  // Synthetic red page with a blue 60x40 region covered by an Image block.
+  const std::string img_path = ::ocrpro::test::temp_path("ocrpro_test_docx_page.png");
+  image::Image page_img(200, 120, 3, 200);
+  for (int y = 30; y < 70; ++y) {
+    for (int x = 50; x < 110; ++x) {
+      uint8_t* p = page_img.pixel(x, y);
+      p[0] = 10; p[1] = 20; p[2] = 220;
+    }
+  }
+  image::save_png(img_path, page_img);
+
+  Document doc;
+  Page page;
+  page.index = 0;
+  page.original_image = img_path;
+  page.width = 794;
+  page.height = 1123;
+  LayoutBlock image_block;
+  image_block.id = "b1";
+  image_block.type = BlockType::Image;
+  image_block.bbox = {40, 20, 90, 70};  // clamped crop: x 40..130, y 20..90 -> 90x70
+  page.blocks.push_back(image_block);
+  doc.pages.push_back(page);
+
+  const std::string xml = build_document_xml(doc, {});
+  CHECK(xml.find("<w:drawing>") != std::string::npos);
+  CHECK(xml.find("r:embed=\"rId3\"") != std::string::npos);
+  CHECK(xml.find("<a:ext cx=\"857250\" cy=\"666750\"/>") != std::string::npos);  // 90x70 px EMU
+
+  const auto bytes = build_docx(doc, {});
+  const std::string path = ::ocrpro::test::temp_path("ocrpro_test_docx_image.docx");
+  {
+    std::ofstream out(path, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+  }
+  std::ifstream in(path, std::ios::binary);
+  std::string archive((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  CHECK(archive.find("word/media/image1.png") != std::string::npos);
+  CHECK(archive.find("word/_rels/document.xml.rels") != std::string::npos);
+
+  // Missing original image falls back to the placeholder instead of fabricating content.
+  page.original_image = img_path + ".missing";
+  doc.pages[0] = page;
+  const std::string fallback = build_document_xml(doc, {});
+  CHECK(fallback.find("<w:drawing>") == std::string::npos);
+  CHECK(fallback.find("\u56fe\u50cf\u533a\u57df") != std::string::npos);
+
+  // embed_images=false disables embedding explicitly.
+  DocxExportOptions no_images;
+  no_images.embed_images = false;
+  page.original_image = img_path;
+  doc.pages[0] = page;
+  CHECK(build_document_xml(doc, no_images).find("<w:drawing>") == std::string::npos);
+}
+
+OCRPRO_TEST(docx_preserve_layout_calibrates_page_coordinates) {
+  // A4 page at 96 DPI (794x1123) maps into A4 printable area (1 inch margins).
+  Document doc = build_rich_document();
+  doc.pages[0].width = 794.0;
+  doc.pages[0].height = 1123.0;
+  doc.pages[1].width = 794.0;
+  doc.pages[1].height = 1123.0;
+  DocxExportOptions options;
+  options.preserve_layout = true;
+  const std::string xml = build_document_xml(doc, options);
+  // Node n1 bbox x=50,y=40: x -> 1440 + 50*9026/794 = 2008; y -> 1440 + 40*13958/1123 = 1937.
+  CHECK(xml.find("w:x=\"2008\"") != std::string::npos);
+  CHECK(xml.find("w:y=\"1937\"") != std::string::npos);
+  // No frame may exceed the printable bottom-right corner.
+  CHECK(xml.find("w:x=\"750\"") == std::string::npos);
 }

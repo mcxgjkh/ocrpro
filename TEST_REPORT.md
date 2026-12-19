@@ -18,7 +18,7 @@ cmake --build build
 ./build/ocrpro_core_tests
 ```
 
-结果：**62 tests, 0 failed, 0 checks failed**。
+结果：**64 tests, 0 failed, 0 checks failed**。
 
 | 模块 | 测试数 | 覆盖要点 |
 | --- | --- | --- |

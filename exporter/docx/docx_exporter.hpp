@@ -13,6 +13,11 @@ struct DocxExportOptions {
   bool preserve_layout = false;
   /// Confidence review highlights are excluded by default (Chapter 10.3).
   bool include_review_highlights = false;
+  /// Embed cropped page images for Image blocks when the original image is reachable.
+  bool embed_images = true;
+  /// Base directory for relative `page.original_image` paths; export_docx defaults to
+  /// the output file's directory when empty.
+  std::string image_root;
 };
 
 struct ExportResult {
