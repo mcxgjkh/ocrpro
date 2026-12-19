@@ -4,6 +4,10 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Docs (第三阶段 · 迭代 73)
+
+- 全量同步 `README.md`、`PROJECT_STATUS.md`（实测数据、阻塞项、下一步与任务 0-11 进度表）、`docs/USER_GUIDE.md`（C++ 公式命令、多页并发/GPU、PDF 图片块与 OTF 回退）到迭代 72 的实际代码与测试计数。
+
 ### Added (第三阶段 · 迭代 72)
 
 - **PDF 文本导出 Image 块**：文本模式不再只输出 `[图像区域]` 占位，而是从页面原图裁剪 `bbox` 并以 XObject（DeviceRGB + Flate）按版面流嵌入（`PdfExportOptions::embed_images`、`image_root`）；缺图/关闭时保留占位。CLI `export` 新增 `--image-root`。

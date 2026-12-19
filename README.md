@@ -2,7 +2,7 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.3.0-dev，2026-12-19，第二阶段结束 / 第三阶段启动）**：C++ 原生 ONNX 检测（PP-OCRv4/v5/v6）+ CTC 识别 + 可选神经版面（PP-DocLayoutV3）已接入共享管线，并通过 C ABI/JNI/PInvoke 接通 Android/Windows；训练工程（`training/`）与自研 CTC-CRNN 基线已跑通；Windows GPU 已有实测（CUDA 可运行但性能异常、DirectML 可运行、TensorRT 缺运行时）。**96 项 C++ 单测、73 项 Python 单测、12 组 .NET 测试**通过；Core / Android / Windows / Python Tools / Training 五条 CI 通过。真实手写准确率因缺少**人工核实**标注仍未认证（现有 `user_provided` 参考下 v6 small CER 0.2038）；详见 [PROJECT_STATUS.md](PROJECT_STATUS.md)、[STAGE2_REPORT.md](STAGE2_REPORT.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
+> **当前状态（v0.3.0-dev，2026-12-19，第三阶段进行中 / 迭代 72）**：C++ 原生 ONNX 检测（PP-OCRv4/v5/v6）+ CTC 识别 + 可选神经版面（PP-DocLayoutV3）+ **公式识别运行时**（RapidLaTeXOCR ONNX，`IFormulaRecognizer`）已接入共享管线，并经 C ABI/JNI/PInvoke 接通 Android/Windows；训练工程（`training/`）与自研 CTC-CRNN 基线已跑通（含域平衡混合实验）；Windows GPU 已有外部实测（CUDA 可运行但性能异常、DirectML 可运行需 ≥1.15.4、TensorRT 缺运行时）；模型生产门禁工具与本地标注工具已建立。**96 项 C++ 单测、73 项 Python 单测、12 组 .NET 测试、10 项训练单测**通过；Core / Android / Windows / Python Tools / Training 五条 CI 通过。真实手写准确率因缺少**人工核实**标注仍未认证（现有 `user_provided` 参考下 v6 small CER 0.2038）；详见 [PROJECT_STATUS.md](PROJECT_STATUS.md)、[MODEL_GATE_REPORT.md](MODEL_GATE_REPORT.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
 ## 核心原则
 
@@ -18,18 +18,21 @@
 
 | 模块 | 能力 | 实测状态 |
 | --- | --- | --- |
-| ODM 文档模型 | 页/块/节点/坐标映射/编辑历史/版本门禁/JSON 往返 | ✅ 7 项单测 |
-| 置信度 | 按模型/语种 Platt 校准、ECE、四级分级、待复核标记 | ✅ 6 项单测 |
-| 图像预处理 | 解码、灰度、缩放、旋转、裁剪、亮度/对比度、去阴影、去噪、锐化、Otsu/自适应阈值、倾斜校正、方向检测、透视矫正、分块/合并 | ✅ 15 项单测 |
-| 文本检测 | `ITextDetector` 接口 + 经典连通域行检测（合成基线召回 1.00 @IoU0.5） | ✅ 3 项单测 + 基准 |
-| 版面分析 | XY-cut 阅读顺序、标题/列表/公式/段落、缩进嵌套 | ✅ 5 项单测 |
-| 管线 | 预处理→检测（分块）→识别（级联/回退）→版面→置信度，坐标逆映射 | ✅ 4 项单测 |
-| 模型管理 | 描述符/注册表（许可证门禁）、SHA-256 校验安装、版本激活/回滚、磁盘余量、运行时探测 | ✅ 5 项单测 |
-| 导出 | 可编辑 DOCX（标题/列表/表格/公式/布局帧）、文字版 PDF、原稿保真可搜索 PDF | ✅ 7 项单测 + pypdf/python-docx 校验 |
-| C ABI | `libocrpro`：文档读写/编辑/确认/撤销/导出 | ✅ 2 项单测 |
-| Android | Kotlin + Compose 骨架、JNI、文档存储、编辑器/导出界面 | ⚠️ 未构建（无 SDK） |
-| Windows | .NET 6 核心库（P/Invoke/模型下载续传/文档仓库）+ WinUI 3 应用 | ✅ 核心 10 组测试通过；WinUI 由 Windows CI 构建（未桌面运行验证） |
-| 工具 | 合成样本生成、CER/WER/检测召回、导出校验、回归比较、C++ 基准 | ✅ 9 项 Python 单测 |
+| ODM 文档模型 | 页/块/节点/坐标映射/编辑历史/撤销/重做/版本门禁/JSON 往返/`engine_info` | ✅ C++ 单测覆盖 |
+| 置信度 | 按模型/语种 Platt 校准、ECE、四级分级、待复核标记 | ✅ C++ 单测覆盖 |
+| 图像预处理 | 解码、灰度、缩放、旋转、裁剪、去阴影、去噪、锐化、二值化、倾斜校正、透视、分块与接缝拼接 | ✅ C++ 单测覆盖 |
+| 文本检测 | `ITextDetector` + ONNX DBNet（PP-OCRv4/v5/v6，low-memory、OOM 降级重试）+ 经典连通域基线（显式开启） | ✅ 真实与合成样本实测 |
+| 文本识别 | `OnnxRecognitionEngine`（CTC、批量、预热、provider 记录）+ 自研 CTC-CRNN + 语言路由/级联 | ✅ 真实/合成实测；真实手写 CER 待 verified_human |
+| 公式识别 | `IFormulaRecognizer`/`OnnxFormulaRecognizer`（RapidLaTeXOCR image_resizer+encoder+decoder+tokenizer，Pillow 兼容重采样），CLI/C ABI/JNI/PInvoke，ODM Formula 块回填 | ✅ 与 Python 参考 13/13 一致（真实公式块，无真值准确率） |
+| 版面分析 | XY-cut 阅读顺序 + PP-DocLayoutV3 神经版面 | ✅ C++ 单测与真实 8 页实测 |
+| 管线 | 预处理→检测（分块）→识别（批量/级联/语言路由）→版面→置信度，多页并发（`--page-threads`） | ✅ C++ 单测与 8 页实测 |
+| 模型管理 | 注册表（许可证门禁）、SHA-256 校验安装/激活/回滚、运行时探测、门禁报告 | ✅ C++ 单测 + `tools/model_gate.py` |
+| 导出 | 可编辑 DOCX（含裁剪图片块/OMML/布局帧）、文字版 PDF（含 Image 块裁剪图）、原稿保真可搜索 PDF、TrueType 子集嵌入 | ✅ C++ 单测 + pypdf/python-docx/validate_exports 校验 |
+| C ABI | `libocrpro`：文档读写/编辑/确认/撤销/重做/导出 + OCR 引擎 + PDF 文字层 + **公式识别/回填** | ✅ C++ 测试覆盖 |
+| Android | Kotlin + Compose、JNI、Room/WorkManager、模型下载校验、编辑器、`FormulaService` | ⚠️ CI 构建验证；无真机运行 |
+| Windows | .NET 6 核心库（P/Invoke/模型下载/文档仓库/`FormulaRecognizerService`）+ WinUI 3 应用 | ✅ 核心 12 组测试通过；WinUI 由 Windows CI 构建（未桌面运行验证） |
+| 训练工程 | `training/`：合成数据、CTC-CRNN、预训练/微调/冻结/域平衡混合对照、ONNX 导出/量化/评估 | ✅ 10 项训练单测 + 5 次真实实验（合成数据） |
+| 工具 | 合成样本生成、CER/WER/语言分项评估、导出校验、回归比较、公式工具、基准、模型门禁、本地标注 | ✅ 73 项 Python 单测 |
 
 ## 快速开始
 
@@ -40,6 +43,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ./build/ocrpro_core_tests
 python3 -m unittest discover -s tools/tests
+python3 -m unittest discover -s training/tests
 ./build/ocrpro_bench --testdata testdata --out benchmarks/results/bench_latest.json
 ```
 

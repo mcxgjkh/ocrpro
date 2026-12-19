@@ -114,9 +114,36 @@ python3 tools/fetch_fonts.py --font wqy-microhei        # 下载 Apache-2.0 文�
 - 导出时仅嵌入文档实际用到的字形（含复合字形依赖）与 ToUnicode 映射，PDF 可搜索/复制中文。
 - 保真 PDF（`--fidelity page1.png ...`）同样使用嵌入字体作为不可见文字层。
 
-## 公式识别与 OMML（迭代 39）
+## 公式识别与 OMML（迭代 39 / 66-68）
 
 ```bash
-python3 tools/formula_ocr.py --odm in.json --out out.json   # 需要可选包 rapid-latex-ocr 与公式模型
+# 推荐：C++ 运行时（与 Python 工具链输出一致；模型目录含 image_resizer/encoder/decoder.onnx + tokenizer.json）
+./build/ocrpro_cli formula in.json out.json \
+  --model-dir OCRProData/Models/Formula/rapid-latex-ocr/0.0.9 [--image-root pages_dir] [--provider cpu|cuda|dml]
 ./build/ocrpro_cli export out.json out.docx                 # Formula 块的 LaTeX 自动转为 Word 公式 (OMML)
+
+# 旧版 Python 工具链（需要可选包 rapid-latex-ocr）
+python3 tools/formula_ocr.py --odm in.json --out out.json
 ```
+
+- `formula` 只为 `formula_latex` 为空且 `unrecognized=false` 的 Formula 块识别；裁剪自页面 `original_image`（`--image-root` 用于解析相对路径，4px 边距）。
+- 输出计数 `candidates/recognized/failed/no_image`；识别失败（或空白区域）设置 `unrecognized=true`，保留原图证据，**绝不编造公式**；无可用图片的块不修改（可稍后重试）。
+- 模型目录默认 `OCRProData/Models/Formula/rapid-latex-ocr/0.0.9`（模型二进制不入库，本地下载并核对注册表 SHA-256）。公式内容与图片只在本地处理。
+
+## 多页并发与 GPU（第三阶段迭代 61-63 / 72）
+
+```bash
+./build/ocrpro_cli recognize out.json --det det.onnx --rec rec.onnx --page-threads 2 pages/*.png
+./build/ocrpro_cli backends                         # 探测可用执行提供程序
+./build/ocrpro_cli recognize out.json --det det.onnx --rec rec.onnx --provider dml --no-cpu-fallback pages/*.png
+```
+
+- `--page-threads` 默认 1；CPU 上 ORT 已用内部线程池，页面并发收益有限且峰值内存近似线性增长（8 页实测 1/2/4 线程 10.54/11.81/8.96 s、583/972/1755 MB，输出一致）。
+- Windows GPU：DirectML 需要可执行文件旁放置 `DirectML.dll` ≥ 1.13（实测 1.15.4 可用；系统自带 1.8 会被版本门禁拒绝）；CUDA 外部实测可运行但性能异常慢，暂不建议默认启用；provider 不可用时默认回退 CPU 并在 ODM `engine_info.fallback_reason` 记录，`--no-cpu-fallback` 时直接失败。
+- 检测推理遇到 OOM 时会自动将检测输入长边上限减半重试一次；识别批量推理失败自动回退逐条重试。
+- 基准脚本：`scripts/run_windows_benchmark.ps1 -Cli ... -Det ... -Rec ... -Images ... -Providers cpu,cuda,dml -Strict` 输出硬件/驱动/运行时/模型哈希/峰值内存/显存采样等到 `benchmarks/results/windows_gpu.json`。
+
+## PDF 图片块与字体回退（迭代 72）
+
+- 文字版 PDF 导出会把 ODM 的 `Image` 块从页面原图裁剪并按版面流嵌入为图像 XObject（`export` 可加 `--image-root <dir>` 解析相对图路径）；缺图时保留 `[图像区域]` 占位。
+- `.ttf`/`.ttc`（TrueType `glyf`）会子集嵌入；`.otf`（CFF）或无法加载的字体自动回退 STSong-Light 并保留 ToUnicode 文字层（CFF 字形子集嵌入未支持）。
