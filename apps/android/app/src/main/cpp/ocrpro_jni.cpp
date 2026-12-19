@@ -105,4 +105,36 @@ JNIEXPORT jstring JNICALL Java_com_ocrpro_app_native_NativeBridge_lastError(JNIE
   return to_jstring(env, ocrpro_last_error());
 }
 
+JNIEXPORT jlong JNICALL Java_com_ocrpro_app_native_NativeBridge_engineCreateOnnx(
+    JNIEnv* env, jobject, jstring det_path, jstring rec_path, jint threads) {
+  const std::string det = to_string(env, det_path);
+  const std::string rec = to_string(env, rec_path);
+  OcrproEngine* engine = ocrpro_engine_create_onnx(det.c_str(), rec.c_str(), threads);
+  return reinterpret_cast<jlong>(engine);
+}
+
+JNIEXPORT void JNICALL Java_com_ocrpro_app_native_NativeBridge_engineDestroy(
+    JNIEnv*, jobject, jlong engine) {
+  ocrpro_engine_destroy(reinterpret_cast<OcrproEngine*>(engine));
+}
+
+JNIEXPORT jlong JNICALL Java_com_ocrpro_app_native_NativeBridge_engineProcessImages(
+    JNIEnv* env, jobject, jlong engine_handle, jobjectArray image_paths, jstring title) {
+  auto* engine = reinterpret_cast<OcrproEngine*>(engine_handle);
+  const jsize count = image_paths ? env->GetArrayLength(image_paths) : 0;
+  std::vector<std::string> storage;
+  std::vector<const char*> pointers;
+  storage.reserve(static_cast<size_t>(count));
+  for (jsize i = 0; i < count; ++i) {
+    auto element = static_cast<jstring>(env->GetObjectArrayElement(image_paths, i));
+    storage.push_back(to_string(env, element));
+    if (element) env->DeleteLocalRef(element);
+  }
+  for (const auto& item : storage) pointers.push_back(item.c_str());
+  const std::string title_text = to_string(env, title);
+  OcrproDocument* doc = ocrpro_engine_process_images(
+      engine, pointers.data(), count, title_text.c_str());
+  return reinterpret_cast<jlong>(doc);
+}
+
 }  // extern "C"

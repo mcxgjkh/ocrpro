@@ -29,4 +29,9 @@ object NativeBridge {
     ): Boolean
     external fun destroy(handle: Long)
     external fun lastError(): String
+
+    // Native ONNX OCR engine (PP-OCRv4 det + rec, requires libonnxruntime.so in APK)
+    external fun engineCreateOnnx(detModelPath: String, recModelPath: String, threads: Int): Long
+    external fun engineDestroy(engine: Long)
+    external fun engineProcessImages(engine: Long, imagePaths: Array<String>, title: String): Long
 }

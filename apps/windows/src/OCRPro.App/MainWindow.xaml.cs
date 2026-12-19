@@ -41,7 +41,9 @@ public sealed partial class MainWindow : Window
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
         var file = await picker.PickSingleFileAsync();
         if (file is null) return;
-        ViewModel.Report($"已选择 {file.Name}：识别后端（ONNX Runtime 模型）尚未接入，未生成虚构结果。");
+        ViewModel.Report($"正在识别 {file.Name} …");
+        var path = file.Path;
+        await Task.Run(() => ViewModel.RecognizeImage(path));
     }
 
     private void OnDocumentSelected(object sender, SelectionChangedEventArgs e)

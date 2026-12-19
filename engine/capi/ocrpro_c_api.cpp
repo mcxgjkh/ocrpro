@@ -9,10 +9,19 @@
 #include "document/odm.hpp"
 #include "exporter/docx/docx_exporter.hpp"
 #include "exporter/pdf/pdf_exporter.hpp"
+#include "core/time_utils.hpp"
 #include "image/image.hpp"
+#include "confidence/calibration.hpp"
+#include "pipeline/pipeline.hpp"
+#include "recognition/onnx_recognition_engine.hpp"
+#include "recognition/onnx_text_detector.hpp"
 
 struct OcrproDocument {
   ocrpro::odm::Document doc;
+};
+
+struct OcrproEngine {
+  std::unique_ptr<ocrpro::pipeline::OcrPipeline> pipeline;
 };
 
 namespace {
@@ -175,6 +184,82 @@ int ocrpro_export_pdf(const OcrproDocument* doc, const char* output_path, int fi
   } catch (const std::exception& e) {
     set_error(e.what());
     return 0;
+  }
+}
+
+OcrproEngine* ocrpro_engine_create_onnx(const char* det_model_path, const char* rec_model_path,
+                                        int intra_op_threads) {
+  clear_error();
+  if (!det_model_path || !rec_model_path) {
+    set_error("model paths are null");
+    return nullptr;
+  }
+  try {
+    std::string error;
+    ocrpro::recognition::OnnxDetectorConfig det_config;
+    det_config.model_path = det_model_path;
+    det_config.intra_op_threads = intra_op_threads;
+    auto detector = ocrpro::recognition::OnnxTextDetector::create(det_config, &error);
+    if (!detector) {
+      set_error("detector: " + error);
+      return nullptr;
+    }
+    ocrpro::recognition::OnnxRecognitionConfig rec_config;
+    rec_config.model_path = rec_model_path;
+    rec_config.intra_op_threads = intra_op_threads;
+    auto recognizer = ocrpro::recognition::OnnxRecognitionEngine::create(rec_config, &error);
+    if (!recognizer) {
+      set_error("recognizer: " + error);
+      return nullptr;
+    }
+    ocrpro::pipeline::PipelineConfig config;
+    config.calibrator = ocrpro::confidence::Calibrator("identity");
+    ocrpro::pipeline::ModelBinding models;
+    models.primary = std::shared_ptr<ocrpro::recognition::IRecognitionEngine>(std::move(recognizer));
+    std::shared_ptr<ocrpro::detection::ITextDetector> shared_detector(std::move(detector));
+    auto engine = std::make_unique<OcrproEngine>();
+    engine->pipeline = std::make_unique<ocrpro::pipeline::OcrPipeline>(config, models, shared_detector);
+    return engine.release();
+  } catch (const std::exception& e) {
+    set_error(e.what());
+    return nullptr;
+  }
+}
+
+void ocrpro_engine_destroy(OcrproEngine* engine) { delete engine; }
+
+OcrproDocument* ocrpro_engine_process_images(OcrproEngine* engine, const char* const* image_paths,
+                                             int image_count, const char* title_utf8) {
+  clear_error();
+  if (!engine || !engine->pipeline || !image_paths || image_count <= 0) {
+    set_error("invalid arguments");
+    return nullptr;
+  }
+  try {
+    ocrpro::odm::Document doc;
+    doc.metadata.title = title_utf8 ? title_utf8 : "OCR Pro note";
+    doc.metadata.app_version = "0.1.0";
+    doc.metadata.source_type = "image";
+    doc.metadata.source_name = image_paths[0];
+    doc.metadata.created_at = ocrpro::now_iso8601();
+    doc.metadata.updated_at = doc.metadata.created_at;
+    for (int i = 0; i < image_count; ++i) {
+      if (!image_paths[i]) {
+        set_error("image path is null");
+        return nullptr;
+      }
+      const auto image = ocrpro::image::load(image_paths[i]);
+      auto page = engine->pipeline->process_page(image, i, image_paths[i], "");
+      doc.pages.push_back(std::move(page));
+    }
+    ocrpro::confidence::Calibrator identity("identity");
+    identity.apply(doc);
+    auto* wrapper = new OcrproDocument();
+    wrapper->doc = std::move(doc);
+    return wrapper;
+  } catch (const std::exception& e) {
+    set_error(e.what());
+    return nullptr;
   }
 }
 

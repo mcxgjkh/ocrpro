@@ -60,3 +60,4 @@
 | 28 | 本次 | 引入 ONNX Runtime 1.18.1 C API 头（MIT）与动态加载封装：`OnnxRuntimeLibrary`/`OnnxSession`（元数据、张量推理、错误处理）；真实 PP-OCRv4 rec 模型元数据 6623 字符表与 6625 类输出验证 | C++ 57 项；env 下真实模型会话通过 |
 | 29 | 本次 | C++ 原生 `OnnxRecognitionEngine`（IRecognitionEngine）：裁剪预处理 NCHW 48 高归一化、动态宽度、CTC greedy（概率/对数兼容）、元数据字符表；印刷行裁剪实测 "Force equals mass times acceleration." conf=0.96 | C++ 60 项；env 下真实模型推理通过；真实手写裁剪受经典检测框质量限制 |
 | 30 | 本次 | C++ 原生 ONNX DBNet 文本检测器 `OnnxTextDetector`（ITextDetector）：min-side 缩放至 32 倍数、概率图阈值/2x2 膨胀/连通域框、均值过滤与回映原图；`ocrpro_cli recognize` 串联原生检测+识别+版面+校准+ODM；真实第1页实测 67 节点/61 块/均值置信度 0.713/总耗时 2.07s/RSS 611MB | C++ 61 项；真实页检测 59 区域，原生 OCR 可输出结构化 ODM（识别文本仍有错字，需后续精度优化与真实标注评估） |
+| 31 | 本次 | C ABI 新增 `ocrpro_engine_create_onnx/process_images/destroy`；Android JNI `NativeBridge` + `RecognitionService` 真正调用原生引擎生成 ODM 并保存打开编辑器；Windows P/Invoke `OcrEngineService` + MainViewModel 识别图片并落库；C++/C# env-gated 端到端测试 | 本地 C++ 61 项 + .NET 测试（含真实模型 P/Invoke 识别）通过；Android CI 重新编译验证 |

@@ -1,5 +1,6 @@
 #include "capi/ocrpro_c_api.h"
 
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <string>
@@ -78,4 +79,31 @@ OCRPRO_TEST(capi_document_edit_roundtrip_and_exports) {
   // Simple C ABI smoke test for NULL arguments.
   CHECK_EQ(ocrpro_document_page_count(nullptr), -1);
   CHECK_EQ(ocrpro_document_confirm(nullptr, 0, "x"), 0);
+}
+
+OCRPRO_TEST(capi_onnx_engine_end_to_end_when_available) {
+  const char* det = std::getenv("OCRPRO_TEST_DET_MODEL");
+  const char* rec = std::getenv("OCRPRO_TEST_REC_MODEL");
+  if (!det || !*det || !rec || !*rec) {
+    return;  // env-gated optional runtime/model test
+  }
+  OcrproEngine* engine = ocrpro_engine_create_onnx(det, rec, 1);
+  REQUIRE(engine != nullptr);
+  const char* images[] = {"testdata/original/english/en_notes_01.png"};
+  OcrproDocument* doc = ocrpro_engine_process_images(engine, images, 1, "capi native ocr");
+  REQUIRE(doc != nullptr);
+  CHECK(ocrpro_document_page_count(doc) == 1);
+  char* json = ocrpro_document_to_json(doc, 0);
+  REQUIRE(json != nullptr);
+  const std::string text(json);
+  CHECK(text.find("\"ocr_results\"") != std::string::npos);
+  CHECK(text.find("Newton") != std::string::npos || text.find("Force") != std::string::npos);
+  ocrpro_free(json);
+  CHECK(ocrpro_export_docx(doc, ::ocrpro::test::temp_path("ocrpro_capi_native.docx").c_str(), 0, 0) == 1);
+  ocrpro_document_destroy(doc);
+  ocrpro_engine_destroy(engine);
+
+  // Invalid arguments fail cleanly.
+  CHECK(ocrpro_engine_create_onnx(nullptr, rec, 1) == nullptr);
+  CHECK(std::strlen(ocrpro_last_error()) > 0);
 }

@@ -16,6 +16,13 @@ public sealed class OcrDocumentService : IDisposable
         return new OcrDocumentService(handle);
     }
 
+    /// <summary>Wrap an already-created native document handle (takes ownership).</summary>
+    public static OcrDocumentService FromNativeHandle(IntPtr handle)
+    {
+        if (handle == IntPtr.Zero) throw new InvalidOperationException("native document handle is null");
+        return new OcrDocumentService(handle);
+    }
+
     public static OcrDocumentService FromJson(string json)
     {
         var handle = NativeMethods.ocrpro_document_from_json(json);

@@ -82,6 +82,19 @@ public static class NativeMethods
         IntPtr doc, [MarshalAs(UnmanagedType.LPUTF8Str)] string outputPath, int fidelity,
         IntPtr pageImagePaths, int pageImageCount);
 
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr ocrpro_engine_create_onnx(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string detModelPath,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string recModelPath, int intraOpThreads);
+
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void ocrpro_engine_destroy(IntPtr engine);
+
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr ocrpro_engine_process_images(
+        IntPtr engine, IntPtr imagePaths, int imageCount,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string title);
+
     public static string PtrToUtf8AndFree(IntPtr ptr)
     {
         if (ptr == IntPtr.Zero) return "";

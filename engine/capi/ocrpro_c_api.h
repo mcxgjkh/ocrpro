@@ -18,6 +18,7 @@ extern "C" {
 #endif
 
 typedef struct OcrproDocument OcrproDocument;
+typedef struct OcrproEngine OcrproEngine;
 
 /* Engine version, e.g. "0.1.0". Static string, do not free. */
 OCRPRO_API const char* ocrpro_version(void);
@@ -64,6 +65,21 @@ OCRPRO_API int ocrpro_export_docx(const OcrproDocument* doc, const char* output_
  */
 OCRPRO_API int ocrpro_export_pdf(const OcrproDocument* doc, const char* output_path, int fidelity,
                                  const char* const* page_image_paths, int page_image_count);
+
+/*
+ * Native ONNX OCR engine (PP-OCRv4 det + rec). The ONNX Runtime shared library is
+ * resolved dynamically (OCRPRO_ONNXRUNTIME_LIB or library search path).
+ * Returns NULL on failure and sets last error.
+ */
+OCRPRO_API OcrproEngine* ocrpro_engine_create_onnx(const char* det_model_path,
+                                                   const char* rec_model_path,
+                                                   int intra_op_threads);
+OCRPRO_API void ocrpro_engine_destroy(OcrproEngine* engine);
+
+/* Process one or more images (UTF-8 paths) into a new structured ODM document. */
+OCRPRO_API OcrproDocument* ocrpro_engine_process_images(OcrproEngine* engine,
+                                                        const char* const* image_paths,
+                                                        int image_count, const char* title_utf8);
 
 #ifdef __cplusplus
 }

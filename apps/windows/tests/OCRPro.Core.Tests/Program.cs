@@ -159,6 +159,20 @@ Run("model_download_verify_and_resume", () =>
     }
 });
 
+Run("native_onnx_engine_end_to_end_when_models_available", () =>
+{
+    var det = Environment.GetEnvironmentVariable("OCRPRO_TEST_DET_MODEL");
+    var rec = Environment.GetEnvironmentVariable("OCRPRO_TEST_REC_MODEL");
+    if (string.IsNullOrEmpty(det) || string.IsNullOrEmpty(rec)) return; // env-gated optional
+    using var engine = OcrEngineService.CreateOnnx(det, rec, 1);
+    using var doc = engine.ProcessImages(
+        new[] { Path.Combine("testdata", "original", "english", "en_notes_01.png") }, "net native ocr");
+    Check(doc.PageCount == 1, "native ocr page count");
+    var json = doc.ToJson(0);
+    Check(json.Contains("ocr_results"), "native ocr nodes present");
+    Check(json.Contains("Newton") || json.Contains("Force"), "native ocr recognized text");
+});
+
 Console.WriteLine(failures == 0 ? "\nAll Windows core tests passed." : $"\n{failures} check(s) failed.");
 return failures == 0 ? 0 : 1;
 

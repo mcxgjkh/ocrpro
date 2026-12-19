@@ -119,6 +119,32 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Status = "已保存: " + _currentDocumentPath;
     }
 
+    public void RecognizeImage(string imagePath)
+    {
+        var modelDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "OCRProData", "Models", "General", "rapidocr-ppocrv4-onnx", "1.4.4");
+        var det = Path.Combine(modelDir, "ch_PP-OCRv4_det_infer.onnx");
+        var rec = Path.Combine(modelDir, "ch_PP-OCRv4_rec_infer.onnx");
+        if (!File.Exists(det) || !File.Exists(rec))
+        {
+            Report("尚未安装 OCR 模型（det/rec），请先用 tools/fetch_models.py 或模型管理安装。");
+            return;
+        }
+        try
+        {
+            using var engine = OcrEngineService.CreateOnnx(det, rec, 2);
+            using var document = engine.ProcessImages(new[] { imagePath }, "OCR Pro");
+            LoadJson(document.ToJson(), null);
+            Save();
+            Report($"识别完成：{Nodes.Count} 个文本区域");
+        }
+        catch (Exception ex)
+        {
+            Report("识别失败: " + ex.Message);
+        }
+    }
+
     public void ExportDocx(string path, bool preserveLayout, bool includeReview)
     {
         if (_service is null) return;
