@@ -3,6 +3,7 @@
 #include <cctype>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace ocrpro::exporter {
 
@@ -54,6 +55,11 @@ const std::unordered_map<std::string, std::string>& symbol_table() {
       {"angle", "\u2220"}, {"degree", "\u00b0"}, {"circ", "\u2218"}, {"prime", "\u2032"},
       {"perp", "\u22a5"}, {"parallel", "\u2225"}, {"therefore", "\u2234"},
       {"because", "\u2235"}, {"ll", "\u226a"}, {"gg", "\u226b"}, {"mid", "|"},
+      {"ell", "\u2113"}, {"varrho", "\u03f1"}, {"vartheta", "\u03d1"}, {"varsigma", "\u03c2"},
+      {"implies", "\u21d2"}, {"iff", "\u21d4"}, {"mapsto", "\u21a6"}, {"cdots", "\u22ef"},
+      {"vdots", "\u22ee"}, {"ddots", "\u22f1"}, {"setminus", "\u2216"}, {"emptyset", "\u2205"},
+      {"subseteq", "\u2286"}, {"supseteq", "\u2287"}, {"langle", "\u27e8"}, {"rangle", "\u27e9"},
+      {"quad", ""}, {"qquad", ""}, {"limits", ""}, {"nolimits", ""},
   };
   return kSymbols;
 }
@@ -73,23 +79,35 @@ class LatexParser {
  public:
   explicit LatexParser(const std::string& input) : s_(input) {}
 
+  bool parse_all(std::string& body) {
+    if (!parse_sequence(body, '\0')) return false;
+    skip_space();
+    if (pos_ != s_.size()) return false;
+    merge_runs(body);
+    return true;
+  }
+
   bool parse(std::string& out) {
     std::string body;
     if (!parse_sequence(body, '\0')) return false;
     skip_space();
     if (pos_ != s_.size() || body.empty()) return false;
-    // Merge adjacent plain-text runs so "a+b" stays one run instead of three.
-    const std::string kRunJoin = "</m:t></m:r><m:r><m:t xml:space=\"preserve\">";
-    size_t at = 0;
-    while ((at = body.find(kRunJoin, at)) != std::string::npos) {
-      body.erase(at, kRunJoin.size());
-    }
+    merge_runs(body);
     out = "<m:oMath>" + body + "</m:oMath>";
     return true;
   }
 
  private:
   static constexpr int kMaxDepth = 48;
+  static void merge_runs(std::string& body) {
+    // Merge adjacent plain-text runs so "a+b" stays one run instead of three.
+    const std::string kRunJoin = "</m:t></m:r><m:r><m:t xml:space=\"preserve\">";
+    size_t at = 0;
+    while ((at = body.find(kRunJoin, at)) != std::string::npos) {
+      body.erase(at, kRunJoin.size());
+    }
+  }
+
   const std::string& s_;
   size_t pos_ = 0;
   int depth_ = 0;
@@ -293,11 +311,39 @@ class LatexParser {
                           radicand + "</m:e></m:rad>";
       return true;
     }
+    if (name == "displaystyle" || name == "textstyle" || name == "scriptstyle" ||
+        name == "scriptscriptstyle" || name == "quad" || name == "qquad" ||
+        name == "limits" || name == "nolimits") {
+      out.clear();
+      return true;
+    }
+    if (name == "dot" || name == "ddot" || name == "hat" || name == "widehat" || name == "bar" ||
+        name == "overline" || name == "vec" || name == "tilde" || name == "widetilde") {
+      std::string arg;
+      if (!parse_argument(arg) || arg.empty()) return false;
+      const char* mark = "\u0305";
+      if (name == "dot") mark = "\u02d9";
+      else if (name == "ddot") mark = "\u0308";
+      else if (name == "hat" || name == "widehat") mark = "\u0302";
+      else if (name == "vec") mark = "\u20d7";
+      else if (name == "tilde" || name == "widetilde") mark = "\u0303";
+      out = "<m:acc><m:accPr><m:chr m:val=\"" + std::string(mark) + "\"/></m:accPr><m:e>" +
+            arg + "</m:e></m:acc>";
+      return true;
+    }
     if (name == "text" || name == "mathrm" || name == "mathbf" || name == "mathit" ||
-        name == "operatorname" || name == "mathbb" || name == "mathcal") {
+        name == "operatorname" || name == "mathbb" || name == "mathcal" ||
+        name == "mathfrak" || name == "mathsf" || name == "mathtt") {
       std::string raw;
       if (!parse_raw_group(raw) || raw.empty()) return false;
-      out = "<m:r><m:rPr><m:nor/></m:rPr><m:t>" + xml_escape(raw) + "</m:t></m:r>";
+      if (name == "text") {
+        out = "<m:r><m:rPr><m:nor/></m:rPr><m:t>" + xml_escape(raw) + "</m:t></m:r>";
+      } else if (name == "mathcal" || name == "mathbb" || name == "mathfrak" || name == "mathsf" ||
+                 name == "mathtt") {
+        out = run_xml(raw);
+      } else {
+        out = "<m:r><m:rPr><m:sty m:val=\"p\"/></m:rPr><m:t>" + xml_escape(raw) + "</m:t></m:r>";
+      }
       return true;
     }
     if (name == "left" || name == "right") {
@@ -323,11 +369,170 @@ class LatexParser {
 
 }  // namespace
 
+namespace {
+
+bool convert_inner(const std::string& latex, std::string& out);
+
+/// Splits environment rows on top-level `\\` and cells on top-level `&`.
+std::vector<std::string> split_top_level(const std::string& body, const std::string& sep) {
+  std::vector<std::string> parts;
+  std::string cur;
+  int brace = 0;
+  for (size_t i = 0; i < body.size();) {
+    const char c = body[i];
+    if (c == '\\' && i + 1 < body.size() && body[i + 1] == '\\') {
+      if (brace > 0) { cur += "\\"; i += 2; continue; }
+    }
+    if (!body.compare(i, sep.size(), sep) && brace == 0) {
+      // Only split when the command name is not a prefix of a longer command.
+      const bool sep_is_cr = (sep == "\\\\");
+      const size_t after = i + sep.size();
+      const bool cmd_continues = !sep_is_cr && after < body.size() &&
+                                 std::isalpha(static_cast<unsigned char>(body[after]));
+      if (!cmd_continues) {
+        parts.push_back(cur);
+        cur.clear();
+        i += sep.size();
+        continue;
+      }
+    }
+    if (c == '{') ++brace;
+    else if (c == '}') --brace;
+    cur.push_back(c);
+    ++i;
+  }
+  parts.push_back(cur);
+  return parts;
+}
+
+bool convert_env(const std::string& env, const std::string& raw_body, std::string& out) {
+  static const std::unordered_map<std::string, bool> kSupported = {
+      {"aligned", true}, {"align", true}, {"align*", true}, {"split", true},
+      {"gathered", true}, {"gather", true}, {"gather*", true}, {"eqnarray", true},
+      {"eqnarray*", true}, {"array", true}, {"cases", true}, {"matrix", true},
+      {"pmatrix", true}, {"bmatrix", true}, {"vmatrix", true},
+  };
+  if (!kSupported.count(env)) return false;
+  std::string body = raw_body;
+  // array/cases take a column preamble: e.g. \begin{array}{cc}
+  if (env == "array" || env == "cases") {
+    size_t i = 0;
+    while (i < body.size() && std::isspace(static_cast<unsigned char>(body[i]))) ++i;
+    if (i < body.size() && body[i] == '{') {
+      int level = 1;
+      ++i;
+      while (i < body.size() && level > 0) {
+        if (body[i] == '{') ++level;
+        else if (body[i] == '}') --level;
+        ++i;
+      }
+      body = body.substr(i);
+    }
+  }
+  const auto rows = split_top_level(body, "\\\\");
+  if (rows.empty()) return false;
+  std::string arr = "<m:eqArr>";
+  int non_empty_rows = 0;
+  for (const auto& row : rows) {
+    const auto cells = split_top_level(row, "&");
+    std::string row_xml;
+    bool first_cell = true;
+    for (const auto& cell : cells) {
+      std::string cell_xml;
+      if (!convert_inner(cell, cell_xml)) return false;
+      if (cell_xml.empty()) continue;
+      if (!first_cell) row_xml += "<m:r><m:t xml:space=\"preserve\"> </m:t></m:r>";
+      row_xml += cell_xml;
+      first_cell = false;
+    }
+    if (!row_xml.empty()) {
+      arr += "<m:e>" + row_xml + "</m:e>";
+      ++non_empty_rows;
+    }
+  }
+  if (non_empty_rows == 0) return false;
+  arr += "</m:eqArr>";
+  const bool delimited = env == "cases" || env == "pmatrix" || env == "bmatrix" || env == "vmatrix";
+  if (delimited) {
+    const char* beg = "{";
+    const char* end = "";
+    if (env == "pmatrix") { beg = "("; end = ")"; }
+    else if (env == "bmatrix") { beg = "["; end = "]"; }
+    else if (env == "vmatrix") { beg = "|"; end = "|"; }
+    out = "<m:d><m:dPr><m:begChr m:val=\"" + std::string(beg) + "\"/><m:endChr m:val=\"" +
+          std::string(end) + "\"/></m:dPr><m:e>" + arr + "</m:e></m:d>";
+  } else {
+    out = arr;
+  }
+  return true;
+}
+
+/// Converts a sequence that may contain `\begin{env}...\end{env}` blocks.
+bool convert_with_envs(const std::string& latex, std::string& out) {
+  out.clear();
+  size_t pos = 0;
+  while (pos < latex.size()) {
+    const size_t begin = latex.find("\\begin{", pos);
+    if (begin == std::string::npos) {
+      if (latex.find("\\end{", pos) != std::string::npos) return false;
+      std::string part;
+      if (!convert_inner(latex.substr(pos), part)) return false;
+      out += part;
+      break;
+    }
+    if (begin > pos) {
+      std::string part;
+      if (!convert_inner(latex.substr(pos, begin - pos), part)) return false;
+      out += part;
+    }
+    const size_t name_start = begin + 7;
+    const size_t name_end = latex.find('}', name_start);
+    if (name_end == std::string::npos) return false;
+    const std::string env = latex.substr(name_start, name_end - name_start);
+    const std::string end_tag = "\\end{" + env + "}";
+    // Find matching \end{env} accounting for nested identical environments.
+    size_t scan = name_end + 1;
+    int depth = 1;
+    size_t block_end = std::string::npos;
+    while (scan < latex.size()) {
+      const size_t next_begin = latex.find("\\begin{" + env + "}", scan);
+      const size_t next_end = latex.find(end_tag, scan);
+      if (next_end == std::string::npos) break;
+      if (next_begin != std::string::npos && next_begin < next_end) {
+        ++depth;
+        scan = next_begin + 7 + env.size() + 1;
+        continue;
+      }
+      if (--depth == 0) { block_end = next_end; break; }
+      scan = next_end + end_tag.size();
+    }
+    if (block_end == std::string::npos) return false;
+    const std::string body = latex.substr(name_end + 1, block_end - (name_end + 1));
+    std::string env_xml;
+    if (!convert_env(env, body, env_xml)) return false;
+    out += env_xml;
+    pos = block_end + end_tag.size();
+  }
+  return true;
+}
+
+bool convert_inner(const std::string& latex, std::string& out) {
+  bool only_space = true;
+  for (char c : latex) {
+    if (!std::isspace(static_cast<unsigned char>(c))) { only_space = false; break; }
+  }
+  if (only_space) { out.clear(); return true; }
+  LatexParser parser(latex);
+  return parser.parse_all(out);
+}
+
+}  // namespace
+
 std::string latex_to_omml(const std::string& latex) {
   if (latex.empty()) return {};
-  LatexParser parser(latex);
-  std::string omml;
-  return parser.parse(omml) ? omml : std::string();
+  std::string body;
+  if (!convert_with_envs(latex, body) || body.empty()) return {};
+  return "<m:oMath>" + body + "</m:oMath>";
 }
 
 bool can_convert_latex_to_omml(const std::string& latex) {

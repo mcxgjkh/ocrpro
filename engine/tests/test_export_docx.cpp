@@ -297,7 +297,7 @@ OCRPRO_TEST(latex_to_omml_common_structures) {
   CHECK(nested.find("<m:nor/>") != std::string::npos);
 
   // Unsupported / malformed input must fail instead of emitting invented math.
-  CHECK(latex_to_omml("\\begin{aligned}a&=b\\end{aligned}").empty());
+  CHECK(latex_to_omml("\\begin{tikzpicture}a\\end{tikzpicture}").empty());
   CHECK(latex_to_omml("\\frac{a}{b").empty());
   CHECK(latex_to_omml("x^").empty());
   CHECK(latex_to_omml("").empty());
@@ -320,10 +320,10 @@ OCRPRO_TEST(docx_formula_latex_renders_as_omml_and_falls_back_safely) {
   CHECK(xml.find("xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"") != std::string::npos);
 
   // Unsupported LaTeX stays visible as text, never silently dropped.
-  doc.pages[0].blocks[0].formula_latex = "\\begin{aligned}a&=b\\end{aligned}";
+  doc.pages[0].blocks[0].formula_latex = "\\begin{tikzpicture}a\\end{tikzpicture}";
   const std::string fallback = build_document_xml(doc, {});
   CHECK(fallback.find("<m:oMathPara>") == std::string::npos);
-  CHECK(fallback.find("aligned") != std::string::npos);
+  CHECK(fallback.find("tikzpicture") != std::string::npos);
 
   // Unrecognized formulas stay highlighted and are never converted to OMML.
   doc.pages[0].blocks[0].unrecognized = true;
@@ -331,4 +331,25 @@ OCRPRO_TEST(docx_formula_latex_renders_as_omml_and_falls_back_safely) {
   const std::string flagged = build_document_xml(doc, {});
   CHECK(flagged.find("<m:oMathPara>") == std::string::npos);
   CHECK(flagged.find("\u516c\u5f0f\u672a\u8bc6\u522b") != std::string::npos);
+}
+
+OCRPRO_TEST(latex_to_omml_environments_accents_and_style_commands) {
+  using exporter::latex_to_omml;
+  const std::string aligned = latex_to_omml("\\begin{aligned} a &= b \\\\ c &= d \\end{aligned}");
+  CHECK(aligned.find("<m:eqArr>") != std::string::npos);
+  CHECK(aligned.find("<m:num>") == std::string::npos);
+  CHECK(aligned.find(">a</m:t>") != std::string::npos);
+  CHECK(aligned.find("=d</m:t>") != std::string::npos);
+
+  const std::string cases = latex_to_omml("\\begin{cases} x & x>0 \\\\ -x & x\\le 0 \\end{cases}");
+  CHECK(cases.find("<m:eqArr>") != std::string::npos);
+  CHECK(cases.find("<m:d>") != std::string::npos);
+  CHECK(cases.find("\u2264") != std::string::npos);
+
+  const std::string accents = latex_to_omml("\\displaystyle \\dot{x} + \\hat{y} + \\mathcal{F} + \\ell");
+  CHECK(accents.find("<m:acc>") != std::string::npos);
+  CHECK(accents.find("\u02d9") != std::string::npos);
+  CHECK(accents.find("\u2113") != std::string::npos);
+  CHECK(accents.find("<m:nor/>") == std::string::npos);
+  CHECK(latex_to_omml("\\begin{unknownenv} a \\end{unknownenv}").empty());
 }
