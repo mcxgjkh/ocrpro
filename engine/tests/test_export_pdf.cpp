@@ -1,7 +1,12 @@
 #include "pdf/pdf_exporter.hpp"
 
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <set>
 #include <string>
 
+#include "pdf/ttf_font.hpp"
 #include "test_framework.hpp"
 #include "test_paths.hpp"
 
@@ -117,4 +122,69 @@ OCRPRO_TEST(pdf_export_rejects_invalid_requests) {
   }
   CHECK(threw);
   CHECK(!export_pdf(doc, ::ocrpro::test::temp_path("x.pdf"), fidelity_without_images).ok);
+}
+
+OCRPRO_TEST(truetype_subset_rewrites_glyphs_and_cmap) {
+  const std::filesystem::path font_path = "testdata/fonts/wqy_microhei_subset.ttf";
+  CHECK(std::filesystem::exists(font_path));
+  const TtfFont font = TtfFont::load(font_path.string(), 0);
+  CHECK(font.valid());
+  CHECK(font.units_per_em() == 2048 || font.units_per_em() == 1024 || font.units_per_em() > 0);
+  CHECK(font.glyph_for('A') != 0);
+  const uint32_t han = 0x4F60;  // 你
+  const uint16_t old_gid = font.glyph_for(han);
+  CHECK(old_gid != 0);
+
+  std::set<uint32_t> wanted = {'A', 'B', ' ', han, 0x597D};  // A B space 你 好
+  const TtfSubset subset = subset_truetype(font, wanted);
+  CHECK(!subset.font_bytes.empty());
+  CHECK(subset.font_bytes.size() < 120000);
+  CHECK(subset.codepoint_to_gid.count('A'));
+  CHECK(subset.codepoint_to_gid.count(han));
+  // Re-load the subset to ensure it is a valid sfnt with the remapped cmap.
+  const std::string out_path = ::ocrpro::test::temp_path("ocrpro_test_subset.ttf");
+  {
+    std::ofstream out(out_path, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(subset.font_bytes.data()),
+              static_cast<std::streamsize>(subset.font_bytes.size()));
+  }
+  const TtfFont reloaded = TtfFont::load(out_path, 0);
+  CHECK(reloaded.valid());
+  CHECK(reloaded.glyph_for('A') == subset.codepoint_to_gid.at('A'));
+  CHECK(reloaded.glyph_for(han) == subset.codepoint_to_gid.at(han));
+  CHECK(reloaded.advance_width(reloaded.glyph_for(han)) > 0);
+  CHECK(reloaded.glyph_for('Z') == 0);  // not in subset
+
+  const std::string encoded = subset.encode_hex("A\u4f60");
+  CHECK_EQ(encoded.size(), static_cast<size_t>(8));
+  CHECK(subset.tounicode_cmap().find("beginbfchar") != std::string::npos);
+  CHECK(subset.text_width("A\u4f60", 12.0) > 12.0);
+}
+
+OCRPRO_TEST(pdf_embeds_truetype_subset_when_font_available) {
+  Document doc = build_pdf_document();
+  PdfExportOptions options;
+  options.font_path = "testdata/fonts/wqy_microhei_subset.ttf";
+  const auto bytes = build_pdf(doc, options);
+  const std::string pdf(bytes.begin(), bytes.end());
+  CHECK(pdf.find("/CIDFontType2") != std::string::npos);
+  CHECK(pdf.find("/FontFile2") != std::string::npos);
+  CHECK(pdf.find("/Identity-H") != std::string::npos);
+  CHECK(pdf.find("/Length1 ") != std::string::npos);
+  CHECK(pdf.find("/STSong-Light") == std::string::npos);
+
+  // Fidelity mode also uses the embedded subset.
+  PdfExportOptions fidelity = options;
+  fidelity.fidelity = true;
+  fidelity.page_images.push_back(image::Image(100, 120, 3, 240));
+  const auto fbytes = build_pdf(doc, fidelity);
+  const std::string fpdf(fbytes.begin(), fbytes.end());
+  CHECK(fpdf.find("/CIDFontType2") != std::string::npos);
+  CHECK(fpdf.find("/Subtype /Image") != std::string::npos);
+
+  // Missing/broken font path falls back to the built-in CID font.
+  PdfExportOptions bad;
+  bad.font_path = "testdata/fonts/does_not_exist.ttf";
+  const auto fallback = build_pdf(doc, bad);
+  CHECK(std::string(fallback.begin(), fallback.end()).find("/STSong-Light") != std::string::npos);
 }

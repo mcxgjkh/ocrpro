@@ -101,3 +101,22 @@ OCRPRO_ONNXRUNTIME_LIB=OCRProData/Runtime/libonnxruntime.so \
 - **为什么导入图片后没有文字？** 当前未接入 OCR 模型，原图会保存但不生成结果；接入模型后才会产生 ODM 节点。
 - **为什么导出的 PDF 在某些阅读器中文显示不一样？** 当前未嵌入字体文件，使用阅读器内置 CJK 字体替换；文本层提取已验证正常。计划后续嵌入 TrueType 并按需子集化。
 - **能离线用吗？** 引擎与平台代码不含任何网络上传逻辑；模型下载是唯一网络行为（尚未接入 UI）。
+
+## PDF 中文字体嵌入（迭代 40）
+
+```bash
+python3 tools/fetch_fonts.py --font wqy-microhei        # 下载 Apache-2.0 文泉驿微米黑 TTC（SHA-256 校验）
+./build/ocrpro_cli export doc.json out.pdf --font OCRProData/Fonts/wqy-microhei.ttc
+# 或在 ODM export_settings.pdf_font_path 中指定字体路径
+```
+
+- 支持 TrueType（`glyf`）`.ttf` 与 `.ttc`（face 0）；CFF/OpenType（`OTTO`）不支持的会回退 STSong-Light 并在导出中保留文字层。
+- 导出时仅嵌入文档实际用到的字形（含复合字形依赖）与 ToUnicode 映射，PDF 可搜索/复制中文。
+- 保真 PDF（`--fidelity page1.png ...`）同样使用嵌入字体作为不可见文字层。
+
+## 公式识别与 OMML（迭代 39）
+
+```bash
+python3 tools/formula_ocr.py --odm in.json --out out.json   # 需要可选包 rapid-latex-ocr 与公式模型
+./build/ocrpro_cli export out.json out.docx                 # Formula 块的 LaTeX 自动转为 Word 公式 (OMML)
+```

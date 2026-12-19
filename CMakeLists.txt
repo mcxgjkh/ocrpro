@@ -37,6 +37,7 @@ add_library(ocrpro_core STATIC
   exporter/docx/docx_exporter.cpp
   exporter/formula/latex_omml.cpp
   exporter/pdf/pdf_exporter.cpp
+  exporter/pdf/ttf_font.cpp
   engine/core/sha256.cpp
   engine/interfaces/recognition.cpp
   engine/recognition/replay_backend.cpp

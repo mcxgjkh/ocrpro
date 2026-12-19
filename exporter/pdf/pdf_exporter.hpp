@@ -18,6 +18,10 @@ struct PdfExportOptions {
   /// Page images used as backgrounds in fidelity mode; index matches page.index.
   /// Required when fidelity = true.
   std::vector<image::Image> page_images;
+  /// Optional TrueType (.ttf/.ttc) font with CJK glyphs (`glyf` outlines). When set and
+  /// loadable, a glyph subset is embedded (CIDFontType2/Identity-H) so the PDF does not
+  /// depend on reader-installed CJK fonts. Empty or unreadable falls back to STSong-Light.
+  std::string font_path;
 };
 
 struct PdfExportResult {

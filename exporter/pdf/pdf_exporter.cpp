@@ -10,6 +10,8 @@
 
 #include <zlib.h>
 
+#include "pdf/ttf_font.hpp"
+
 namespace ocrpro::exporter {
 
 namespace {
@@ -42,6 +44,21 @@ std::vector<uint32_t> utf8_to_codepoints(const std::string& s) {
     i += len;
   }
   return out;
+}
+
+std::string utf8_of(uint32_t cp) {
+  std::string ch;
+  if (cp < 0x80) {
+    ch.push_back(static_cast<char>(cp));
+  } else if (cp < 0x800) {
+    ch.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+    ch.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+  } else {
+    ch.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+    ch.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+    ch.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+  }
+  return ch;
 }
 
 std::string utf16be_hex(const std::string& text, std::set<uint32_t>* used_codepoints) {
@@ -113,6 +130,10 @@ std::string deflate_bytes(const std::vector<uint8_t>& input) {
   return out;
 }
 
+std::string deflate_string(const std::string& input) {
+  return deflate_bytes(std::vector<uint8_t>(input.begin(), input.end()));
+}
+
 std::vector<uint8_t> image_to_rgb_bytes(const image::Image& img) {
   const size_t pixels = static_cast<size_t>(img.width) * img.height;
   if (img.channels == 3) return img.data;
@@ -144,12 +165,31 @@ std::string block_text(const odm::Page& page, const odm::LayoutBlock& block) {
   return out;
 }
 
+struct TextEncoder {
+  const TtfSubset* subset = nullptr;   // non-null -> embedded TrueType glyph IDs
+  std::set<uint32_t>* used = nullptr;  // used only for fallback CID/Unicode fonts
+
+  std::string hex(const std::string& text) const {
+    return subset ? subset->encode_hex(text) : utf16be_hex(text, used);
+  }
+  double char_width(uint32_t cp, double size) const {
+    if (!subset) return (cp < 0x80 ? (cp == ' ' ? 0.28 : 0.52) : 1.0) * size;
+    const auto it = subset->codepoint_to_gid.find(cp);
+    if (it != subset->codepoint_to_gid.end()) {
+      const auto adv = subset->gid_advance_1000.find(it->second);
+      return (adv == subset->gid_advance_1000.end() ? 1000.0 : adv->second) / 1000.0 * size;
+    }
+    return (cp < 0x80 ? (cp == ' ' ? 0.28 : 0.52) : 1.0) * size;
+  }
+};
+
 struct TextFlow {
   double page_width = kA4Width;
   double page_height = kA4Height;
   double margin = 50.0;
   double y = 0.0;
   std::string content;
+  TextEncoder encoder;
 
   void begin() {
     content += "BT\n";
@@ -162,40 +202,29 @@ struct TextFlow {
   void end() {
     if (!content.empty()) content += "ET\n";
   }
-  void line(const std::string& text, double size, double x, std::set<uint32_t>* used) {
+  void line(const std::string& text, double size, double x) {
     if (y - size * 1.25 < margin) new_page();
     y -= size * 1.25;
     char buf[128];
     std::snprintf(buf, sizeof(buf), "/F1 %.1f Tf\n1 0 0 1 %.2f %.2f Tm\n", size, x, y);
     content += buf;
-    content += "<" + utf16be_hex(text, used) + "> Tj\n";
+    content += "<" + encoder.hex(text) + "> Tj\n";
   }
-  void paragraph(const std::string& text, double size, double indent, std::set<uint32_t>* used) {
+  void paragraph(const std::string& text, double size, double indent) {
     const double usable = page_width - 2 * margin - indent;
     std::string line_text;
     double width = 0.0;
     for (uint32_t cp : utf8_to_codepoints(text)) {
-      std::string ch;
-      if (cp < 0x80) {
-        ch.push_back(static_cast<char>(cp));
-      } else if (cp < 0x800) {
-        ch.push_back(static_cast<char>(0xC0 | (cp >> 6)));
-        ch.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
-      } else {
-        ch.push_back(static_cast<char>(0xE0 | (cp >> 12)));
-        ch.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
-        ch.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
-      }
-      const double cw = (cp < 0x80 ? (cp == ' ' ? 0.28 : 0.52) : 1.0) * size;
+      const double cw = encoder.char_width(cp, size);
       if (width + cw > usable && !line_text.empty()) {
-        line(line_text, size, margin + indent, used);
+        line(line_text, size, margin + indent);
         line_text.clear();
         width = 0.0;
       }
-      line_text += ch;
+      line_text += utf8_of(cp);
       width += cw;
     }
-    if (!line_text.empty()) line(line_text, size, margin + indent, used);
+    if (!line_text.empty()) line(line_text, size, margin + indent);
   }
 };
 
@@ -228,6 +257,22 @@ struct BuiltPage {
   int image_obj = 0;
 };
 
+void collect_text_codepoints(const odm::Document& doc, std::set<uint32_t>& out) {
+  auto add = [&](const std::string& s) {
+    for (uint32_t cp : utf8_to_codepoints(s)) out.insert(cp);
+  };
+  for (const auto& page : doc.pages) {
+    for (const auto& n : page.nodes) add(n.text);
+    for (const auto& b : page.blocks) {
+      if (!b.formula_latex.empty()) add(b.formula_latex);
+      for (const auto& row : b.table_cells) {
+        for (const auto& cell : row) add(cell);
+      }
+    }
+  }
+  out.insert(' ');
+}
+
 }  // namespace
 
 std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions& options) {
@@ -236,12 +281,31 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
     throw std::invalid_argument("fidelity PDF requires one page image per page");
   }
 
+  // Optional TrueType CJK subset. Loading failure is not fatal: fall back to CID font.
+  TtfSubset embedded_subset;
+  bool embedded = false;
+  if (!options.font_path.empty()) {
+    try {
+      const TtfFont font = TtfFont::load(options.font_path, 0);
+      std::set<uint32_t> wanted;
+      collect_text_codepoints(doc, wanted);
+      embedded_subset = subset_truetype(font, wanted);
+      embedded = true;
+    } catch (const std::exception&) {
+      embedded = false;
+    }
+  }
+
   std::set<uint32_t> used_codepoints;
+  TextEncoder encoder;
+  encoder.subset = embedded ? &embedded_subset : nullptr;
+  encoder.used = &used_codepoints;
   std::vector<BuiltPage> built_pages;
 
   if (!options.fidelity) {
     for (const auto& page : doc.pages) {
       TextFlow flow;
+      flow.encoder = encoder;
       flow.begin();
       for (const auto& block : page.blocks) {
         const std::string text = block_text(page, block);
@@ -249,7 +313,7 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
           case odm::BlockType::Heading: {
             const int level = std::clamp(block.level <= 0 ? 1 : block.level, 1, 6);
             const double sizes[] = {20.0, 17.0, 15.0, 13.5, 12.5, 12.5};
-            flow.paragraph(text, sizes[level - 1], 0.0, &used_codepoints);
+            flow.paragraph(text, sizes[level - 1], 0.0);
             break;
           }
           case odm::BlockType::List: {
@@ -259,7 +323,7 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
               const std::string prefix =
                   n->ordered_list ? (std::to_string(n->list_number) + ". ") : std::string("\u2022 ");
               const double indent = 12.0 + std::max(0, n->list_level) * 14.0;
-              flow.paragraph(prefix + n->text, 11.5, indent, &used_codepoints);
+              flow.paragraph(prefix + n->text, 11.5, indent);
             }
             break;
           }
@@ -268,7 +332,7 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
             if (block.unrecognized) {
               formula = "[\u516c\u5f0f\u672a\u8bc6\u522b\uff0c\u8bf7\u6838\u5bf9\u539f\u56fe]";
             }
-            flow.paragraph(formula, 12.0, 24.0, &used_codepoints);
+            flow.paragraph(formula, 12.0, 24.0);
             break;
           }
           case odm::BlockType::Table: {
@@ -278,15 +342,15 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
                 if (i > 0) line_text += " | ";
                 line_text += row[i];
               }
-              flow.paragraph(line_text, 11.0, 12.0, &used_codepoints);
+              flow.paragraph(line_text, 11.0, 12.0);
             }
             break;
           }
           case odm::BlockType::Image:
-            flow.paragraph("[\u56fe\u50cf\u533a\u57df]", 11.0, 0.0, &used_codepoints);
+            flow.paragraph("[\u56fe\u50cf\u533a\u57df]", 11.0, 0.0);
             break;
           default:
-            flow.paragraph(text, 11.5, 0.0, &used_codepoints);
+            flow.paragraph(text, 11.5, 0.0);
             break;
         }
       }
@@ -318,7 +382,7 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
         char buf[128];
         std::snprintf(buf, sizeof(buf), "/F1 %.1f Tf\n1 0 0 1 %.2f %.2f Tm\n", size, x, y);
         content += buf;
-        content += "<" + utf16be_hex(n.text, &used_codepoints) + "> Tj\n";
+        content += "<" + encoder.hex(n.text) + "> Tj\n";
       }
       content += "ET\n";
       BuiltPage bp;
@@ -331,26 +395,60 @@ std::vector<uint8_t> build_pdf(const odm::Document& doc, const PdfExportOptions&
   }
 
   PdfWriter pdf;
-  // Object 1 catalog / 2 pages are reserved by the constructor.
-  // Object 3: Type0 font, 4: descendant CID font, 5: descriptor, 6: ToUnicode.
-  const int font_id = pdf.add_object(
-      "<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UTF16-H "
-      "/DescendantFonts [4 0 R] /ToUnicode 6 0 R >>");
-  pdf.add_object(
-      "<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light "
-      "/CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> "
-      "/FontDescriptor 5 0 R /DW 1000 >>");
-  pdf.add_object(
-      "<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 "
-      "/FontBBox [-25 -254 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 "
-      "/CapHeight 880 /StemV 93 >>");
-  const int tounicode_id = pdf.add_stream("", build_tounicode(used_codepoints));
-  (void)font_id;
-  (void)tounicode_id;
+  int font_id = 0;
+  if (embedded) {
+    const TtfSubset& s = embedded_subset;
+    const int font_file = pdf.add_stream(
+        "/Length1 " + std::to_string(s.font_bytes.size()) + " /Filter /FlateDecode",
+        deflate_bytes(s.font_bytes));
+    const int tounicode = pdf.add_stream("", s.tounicode_cmap());
+    std::string desc = "<< /Type /FontDescriptor /FontName /OCRProCJK /Flags 4 /FontBBox [" +
+                       std::to_string(s.bbox_1000[0]) + " " + std::to_string(s.bbox_1000[1]) + " " +
+                       std::to_string(s.bbox_1000[2]) + " " + std::to_string(s.bbox_1000[3]) +
+                       "] /ItalicAngle 0 /Ascent " + std::to_string(s.ascender_1000) +
+                       " /Descent " + std::to_string(s.descender_1000) + " /CapHeight " +
+                       std::to_string(s.cap_height_1000) + " /StemV 80 /FontFile2 " +
+                       std::to_string(font_file) + " 0 R >>";
+    const int descriptor = pdf.add_object(desc);
+    std::string widths = "[1 [";
+    uint16_t max_gid = 0;
+    for (const auto& kv : s.gid_advance_1000) max_gid = std::max(max_gid, kv.first);
+    for (uint16_t gid = 1; gid <= max_gid; ++gid) {
+      const auto it = s.gid_advance_1000.find(gid);
+      widths += std::to_string(it == s.gid_advance_1000.end() ? 0 : it->second);
+      if (gid != max_gid) widths += " ";
+    }
+    widths += "]]";
+    std::string cid = "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /OCRProCJK "
+                      "/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> "
+                      "/FontDescriptor " +
+                      std::to_string(descriptor) + " 0 R /CIDToGIDMap /Identity /DW 1000 /W " +
+                      widths + " >>";
+    const int cid_id = pdf.add_object(cid);
+    font_id = pdf.add_object("<< /Type /Font /Subtype /Type0 /BaseFont /OCRProCJK /Encoding /Identity-H "
+                             "/DescendantFonts [" + std::to_string(cid_id) + " 0 R] /ToUnicode " +
+                             std::to_string(tounicode) + " 0 R >>");
+  } else {
+    // Built-in CID font fallback (readers supply STSong-Light).
+    const int cid_id = pdf.add_object(
+        "<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light "
+        "/CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> "
+        "/FontDescriptor " + std::to_string(pdf.add_object("")) + " 0 R /DW 1000 >>");
+    // Fill the descriptor object deterministically (object ids are allocated in order).
+    pdf.set_object(cid_id - 1,
+                   "<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 "
+                   "/FontBBox [-25 -254 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 "
+                   "/CapHeight 880 /StemV 93 >>");
+    const int tounicode = pdf.add_stream("", build_tounicode(used_codepoints));
+    font_id = pdf.add_object(
+        "<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UTF16-H "
+        "/DescendantFonts [" + std::to_string(cid_id) + " 0 R] /ToUnicode " +
+        std::to_string(tounicode) + " 0 R >>");
+  }
 
   std::vector<int> page_object_ids;
   for (auto& bp : built_pages) {
-    std::string resources = "<< /Font << /F1 3 0 R >>";
+    std::string resources = "<< /Font << /F1 " + std::to_string(font_id) + " 0 R >>";
     if (bp.has_image) {
       const image::Image& img = options.page_images[&bp - built_pages.data()];
       const std::string compressed = deflate_bytes(image_to_rgb_bytes(img));

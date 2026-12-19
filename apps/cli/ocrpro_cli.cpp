@@ -37,7 +37,7 @@ int usage() {
   std::cout << "usage:\n"
                "  ocrpro_cli info <doc.json>\n"
                "  ocrpro_cli layout <in.json> <out.json>\n"
-               "  ocrpro_cli export <doc.json> <out.docx|out.pdf> [--preserve-layout] [--fidelity img...]\n"
+               "  ocrpro_cli export <doc.json> <out.docx|out.pdf> [--preserve-layout] [--fidelity img...] [--font font.ttf]\n"
                "  ocrpro_cli recognize <out.json> --det <det.onnx> --rec <rec.onnx> [--title t] <images...>\n";
   return 2;
 }
@@ -135,11 +135,13 @@ int main(int argc, char** argv) {
       const std::string out_path = argv[3];
       bool preserve_layout = false;
       bool fidelity = false;
+      std::string font_path;
       std::vector<std::string> images;
       for (int i = 4; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--preserve-layout") preserve_layout = true;
         else if (arg == "--fidelity") fidelity = true;
+        else if (arg == "--font" && i + 1 < argc) font_path = argv[++i];
         else images.push_back(arg);
       }
       if (out_path.size() >= 5 && out_path.substr(out_path.size() - 5) == ".docx") {
@@ -155,6 +157,7 @@ int main(int argc, char** argv) {
       }
       exporter::PdfExportOptions options;
       options.fidelity = fidelity;
+      options.font_path = font_path.empty() ? doc.export_settings.pdf_font_path : font_path;
       if (fidelity) {
         for (const auto& path : images) options.page_images.push_back(image::load(path));
       }
