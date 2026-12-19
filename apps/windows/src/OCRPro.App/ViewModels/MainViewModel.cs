@@ -191,6 +191,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
         return null;
     }
 
+    /// <summary>Imports a digital PDF through its native text layer (fast path, no OCR).</summary>
+    public void ImportPdfText(string nativeText, string sourceName)
+    {
+        try
+        {
+            var json = TextLayerDocumentBuilder.Build("OCR Pro PDF", nativeText, sourceName);
+            LoadJson(json, null);
+            Save();
+            Report($"PDF 文字层导入完成：{Nodes.Count} 页（未做版面重建）");
+        }
+        catch (Exception ex)
+        {
+            Report("PDF 文字层导入失败: " + ex.Message);
+        }
+    }
+
     public void RecognizeImage(string imagePath) => RecognizeImages(new[] { imagePath }, "OCR Pro");
 
     /// <summary>Recognizes one or more page images into a new multi-page ODM and saves it.</summary>

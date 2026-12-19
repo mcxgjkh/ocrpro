@@ -95,6 +95,10 @@ public static class NativeMethods
         IntPtr engine, IntPtr imagePaths, int imageCount,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string title);
 
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr ocrpro_pdf_extract_text(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string pdfPath);
+
     public static string PtrToUtf8AndFree(IntPtr ptr)
     {
         if (ptr == IntPtr.Zero) return "";

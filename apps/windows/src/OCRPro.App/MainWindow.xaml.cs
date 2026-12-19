@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using OCRPro.App.Services;
 using OCRPro.App.ViewModels;
+using OCRPro.Core.Services;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
 
@@ -105,13 +106,22 @@ public sealed partial class MainWindow : Window
         if (file is null) return;
         if (file.FileType.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
         {
-            ViewModel.Report($"正在渲染 PDF {file.Name} …");
             try
             {
-                var pages = await PdfPageRenderer.RenderAsync(file);
-                ViewModel.Report($"正在本地识别 {pages.Count} 页 …");
-                var pagePaths = pages.ToArray();
-                await Task.Run(() => ViewModel.RecognizeImages(pagePaths, "OCR Pro PDF"));
+                ViewModel.Report($"正在读取 PDF {file.Name} …");
+                var nativeText = await Task.Run(() => PdfTextLayerService.TryExtract(file.Path));
+                if (!string.IsNullOrWhiteSpace(nativeText))
+                {
+                    ViewModel.ImportPdfText(nativeText, file.Name);
+                }
+                else
+                {
+                    ViewModel.Report($"PDF 无文字层，正在渲染 {file.Name} …");
+                    var pages = await PdfPageRenderer.RenderAsync(file);
+                    ViewModel.Report($"正在本地识别 {pages.Count} 页 …");
+                    var pagePaths = pages.ToArray();
+                    await Task.Run(() => ViewModel.RecognizeImages(pagePaths, "OCR Pro PDF"));
+                }
             }
             catch (Exception ex)
             {

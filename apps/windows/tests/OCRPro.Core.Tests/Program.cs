@@ -77,6 +77,29 @@ Run("native_export_docx_and_pdf", () =>
     File.Delete(pdf);
 });
 
+Run("pdf_text_layer_extract_and_build_document", () =>
+{
+    using var service = OcrDocumentService.FromJson(SampleJson);
+    var pdf = Path.Combine(Path.GetTempPath(), "ocrpro_win_pdftext_" + Guid.NewGuid().ToString("N") + ".pdf");
+    try
+    {
+        service.ExportPdf(pdf);
+        var native = PdfTextLayerService.TryExtract(pdf);
+        Check(!string.IsNullOrWhiteSpace(native), "native text layer extracted");
+        Check(native!.Contains("原始文本"), "extracted text present");
+        var built = TextLayerDocumentBuilder.Build("pdf text", native, "unit.pdf");
+        using var imported = OcrDocumentService.FromJson(built);
+        Check(imported.PageCount == 1, "text-layer page count");
+        Check(imported.ToJson().Contains("原始文本"), "text-layer document contains text");
+        Check(PdfTextLayerService.TryExtract(Path.Combine(Path.GetTempPath(), "missing_" + Guid.NewGuid().ToString("N") + ".pdf")) is null,
+            "missing pdf returns null");
+    }
+    finally
+    {
+        if (File.Exists(pdf)) File.Delete(pdf);
+    }
+});
+
 Run("odm_model_roundtrip", () =>
 {
     var doc = OdmJson.Parse(SampleJson);

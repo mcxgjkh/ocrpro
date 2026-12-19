@@ -47,7 +47,7 @@ python3 -m unittest discover -s tools/tests -v
 OCRPRO_LIBRARY_PATH=$PWD/build/libocrpro.so dotnet run --project apps/windows/tests/OCRPro.Core.Tests
 ```
 
-结果：**8 组全部通过**（可选真实模型组需设置 OCRPRO_TEST_* 环境变量）：
+结果：**9 组全部通过**（可选真实模型组需设置 OCRPRO_TEST_* 环境变量）：
 1. 原生库版本与文档编辑/确认/撤销；
 2. 原生导出 DOCX/PDF 文件头检查；
 3. ODM 模型 JSON 往返；
@@ -55,7 +55,8 @@ OCRPRO_LIBRARY_PATH=$PWD/build/libocrpro.so dotnet run --project apps/windows/te
 5. 模型下载、SHA-256 校验、Range 断点续传、错误哈希拒绝、回滚；
 6. 共享模型注册表加载（仅 license_checked，直链解析，候选排除）；
 7. 逐文件 URL 模型下载；
-8. 原生 ONNX 引擎 P/Invoke 端到端（env 可选）。
+8. 原生 ONNX 引擎 P/Invoke 端到端（env 可选）；
+9. PDF 原生文字层提取与文字层 ODM 构建。
 
 ## 5. 导出集成校验
 
