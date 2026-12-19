@@ -4,6 +4,12 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 67)
+
+- **CLI 公式命令**：`ocrpro_cli formula <in.json> <out.json> --model-dir <dir> [--image-root dir] [--provider cpu|cuda|dml] [--threads n]`，按页面原图裁剪 Formula 块（4px 边距）回填 `formula_latex` 并输出候选/成功/失败/无图计数。
+- **C ABI**：`ocrpro_formula_recognizer_create/destroy`、`ocrpro_formula_recognize_rgb`（内存 RGB/灰度图→LaTeX+置信度）、`ocrpro_document_apply_formulas`（ODM 批量回填与计数）。
+- **验证**：CLI 在合成公式页上识别成功（`candidates=1 recognized=1`）；新增 2 项 C ABI 测试（参数校验 + env-gated 识别/回填），共 95 项 C++ 测试。
+
 ### Added (第三阶段 · 迭代 66)
 
 - **C++ 公式识别器**：`engine/formula/formula_recognizer.{hpp,cpp}` —— `IFormulaRecognizer` + `OnnxFormulaRecognizer`（image_resizer 自适应宽度循环、encoder、贪心自回归 decoder、BPE `tokenizer.json` 解码、LaTeX 空白清理）；精确移植 Pillow 8bpc 重采样（Bilinear/Lanczos-3）与 rapid_latex_ocr 预处理，真实合成公式页输出与 Python 实现**逐字符一致**。

@@ -3,10 +3,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iostream>
 #include <string>
 
 #include "test_framework.hpp"
 #include "test_paths.hpp"
+
+#include "image/image.hpp"
 
 OCRPRO_TEST(capi_version_and_error_handling) {
   CHECK(ocrpro_version() != nullptr);
@@ -129,4 +132,65 @@ OCRPRO_TEST(capi_engine_records_real_backend_and_rejects_unknown_provider) {
   CHECK(json.find("\"provider\": \"cpu\"") != std::string::npos);
   ocrpro_document_destroy(doc);
   ocrpro_engine_destroy(engine);
+}
+
+OCRPRO_TEST(capi_formula_argument_validation) {
+  CHECK(ocrpro_formula_recognizer_create(nullptr, "cpu", 1) == nullptr);
+  CHECK(std::strlen(ocrpro_last_error()) > 0);
+  const unsigned char pixel = 0;
+  CHECK(ocrpro_formula_recognize_rgb(nullptr, &pixel, 1, 1, 1, nullptr) == nullptr);
+  CHECK(ocrpro_document_apply_formulas(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                                       nullptr) == 0);
+  OcrproDocument* doc = ocrpro_document_create();
+  CHECK(ocrpro_document_apply_formulas(doc, nullptr, nullptr, nullptr, nullptr, nullptr,
+                                       nullptr) == 0);
+  ocrpro_document_destroy(doc);
+}
+
+OCRPRO_TEST(capi_formula_recognize_and_apply_when_model_available) {
+  const char* dir = std::getenv("OCRPRO_TEST_FORMULA_DIR");
+  if (!dir || !*dir) {
+    std::cout << "  SKIP: set OCRPRO_TEST_FORMULA_DIR to run\n";
+    return;
+  }
+  OcrproFormulaRecognizer* recognizer = ocrpro_formula_recognizer_create(dir, "cpu", 1);
+  REQUIRE(recognizer != nullptr);
+  const std::string image_path =
+      ocrpro::test::repo_path("testdata/original/formula/formula_notes_01.png");
+  if (!std::filesystem::exists(image_path)) {
+    ocrpro_formula_recognizer_destroy(recognizer);
+    return;
+  }
+  const ocrpro::image::Image page = ocrpro::image::load(image_path);
+  double confidence = 0.0;
+  char* latex = ocrpro_formula_recognize_rgb(recognizer, page.data.data(), page.width,
+                                             page.height, page.channels, &confidence);
+  REQUIRE(latex != nullptr);
+  const std::string latex_text(latex);
+  ocrpro_free(latex);
+  CHECK(latex_text.find("\\begin{array}") != std::string::npos);
+  CHECK(confidence > 0.0 && confidence <= 1.0);
+
+  const std::string doc_json =
+      "{\"odm_version\":\"1.1.0\",\"metadata\":{\"title\":\"formula\"},\"pages\":[{\"index\":0,"
+      "\"original_image\":\"" + image_path + "\",\"width\":900,\"height\":620,"
+      "\"layout_blocks\":[{\"id\":\"f1\",\"type\":\"formula\",\"bbox\":{\"x\":0,\"y\":0,"
+      "\"w\":900,\"h\":620}}],\"ocr_results\":[]}]}";
+  OcrproDocument* doc = ocrpro_document_from_json(doc_json.c_str());
+  REQUIRE(doc != nullptr);
+  int candidates = -1, recognized = -1, failed = -1, no_image = -1;
+  CHECK(ocrpro_document_apply_formulas(doc, recognizer, nullptr, &candidates, &recognized,
+                                       &failed, &no_image) == 1);
+  CHECK_EQ(candidates, 1);
+  CHECK_EQ(recognized, 1);
+  CHECK_EQ(failed, 0);
+  CHECK_EQ(no_image, 0);
+  char* out_json = ocrpro_document_to_json(doc, 0);
+  REQUIRE(out_json != nullptr);
+  const std::string text(out_json);
+  ocrpro_free(out_json);
+  CHECK(text.find("formula_latex") != std::string::npos);
+  CHECK(text.find("unrecognized\":true") == std::string::npos);
+  ocrpro_document_destroy(doc);
+  ocrpro_formula_recognizer_destroy(recognizer);
 }

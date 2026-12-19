@@ -1,6 +1,7 @@
 #include "capi/ocrpro_c_api.h"
 
 #include <cstdlib>
+#include <cmath>
 #include <cstring>
 #include <exception>
 #include <string>
@@ -9,6 +10,7 @@
 #include "document/odm.hpp"
 #include "exporter/docx/docx_exporter.hpp"
 #include "exporter/pdf/pdf_exporter.hpp"
+#include "formula/formula_recognizer.hpp"
 #include "core/time_utils.hpp"
 #include "image/image.hpp"
 #include "confidence/calibration.hpp"
@@ -23,6 +25,10 @@ struct OcrproDocument {
 
 struct OcrproEngine {
   std::unique_ptr<ocrpro::pipeline::OcrPipeline> pipeline;
+};
+
+struct OcrproFormulaRecognizer {
+  std::unique_ptr<ocrpro::formula::OnnxFormulaRecognizer> recognizer;
 };
 
 namespace {
@@ -323,6 +329,127 @@ char* ocrpro_pdf_extract_text(const char* pdf_path) {
     return out;
   } catch (...) {
     return nullptr;
+  }
+}
+
+OcrproFormulaRecognizer* ocrpro_formula_recognizer_create(const char* model_dir,
+                                                          const char* provider_name,
+                                                          int allow_cpu_fallback) {
+  clear_error();
+  if (!model_dir || !*model_dir) {
+    set_error("model_dir is empty");
+    return nullptr;
+  }
+  try {
+    const std::string dir(model_dir);
+    ocrpro::formula::FormulaRecognizerConfig config;
+    config.image_resizer_path = dir + "/image_resizer.onnx";
+    config.encoder_path = dir + "/encoder.onnx";
+    config.decoder_path = dir + "/decoder.onnx";
+    config.tokenizer_path = dir + "/tokenizer.json";
+    config.provider = ocrpro::recognition::execution_provider_from_string(
+        provider_name && *provider_name ? provider_name : "cpu");
+    config.allow_cpu_fallback = allow_cpu_fallback != 0;
+    std::string error;
+    auto recognizer = ocrpro::formula::OnnxFormulaRecognizer::create(config, &error);
+    if (!recognizer) {
+      set_error(error);
+      return nullptr;
+    }
+    auto* wrapper = new OcrproFormulaRecognizer();
+    wrapper->recognizer = std::move(recognizer);
+    return wrapper;
+  } catch (const std::exception& e) {
+    set_error(e.what());
+    return nullptr;
+  }
+}
+
+void ocrpro_formula_recognizer_destroy(OcrproFormulaRecognizer* recognizer) { delete recognizer; }
+
+char* ocrpro_formula_recognize_rgb(const OcrproFormulaRecognizer* recognizer,
+                                   const unsigned char* pixels, int width, int height,
+                                   int channels, double* out_confidence) {
+  clear_error();
+  if (!recognizer || !recognizer->recognizer || !pixels || width <= 0 || height <= 0 ||
+      (channels != 1 && channels != 3 && channels != 4)) {
+    set_error("invalid formula arguments");
+    return nullptr;
+  }
+  try {
+    const size_t total = static_cast<size_t>(width) * static_cast<size_t>(height) *
+                         static_cast<size_t>(channels);
+    std::vector<uint8_t> bytes(pixels, pixels + total);
+    const ocrpro::image::Image image =
+        ocrpro::image::from_raw(width, height, channels, std::move(bytes));
+    const auto result = recognizer->recognizer->recognize(image);
+    if (!result.ok || result.latex.empty()) {
+      set_error(result.error.empty() ? "formula not recognized" : result.error);
+      return nullptr;
+    }
+    if (out_confidence) *out_confidence = result.confidence;
+    return copy_string(result.latex);
+  } catch (const std::exception& e) {
+    set_error(e.what());
+    return nullptr;
+  } catch (...) {
+    set_error("unknown formula recognition error");
+    return nullptr;
+  }
+}
+
+int ocrpro_document_apply_formulas(OcrproDocument* doc,
+                                   const OcrproFormulaRecognizer* recognizer,
+                                   const char* image_root, int* out_candidates,
+                                   int* out_recognized, int* out_failed, int* out_no_image) {
+  clear_error();
+  if (!doc || !recognizer || !recognizer->recognizer) {
+    set_error("invalid formula apply arguments");
+    return 0;
+  }
+  try {
+    const std::string root = image_root ? image_root : "";
+    ocrpro::formula::FormulaCropFn crop = [&root](const ocrpro::odm::Page& page,
+                                                  const ocrpro::odm::LayoutBlock& block) {
+      const std::string& rel = page.original_image;
+      if (rel.empty()) return ocrpro::image::Image{};
+      std::vector<std::string> candidates;
+      if (!root.empty()) {
+        const char last = root.back();
+        candidates.push_back((last == '/' || last == '\\') ? root + rel : root + "/" + rel);
+      }
+      candidates.push_back(rel);
+      ocrpro::image::Image page_image;
+      for (const auto& candidate : candidates) {
+        try {
+          page_image = ocrpro::image::load(candidate);
+          break;
+        } catch (...) {
+        }
+      }
+      if (page_image.empty()) return ocrpro::image::Image{};
+      const int margin = 4;
+      int x0 = static_cast<int>(std::floor(block.bbox.x)) - margin;
+      int y0 = static_cast<int>(std::floor(block.bbox.y)) - margin;
+      int x1 = static_cast<int>(std::ceil(block.bbox.x + block.bbox.w)) + margin;
+      int y1 = static_cast<int>(std::ceil(block.bbox.y + block.bbox.h)) + margin;
+      x0 = std::max(0, std::min(x0, page_image.width));
+      y0 = std::max(0, std::min(y0, page_image.height));
+      x1 = std::max(0, std::min(x1, page_image.width));
+      y1 = std::max(0, std::min(y1, page_image.height));
+      if (x1 - x0 < 4 || y1 - y0 < 4) return ocrpro::image::Image{};
+      return ocrpro::image::crop(page_image, x0, y0, x1 - x0, y1 - y0);
+    };
+    const auto counters =
+        ocrpro::formula::apply_formula_recognizer(doc->doc, *recognizer->recognizer, crop);
+    if (out_candidates) *out_candidates = counters.candidates;
+    if (out_recognized) *out_recognized = counters.recognized;
+    if (out_failed) *out_failed = counters.failed;
+    if (out_no_image) *out_no_image = counters.no_image;
+    return 1;
+  } catch (const std::exception& e) {
+    set_error(e.what());
+    return 0;
   }
 }
 

@@ -1,4 +1,5 @@
 // Small CLI over the shared C++ core: layout raw OCR output, inspect and export ODM.
+#include <cmath>
 #include <fstream>
 #include <map>
 #include <iostream>
@@ -10,6 +11,7 @@
 #include "document/odm.hpp"
 #include "exporter/docx/docx_exporter.hpp"
 #include "exporter/pdf/pdf_exporter.hpp"
+#include "formula/formula_recognizer.hpp"
 #include "image/image.hpp"
 #include "layout/layout_analyzer.hpp"
 #include "pipeline/pipeline.hpp"
@@ -40,6 +42,7 @@ int usage() {
                "  ocrpro_cli info <doc.json>\n"
                "  ocrpro_cli layout <in.json> <out.json>\n"
                "  ocrpro_cli pdf-text <in.pdf>\n"
+               "  ocrpro_cli formula <in.json> <out.json> --model-dir <dir> [--image-root dir] [--provider cpu|cuda|dml] [--threads n]\n"
                "  ocrpro_cli export <doc.json> <out.docx|out.pdf> [--preserve-layout] [--fidelity img...] [--font font.ttf]\n"
                "  ocrpro_cli recognize <out.json> --det <det.onnx> --rec <rec.onnx> [--model-id id] [--title t] [--calibration cal.json] <images...>\n";
   return 2;
@@ -162,6 +165,83 @@ int main(int argc, char** argv) {
       }
       std::cout << "pages=" << layer.pages.size() << " chars=" << layer.char_count << "\n";
       std::cout << layer.joined() << "\n";
+      return 0;
+    }
+    if (cmd == "formula" && argc >= 4) {
+      // Fill ODM Formula blocks with LaTeX from a cropped region of the page image
+      // (plan task 7). Blocks without a usable image are left untouched; failures are
+      // marked unrecognized so the image evidence is kept (never invent a formula).
+      const std::string doc_path = argv[2];
+      const std::string out_path = argv[3];
+      const odm::Document doc = odm::Document::from_json(read_text(doc_path));
+      std::string model_dir, image_root, provider_name = "cpu";
+      int threads = 0;
+      bool allow_cpu_fallback = true;
+      for (int i = 4; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--model-dir" && i + 1 < argc) model_dir = argv[++i];
+        else if (arg == "--image-root" && i + 1 < argc) image_root = argv[++i];
+        else if (arg == "--provider" && i + 1 < argc) provider_name = argv[++i];
+        else if (arg == "--threads" && i + 1 < argc) threads = std::stoi(argv[++i]);
+        else if (arg == "--no-cpu-fallback") allow_cpu_fallback = false;
+      }
+      if (model_dir.empty()) {
+        std::cerr << "formula requires --model-dir <dir> (image_resizer/encoder/decoder/tokenizer)\n";
+        return 2;
+      }
+      formula::FormulaRecognizerConfig config;
+      config.image_resizer_path = model_dir + "/image_resizer.onnx";
+      config.encoder_path = model_dir + "/encoder.onnx";
+      config.decoder_path = model_dir + "/decoder.onnx";
+      config.tokenizer_path = model_dir + "/tokenizer.json";
+      config.threads = threads;
+      config.provider = recognition::execution_provider_from_string(provider_name);
+      config.allow_cpu_fallback = allow_cpu_fallback;
+      std::string create_error;
+      auto recognizer = formula::OnnxFormulaRecognizer::create(config, &create_error);
+      if (!recognizer) {
+        std::cerr << "formula recognizer init failed: " << create_error << "\n";
+        return 1;
+      }
+      std::string doc_dir;
+      const auto slash = doc_path.find_last_of("/\\");
+      if (slash != std::string::npos) doc_dir = doc_path.substr(0, slash + 1);
+
+      auto load_page = [&](const std::string& rel) -> image::Image {
+        if (rel.empty()) return {};
+        std::vector<std::string> candidates;
+        if (!image_root.empty()) candidates.push_back(image_root + "/" + rel);
+        candidates.push_back(rel);
+        if (!doc_dir.empty()) candidates.push_back(doc_dir + rel);
+        for (const auto& candidate : candidates) {
+          try {
+            return image::load(candidate);
+          } catch (...) {
+          }
+        }
+        return {};
+      };
+      formula::FormulaCropFn crop = [&](const odm::Page& page, const odm::LayoutBlock& block) {
+        const image::Image page_image = load_page(page.original_image);
+        if (page_image.empty()) return image::Image{};
+        const int margin = 4;
+        int x0 = static_cast<int>(std::floor(block.bbox.x)) - margin;
+        int y0 = static_cast<int>(std::floor(block.bbox.y)) - margin;
+        int x1 = static_cast<int>(std::ceil(block.bbox.x + block.bbox.w)) + margin;
+        int y1 = static_cast<int>(std::ceil(block.bbox.y + block.bbox.h)) + margin;
+        x0 = std::max(0, std::min(x0, page_image.width));
+        y0 = std::max(0, std::min(y0, page_image.height));
+        x1 = std::max(0, std::min(x1, page_image.width));
+        y1 = std::max(0, std::min(y1, page_image.height));
+        if (x1 - x0 < 4 || y1 - y0 < 4) return image::Image{};
+        return image::crop(page_image, x0, y0, x1 - x0, y1 - y0);
+      };
+      odm::Document out_doc = doc;
+      const formula::FormulaApplyCounters counters =
+          formula::apply_formula_recognizer(out_doc, *recognizer, crop);
+      write_text(out_path, out_doc.to_json(2));
+      std::cout << "candidates=" << counters.candidates << " recognized=" << counters.recognized
+                << " failed=" << counters.failed << " no_image=" << counters.no_image << "\n";
       return 0;
     }
     if (cmd == "layout" && argc >= 4) {

@@ -188,3 +188,9 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - 真实模型（env-gated）对合成公式页 `testdata/original/formula/formula_notes_01.png` 的 C++ 输出与 Python rapid_latex_ocr 输出逐字符一致；空白 64×64 图像返回 `blank formula image` 失败，不编造公式。
 - `normalize_latex_whitespace` 8 条样例与 Python `post_process` 输出一致；`apply_formula_recognizer` 计数与 `unrecognized` 语义测试通过。
 - 当前 C++ 单元测试 93 项通过。
+
+## 14. 第三阶段迭代 67（公式 CLI + C ABI）
+
+- CLI `formula`：对含 1 个 Formula 块（整页 bbox）的测试 ODM 运行真实模型，`candidates=1 recognized=1 failed=0 no_image=0`，输出的 `formula_latex` 与 Python rapid_latex_ocr 一致、`unrecognized=false`。
+- C ABI 测试：`capi_formula_argument_validation`（空指针/非法参数返回错误）、`capi_formula_recognize_and_apply_when_model_available`（env-gated：内存图→LaTeX、ODM 回填计数与 JSON 字段）。
+- 当前 C++ 单元测试 95 项通过。

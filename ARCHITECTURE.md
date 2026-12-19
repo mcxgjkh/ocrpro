@@ -80,4 +80,4 @@ OCRProData/
 
 - 不把任何模型二进制提交进仓库；模型目录与 APK/安装包分离。
 - 没有推理模型时，平台应用明确提示不可用，不生成演示性假结果。
-- 公式结构（LaTeX）已作为一等字段，但公式识别后端与 OMML 输出尚未接入（见 KNOWN_ISSUES）。
+- 公式结构（LaTeX）是一等字段：C++ `engine/formula` 的 `OnnxFormulaRecognizer`（迭代 66）提供图像→LaTeX 运行时识别，CLI `formula` 与 C ABI `ocrpro_formula_recognizer_*`/`ocrpro_formula_recognize_rgb`/`ocrpro_document_apply_formulas` 已暴露（迭代 67）；DOCX 导出支持 LaTeX→OMML 子集；平台 UI 绑定见 KNOWN_ISSUES。

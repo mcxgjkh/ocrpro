@@ -19,6 +19,7 @@ extern "C" {
 
 typedef struct OcrproDocument OcrproDocument;
 typedef struct OcrproEngine OcrproEngine;
+typedef struct OcrproFormulaRecognizer OcrproFormulaRecognizer;
 
 /* Engine version, e.g. "0.1.0". Static string, do not free. */
 OCRPRO_API const char* ocrpro_version(void);
@@ -103,6 +104,39 @@ OCRPRO_API OcrproDocument* ocrpro_engine_process_images(OcrproEngine* engine,
  * has no usable text layer (scanned PDFs) or cannot be parsed.
  */
 OCRPRO_API char* ocrpro_pdf_extract_text(const char* pdf_path);
+
+/*
+ * Formula recognizer (RapidLaTeXOCR ONNX: image_resizer/encoder/decoder + tokenizer).
+ * `model_dir` contains image_resizer.onnx, encoder.onnx, decoder.onnx, tokenizer.json.
+ * `provider_name` is one of cpu|cuda|tensorrt|openvino|dml|winml (NULL = cpu).
+ * Returns NULL on failure and sets last error.
+ */
+OCRPRO_API OcrproFormulaRecognizer* ocrpro_formula_recognizer_create(
+    const char* model_dir, const char* provider_name, int allow_cpu_fallback);
+OCRPRO_API void ocrpro_formula_recognizer_destroy(OcrproFormulaRecognizer* recognizer);
+
+/*
+ * Recognize a cropped formula image (interleaved 8-bit pixels, channels 1/3/4).
+ * Returns a malloc'd LaTeX UTF-8 string (free with ocrpro_free) or NULL on failure
+ * (blank crop, model failure, empty output). `out_confidence` may be NULL; when a
+ * formula is returned it receives the mean top-1 probability (0..1).
+ */
+OCRPRO_API char* ocrpro_formula_recognize_rgb(const OcrproFormulaRecognizer* recognizer,
+                                              const unsigned char* pixels, int width, int height,
+                                              int channels, double* out_confidence);
+
+/*
+ * Fill ODM Formula blocks that have no formula_latex yet and are not unrecognized,
+ * cropping each block from the page's original_image (relative to image_root when
+ * given; otherwise the stored path). Blocks without a usable image are left untouched;
+ * failed recognitions set `unrecognized` (never invent a formula).
+ * Returns 1 on success (counters written when non-NULL), 0 on invalid arguments.
+ */
+OCRPRO_API int ocrpro_document_apply_formulas(OcrproDocument* doc,
+                                              const OcrproFormulaRecognizer* recognizer,
+                                              const char* image_root, int* out_candidates,
+                                              int* out_recognized, int* out_failed,
+                                              int* out_no_image);
 
 #ifdef __cplusplus
 }
