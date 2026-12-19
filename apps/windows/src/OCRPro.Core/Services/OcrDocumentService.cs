@@ -85,6 +85,25 @@ public sealed class OcrDocumentService : IDisposable
         }
     }
 
+    /// <summary>
+    /// Fills Formula blocks that have no LaTeX yet (cropping each block from the page's
+    /// original_image, resolved relative to <paramref name="imageRoot"/> when non-empty).
+    /// Failed recognitions are marked unrecognized; a formula is never fabricated.
+    /// </summary>
+    public FormulaApplyCounts ApplyFormulas(FormulaRecognizerService recognizer, string imageRoot = "")
+    {
+        EnsureNotDisposed();
+        if (recognizer is null) throw new ArgumentNullException(nameof(recognizer));
+        var ok = NativeMethods.ocrpro_document_apply_formulas(
+            _handle, recognizer.Handle, imageRoot,
+            out var candidates, out var recognized, out var failed, out var noImage);
+        if (ok == 0)
+        {
+            throw new InvalidOperationException($"公式回填失败: {NativeMethods.LastError}");
+        }
+        return new FormulaApplyCounts(candidates, recognized, failed, noImage);
+    }
+
     public void ExportPdf(string path, IEnumerable<string>? fidelityPageImages = null)
     {
         EnsureNotDisposed();

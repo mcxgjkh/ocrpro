@@ -194,3 +194,9 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - CLI `formula`：对含 1 个 Formula 块（整页 bbox）的测试 ODM 运行真实模型，`candidates=1 recognized=1 failed=0 no_image=0`，输出的 `formula_latex` 与 Python rapid_latex_ocr 一致、`unrecognized=false`。
 - C ABI 测试：`capi_formula_argument_validation`（空指针/非法参数返回错误）、`capi_formula_recognize_and_apply_when_model_available`（env-gated：内存图→LaTeX、ODM 回填计数与 JSON 字段）。
 - 当前 C++ 单元测试 95 项通过。
+
+## 15. 第三阶段迭代 68（公式平台绑定）
+
+- .NET 测试新增 2 组：`formula_recognizer_rejects_missing_model_dir`（缺失模型目录必须抛错）、`formula_recognizer_applies_to_formula_block_when_models_available`（env-gated：真实模型对合成公式页回填，candidates=1 / recognized=1 / failed=0，JSON 含 `formula_latex` 与 `\begin{array}`）；共 12 组通过。
+- Android JNI 新增 4 个公式函数与 Kotlin `FormulaService`；本地无 Android SDK，仅由 CI 构建验证（未真机运行）。
+- C++ 95 项、Python 68 项（上一迭代结果，本迭代未改动 C++/Python 逻辑）。

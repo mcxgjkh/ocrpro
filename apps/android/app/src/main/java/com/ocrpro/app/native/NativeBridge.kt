@@ -55,4 +55,30 @@ object NativeBridge {
 
     /** Extracts a PDF native text layer (pages separated by '\f'); null if scanned/unsupported. */
     external fun pdfExtractText(pdfPath: String): String?
+
+    // Formula recognizer (RapidLaTeXOCR ONNX: image_resizer + encoder + decoder + tokenizer)
+    external fun formulaCreate(modelDir: String, provider: String, allowCpuFallback: Boolean): Long
+    external fun formulaDestroy(handle: Long)
+
+    /**
+     * Recognizes a cropped formula image (interleaved 8-bit pixels, channels 1/3/4).
+     * Returns LaTeX or null on failure (blank crop / model error / empty output).
+     */
+    external fun formulaRecognizeRgb(
+        handle: Long,
+        pixels: ByteArray,
+        width: Int,
+        height: Int,
+        channels: Int,
+    ): String?
+
+    /**
+     * Fills ODM Formula blocks from the document handle using the page original images.
+     * Returns [candidates, recognized, failed, noImage] or null on error.
+     */
+    external fun documentApplyFormulas(
+        docHandle: Long,
+        formulaHandle: Long,
+        imageRoot: String,
+    ): IntArray?
 }

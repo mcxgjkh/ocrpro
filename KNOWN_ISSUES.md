@@ -17,7 +17,7 @@
 | --- | --- | --- | --- |
 | H1 | 图片/PDF→原生 ONNX→ODM→编辑器全链路代码与模型下载 UI 已实现（Android 直链/续传；Windows 运行时与注册表复制+注册表加载）；未在真机/桌面实际运行验证 | 部署配置错误时会明确提示 | 基本解决（待运行验证） |
 | H2 | PDF 导入：Android/Windows 均先走 C++ 原生文字层提取（数字版 PDF 一页一段直建 ODM，无版面坐标还原），扫描版再渲染+OCR | 数字版 PDF 无版面还原且未真机/桌面验证 | 基本解决（双端文字层） |
-| H3 | 公式：RapidLaTeXOCR ONNX 后端工具已接入（剪裁公式块→LaTeX），DOCX 可转 OMML（支持子集）；未接入 App 运行时、PDF 仍文本排版、复杂公式有字符混淆、无公式准确率统计 | 端到端工具链可用，平台内一键识别未接 | 部分解决 |
+| H3 | 公式：C++ `OnnxFormulaRecognizer` 已接入运行时（CLI/C ABI/JNI/PInvoke，双端服务可调用，迭代 66-68），DOCX 可转 OMML（支持子集）；平台 UI 一键触发按钮未接、PDF 仍文本排版、复杂公式有字符混淆、无公式准确率统计 | C++ 运行时与双端绑定可用，UI 入口待接 | 部分解决 |
 | H4 | PDF 默认仍使用 STSong-Light 回退（未传 `--font`/`pdf_font_path` 时）；提供 TTF/TTC 时已嵌入 TrueType 子集（含 CFF/OTF 不支持，会回退） | 默认不嵌字仍依赖阅读器；Android/Windows UI 尚未传字体路径 | 基本解决（可配置嵌入） |
 | H5 | DOCX 图片块已内嵌裁剪原图（迭代 38）；PDF 中图片块仍为占位文本 | PDF 图文混排丢图片 | 部分解决 |
 | H6 | Android 已接入 Room（文档/节点索引与全文搜索）与 WorkManager 后台识别/重试/进度；ODM 原文仍以 JSON 文件为准，Room 为可重建索引；未真机验证 | 需真机验证后台进程被杀后的恢复 | 基本解决（待真机） |

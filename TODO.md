@@ -58,7 +58,7 @@
 - [x] 任务 4 模型生产门禁：`tools/model_gate.py` + `ml/models/gate_evidence/*.json` + `MODEL_GATE_REPORT.md`（artifact_verified 9 / runtime_verified 8 / benchmark_verified 0 / deployment_ready 0 / production 0 / experimental 2）；补齐 `verified_human` 基准、跨书写者与速度/回归证据前不得进入 deployment_ready。
 - [ ] 任务 5 Windows GPU：外部实测已记录（CUDA 可运行但性能异常、DML 可用需 ≥1.15.4、TensorRT 缺运行时）；异步流水线/显存监控/OOM 降级/CUDA 性能诊断/WinML 实测仍缺。
 - [ ] 任务 6 Android 真机测试：阻塞（无真机）。
-- [x] 任务 7 公式识别进入运行时：`IFormulaRecognizer`/`OnnxFormulaRecognizer`（C++ ONNX，Pillow 兼容预处理，输出与 Python 逐字符一致，迭代 66）+ CLI `formula` + C ABI（迭代 67）；Android/Windows 平台绑定（JNI/PInvoke）待接入。
+- [x] 任务 7 公式识别进入运行时：`IFormulaRecognizer`/`OnnxFormulaRecognizer`（C++ ONNX，Pillow 兼容预处理，输出与 Python 逐字符一致，迭代 66）+ CLI `formula` + C ABI（迭代 67）+ Android JNI/`FormulaService`、Windows P/Invoke/`FormulaRecognizerService`/`ApplyFormulas`（迭代 68）；平台 UI 一键触发按钮仍待接。
 - [ ] 任务 8 布局模型优化：PP-DocLayoutV3 已接入；V4 对比、笔记布局/表格/批注/公式区域误判未做。
 - [ ] 任务 9 编辑器与导出验收：双端代码完成（CI 构建）；真机/桌面实际验收阻塞。
 - [ ] 任务 10 发布准备：许可证/部署/签名与打包脚本已有；签名 APK 与 Windows 安装包实测阻塞。

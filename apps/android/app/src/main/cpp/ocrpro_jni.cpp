@@ -168,4 +168,55 @@ JNIEXPORT jstring JNICALL Java_com_ocrpro_app_native_NativeBridge_pdfExtractText
   return to_jstring(env, result);
 }
 
+JNIEXPORT jlong JNICALL Java_com_ocrpro_app_native_NativeBridge_formulaCreate(
+    JNIEnv* env, jobject, jstring model_dir, jstring provider, jboolean allow_cpu_fallback) {
+  const std::string dir = to_string(env, model_dir);
+  const std::string prov = to_string(env, provider);
+  OcrproFormulaRecognizer* recognizer = ocrpro_formula_recognizer_create(
+      dir.c_str(), prov.c_str(), allow_cpu_fallback ? 1 : 0);
+  return reinterpret_cast<jlong>(recognizer);
+}
+
+JNIEXPORT void JNICALL Java_com_ocrpro_app_native_NativeBridge_formulaDestroy(
+    JNIEnv*, jobject, jlong handle) {
+  ocrpro_formula_recognizer_destroy(reinterpret_cast<OcrproFormulaRecognizer*>(handle));
+}
+
+JNIEXPORT jstring JNICALL Java_com_ocrpro_app_native_NativeBridge_formulaRecognizeRgb(
+    JNIEnv* env, jobject, jlong handle, jbyteArray pixels, jint width, jint height,
+    jint channels) {
+  auto* recognizer = reinterpret_cast<OcrproFormulaRecognizer*>(handle);
+  if (!recognizer || !pixels) return nullptr;
+  const jsize length = env->GetArrayLength(pixels);
+  std::vector<unsigned char> buffer(static_cast<size_t>(length));
+  if (length > 0) {
+    env->GetByteArrayRegion(pixels, 0, length, reinterpret_cast<jbyte*>(buffer.data()));
+  }
+  double confidence = 0.0;
+  char* latex = ocrpro_formula_recognize_rgb(recognizer, buffer.data(), width, height, channels,
+                                             &confidence);
+  if (!latex) return nullptr;
+  std::string result(latex);
+  ocrpro_free(latex);
+  return to_jstring(env, result);
+}
+
+JNIEXPORT jintArray JNICALL Java_com_ocrpro_app_native_NativeBridge_documentApplyFormulas(
+    JNIEnv* env, jobject, jlong doc_handle, jlong formula_handle, jstring image_root) {
+  auto* doc = reinterpret_cast<OcrproDocument*>(doc_handle);
+  auto* recognizer = reinterpret_cast<OcrproFormulaRecognizer*>(formula_handle);
+  const std::string root = to_string(env, image_root);
+  int candidates = 0, recognized = 0, failed = 0, no_image = 0;
+  if (!ocrpro_document_apply_formulas(doc, recognizer, root.c_str(), &candidates, &recognized,
+                                      &failed, &no_image)) {
+    return nullptr;
+  }
+  jint values[4] = {static_cast<jint>(candidates), static_cast<jint>(recognized),
+                    static_cast<jint>(failed), static_cast<jint>(no_image)};
+  jintArray result = env->NewIntArray(4);
+  if (!result) return nullptr;
+  env->SetIntArrayRegion(result, 0, 4, values);
+  return result;
+}
+
 }  // extern "C"

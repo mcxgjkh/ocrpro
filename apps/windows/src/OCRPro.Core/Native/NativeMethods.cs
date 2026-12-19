@@ -105,6 +105,26 @@ public static class NativeMethods
     public static extern IntPtr ocrpro_pdf_extract_text(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string pdfPath);
 
+    // Formula recognizer (RapidLaTeXOCR ONNX: image_resizer + encoder + decoder + tokenizer)
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr ocrpro_formula_recognizer_create(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string modelDir,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string provider, int allowCpuFallback);
+
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void ocrpro_formula_recognizer_destroy(IntPtr recognizer);
+
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr ocrpro_formula_recognize_rgb(
+        IntPtr recognizer, byte[] pixels, int width, int height, int channels,
+        out double confidence);
+
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int ocrpro_document_apply_formulas(
+        IntPtr doc, IntPtr recognizer,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string imageRoot,
+        out int candidates, out int recognized, out int failed, out int noImage);
+
     public static string PtrToUtf8AndFree(IntPtr ptr)
     {
         if (ptr == IntPtr.Zero) return "";

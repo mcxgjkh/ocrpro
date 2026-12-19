@@ -250,6 +250,41 @@ Run("native_onnx_engine_end_to_end_when_models_available", () =>
     Check(json.Contains("Newton") || json.Contains("Force"), "native ocr recognized text");
 });
 
+Run("formula_recognizer_rejects_missing_model_dir", () =>
+{
+    var threw = false;
+    try
+    {
+        using var _ = new FormulaRecognizerService(Path.Combine("does", "not", "exist"));
+    }
+    catch (InvalidOperationException)
+    {
+        threw = true;
+    }
+    Check(threw, "missing formula model dir must fail explicitly");
+});
+
+Run("formula_recognizer_applies_to_formula_block_when_models_available", () =>
+{
+    var dir = Environment.GetEnvironmentVariable("OCRPRO_TEST_FORMULA_DIR");
+    var image = Path.Combine("testdata", "original", "formula", "formula_notes_01.png");
+    if (string.IsNullOrEmpty(dir) || !File.Exists(image)) return; // env-gated optional
+    using var recognizer = new FormulaRecognizerService(dir);
+    var docJson =
+        "{\"odm_version\":\"1.1.0\",\"metadata\":{\"title\":\"formula\"},\"pages\":[{\"index\":0," +
+        "\"original_image\":\"" + image.Replace("\\", "/") + "\",\"width\":900,\"height\":620," +
+        "\"layout_blocks\":[{\"id\":\"f1\",\"type\":\"formula\",\"bbox\":{\"x\":0,\"y\":0,\"w\":900,\"h\":620}}]," +
+        "\"ocr_results\":[]}]}";
+    using var doc = OcrDocumentService.FromJson(docJson);
+    var counts = doc.ApplyFormulas(recognizer);
+    Check(counts.Candidates == 1, "formula candidates");
+    Check(counts.Recognized == 1, "formula recognized");
+    Check(counts.Failed == 0, "formula failed");
+    var json = doc.ToJson(0);
+    Check(json.Contains("formula_latex"), "formula_latex present");
+    Check(json.Contains("\\begin{array}"), "formula latex content");
+});
+
 Console.WriteLine(failures == 0 ? "\nAll Windows core tests passed." : $"\n{failures} check(s) failed.");
 return failures == 0 ? 0 : 1;
 

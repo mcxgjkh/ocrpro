@@ -4,6 +4,12 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 68)
+
+- **Android 绑定**：JNI 新增 `formulaCreate/formulaDestroy/formulaRecognizeRgb/documentApplyFormulas`；Kotlin `FormulaService`（模型目录校验、单块识别、ODM 公式块回填，失败返回明确错误）。
+- **Windows 绑定**：P/Invoke 新增公式接口；`FormulaRecognizerService`（识别+置信度、Dispose）与 `OcrDocumentService.ApplyFormulas`；新增 2 组 .NET 测试（缺失模型目录报错、env-gated 真实模型回填），共 12 组通过。
+- 平台 UI 一键按钮仍未接入（阻塞于真机/桌面运行验证）。
+
 ### Added (第三阶段 · 迭代 67)
 
 - **CLI 公式命令**：`ocrpro_cli formula <in.json> <out.json> --model-dir <dir> [--image-root dir] [--provider cpu|cuda|dml] [--threads n]`，按页面原图裁剪 Formula 块（4px 边距）回填 `formula_latex` 并输出候选/成功/失败/无图计数。
