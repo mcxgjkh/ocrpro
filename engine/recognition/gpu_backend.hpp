@@ -17,12 +17,13 @@ enum class ExecutionProvider {
   TensorRT,
   OpenVINO,
   DirectML,
+  WinML,
   Xnnpack,
   Nnapi,
 };
 
 const char* to_string(ExecutionProvider provider);
-/// Parses "cpu" | "cuda" | "tensorrt" | "openvino" | "dml" | "xnnpack" | "nnapi".
+/// Parses "cpu" | "cuda" | "tensorrt" | "openvino" | "dml" | "winml" | "xnnpack" | "nnapi".
 /// Unknown names fall back to Cpu and set `*recognized` to false when provided.
 ExecutionProvider execution_provider_from_string(const std::string& name, bool* recognized = nullptr);
 

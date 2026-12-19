@@ -65,6 +65,9 @@ target_include_directories(ocrpro_core PUBLIC
 )
 
 target_link_libraries(ocrpro_core PUBLIC ZLIB::ZLIB ${CMAKE_DL_LIBS})
+if(WIN32)
+  target_link_libraries(ocrpro_core PUBLIC version)
+endif()
 
 target_compile_features(ocrpro_core PUBLIC cxx_std_20)
 

@@ -43,6 +43,23 @@
 - [ ] P3 Windows GPU 高性能：Backend Manager/批量识别/预热已实现（迭代 52/55）；**真实 GPU 实测、异步流水线、显存管理、多页并行仍未完成（本沙箱无 GPU 硬件）**。
 - [x] P4（部分，迭代 56）：布局神经网络已接入（PP-DocLayoutV3 ONNX → ODM 块）；**公式模型仍只在 Python 工具链、未进运行时；布局分类准确率无真值未测**。
 - [ ] P5 Android 轻量化：模型分级/provider 选择/CPU 回退/量化评估已实现（迭代 57）；**真机测试与 NNAPI/XNNPACK 实测仍缺**。
-- [ ] P6 编辑器与导出完善：自动保存、重做、批量确认、导出验收。
+- [x] P6 编辑器与导出完善（迭代 58）：重做、批量确认、自动保存；导出验收通过（仅 CI 构建验证）。
 - [ ] P7 双平台自主优化：自动测试、样本回归、错误分类、版本比较与回滚。
-- [ ] P8 发布准备：安装包/APK、模型管理、许可证、兼容性测试。
+- [x] P8 发布准备（迭代 60）：许可证清单、部署文档、签名/打包脚本（无签名安装包与真机兼容性报告）。
+
+## 第三阶段（真实手写泛化、GPU 实测、双平台验收与生产化）
+
+- [x] 任务 0 文档一致性：README/PROJECT_STATUS/ARCHITECTURE/OCR_EVALUATION/NEURAL_NETWORK_STRATEGY/MODEL_EXPERIMENT_LOG/TODO 与代码核对（迭代 61）。
+- [x] 错误不得伪装为空结果：检测失败经调用级 `DetectResult.error` 抛错，整页识别全失败抛错，部分失败计入 `primary_failures`；DirectML.dll 版本门禁（≥1.13，实测 1.15.4）；WinML 枚举（迭代 61）。
+- [x] 多页并发 `pipeline::process_pages` + CLI `--page-threads`；真实 8 页 CPU 实测 1/2/4 线程输出逐节点一致（迭代 61）。
+- [ ] 任务 1 真实手写数据与基准：预标注/临时参考/本地校对工具已具备；**`verified_human` 人工核实标注与框/版面/公式标注为阻塞项（需人工参与）**。
+- [ ] 任务 2 候选识别模型对比（中/英/混合/数字符号/长行）：PP-OCRv5/v6 与 CTC-CRNN 有合成集与 `user_provided` 参考对比；SVTR、Transformer+CTC、TrOCR 未接入；真实手写评估受标注阻塞。
+- [ ] 任务 3 真实数据训练和微调：合成预训练+微调/冻结对照已完成（基线）；真实手写数据微调为阻塞项（需真实标签）。
+- [ ] 任务 4 模型生产门禁：注册表 8 validated / 2 experimental（无 deployment_ready）；门禁检查工具待补。
+- [ ] 任务 5 Windows GPU：外部实测已记录（CUDA 可运行但性能异常、DML 可用需 ≥1.15.4、TensorRT 缺运行时）；异步流水线/显存监控/OOM 降级/CUDA 性能诊断/WinML 实测仍缺。
+- [ ] 任务 6 Android 真机测试：阻塞（无真机）。
+- [ ] 任务 7 公式识别进入运行时：RapidLaTeXOCR 位于 Python 工具链；C++ `IFormulaRecognizer` 未实现。
+- [ ] 任务 8 布局模型优化：PP-DocLayoutV3 已接入；V4 对比、笔记布局/表格/批注/公式区域误判未做。
+- [ ] 任务 9 编辑器与导出验收：双端代码完成（CI 构建）；真机/桌面实际验收阻塞。
+- [ ] 任务 10 发布准备：许可证/部署/签名与打包脚本已有；签名 APK 与 Windows 安装包实测阻塞。
+- [x] 任务 11 AI 自主持续迭代：每轮分析→修改→编译→测试→回归→日志。

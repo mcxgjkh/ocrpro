@@ -1,9 +1,14 @@
 #include "pipeline/pipeline.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cmath>
+#include <exception>
+#include <mutex>
 #include <stdexcept>
+#include <thread>
+#include <vector>
 
 #include "core/time_utils.hpp"
 #include "layout/neural_layout.hpp"
@@ -49,12 +54,12 @@ TextKind infer_kind(const std::string& text, TextKind fallback) {
   return TextKind::Other;
 }
 
-std::vector<detection::DetectedRegion> detect_regions(
+detection::DetectResult detect_regions(
     const image::Image& processed, const detection::ITextDetector& detector,
     const detection::TextDetectorOptions& opts, const PipelineConfig& config) {
   const int max_side = std::max(processed.width, processed.height);
   if (!config.enable_tiling || max_side <= config.max_tile_side) {
-    return detector.detect(processed, opts);
+    return detector.detect_checked(processed, opts);
   }
   const auto tiles = image::plan_tiles(processed.width, processed.height, config.max_tile_side,
                                        config.tile_overlap);
@@ -66,7 +71,13 @@ std::vector<detection::DetectedRegion> detect_regions(
     const int w = static_cast<int>(t.rect.w);
     const int h = static_cast<int>(t.rect.h);
     const image::Image crop = image::crop(processed, x, y, w, h);
-    const auto regions = detector.detect(crop, opts);
+    const auto tile_result = detector.detect_checked(crop, opts);
+    if (!tile_result.error.empty()) {
+      detection::DetectResult failed;
+      failed.error = tile_result.error;
+      return failed;
+    }
+    const auto& regions = tile_result.regions;
     tile_boxes[i].reserve(regions.size());
     for (const auto& r : regions) {
       // Tile-local coordinates; merge_tile_boxes shifts them back to page space.
@@ -74,16 +85,16 @@ std::vector<detection::DetectedRegion> detect_regions(
     }
   }
   const auto merged = image::merge_tile_boxes(tiles, tile_boxes);
-  std::vector<detection::DetectedRegion> out;
-  out.reserve(merged.size());
+  detection::DetectResult result;
+  result.regions.reserve(merged.size());
   for (const auto& r : merged) {
     detection::DetectedRegion d;
     d.rect = r;
     d.score = 1.0;
     d.quad = detection::rect_to_quad(r);
-    out.push_back(std::move(d));
+    result.regions.push_back(std::move(d));
   }
-  return out;
+  return result;
 }
 
 }  // namespace
@@ -141,7 +152,12 @@ odm::Page OcrPipeline::process_page(const image::Image& original, int page_index
   page.coordinates.processed_width = pre.image.width;
   page.coordinates.processed_height = pre.image.height;
 
-  const auto regions = detect_regions(pre.image, *detector_, config_.detector, config_);
+  const detection::DetectResult det_result =
+      detect_regions(pre.image, *detector_, config_.detector, config_);
+  if (!det_result.error.empty()) {
+    throw std::runtime_error("text detection failed: " + det_result.error);
+  }
+  const auto& regions = det_result.regions;
 
   // Phase 1: build every region request and run the primary engine (batched when the
   // backend supports it, which is what makes GPU/CPU throughput scale).
@@ -197,6 +213,12 @@ odm::Page OcrPipeline::process_page(const image::Image& original, int page_index
   }
 
   // Phase 2: cascade, language routing and node construction per region.
+  std::string first_recognition_error;
+  for (const auto& response : primary_responses) {
+    if (!response.ok() && !response.error.empty() && first_recognition_error.empty()) {
+      first_recognition_error = response.error;
+    }
+  }
   int region_index = 0;
   for (size_t wi = 0; wi < works.size(); ++wi) {
     const RegionWork& work = works[wi];
@@ -267,6 +289,11 @@ odm::Page OcrPipeline::process_page(const image::Image& original, int page_index
     ++region_index;
   }
   if (stats) stats->regions = static_cast<int>(works.size());
+  if (page.nodes.empty() && !works.empty() && !first_recognition_error.empty()) {
+    // Every region failed at runtime: surface the error instead of emitting an empty,
+    // apparently successful page (a provider failure must not look like "no text").
+    throw std::runtime_error("text recognition failed: " + first_recognition_error);
+  }
 
   for (auto& node : page.nodes) {
     node.calibrated_confidence =
@@ -294,6 +321,51 @@ odm::Page OcrPipeline::process_page(const image::Image& original, int page_index
     }
   }
   return page;
+}
+
+std::vector<odm::Page> process_pages(const OcrPipeline& pipeline,
+                                     const std::vector<std::string>& image_paths, int threads,
+                                     std::vector<PipelineStats>* stats_per_page) {
+  std::vector<odm::Page> pages(image_paths.size());
+  std::vector<PipelineStats> all_stats(image_paths.size());
+  if (image_paths.empty()) {
+    if (stats_per_page) stats_per_page->clear();
+    return pages;
+  }
+  const int workers = std::max(1, std::min(threads, static_cast<int>(image_paths.size())));
+
+  std::atomic<size_t> next{0};
+  std::mutex error_mutex;
+  std::exception_ptr first_error;
+  auto worker = [&]() {
+    for (;;) {
+      const size_t index = next.fetch_add(1);
+      if (index >= image_paths.size()) return;
+      try {
+        const image::Image img = image::load(image_paths[index]);
+        PipelineStats stats;
+        pages[index] = pipeline.process_page(img, static_cast<int>(index), image_paths[index], "",
+                                             &stats);
+        all_stats[index] = stats;
+      } catch (...) {
+        std::lock_guard<std::mutex> lock(error_mutex);
+        if (!first_error) first_error = std::current_exception();
+        return;
+      }
+    }
+  };
+
+  if (workers == 1) {
+    worker();
+  } else {
+    std::vector<std::thread> pool;
+    pool.reserve(static_cast<size_t>(workers));
+    for (int i = 0; i < workers; ++i) pool.emplace_back(worker);
+    for (auto& t : pool) t.join();
+  }
+  if (first_error) std::rethrow_exception(first_error);
+  if (stats_per_page) *stats_per_page = std::move(all_stats);
+  return pages;
 }
 
 odm::Document OcrPipeline::process_image(const image::Image& original, const std::string& title,

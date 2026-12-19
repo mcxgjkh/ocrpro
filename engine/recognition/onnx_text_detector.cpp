@@ -63,9 +63,15 @@ const std::string& OnnxTextDetector::provider_fallback_reason() const {
 }
 
 std::vector<detection::DetectedRegion> OnnxTextDetector::detect(
+    const image::Image& image, const detection::TextDetectorOptions& options) const {
+  return detect_checked(image, options).regions;
+}
+
+detection::DetectResult OnnxTextDetector::detect_checked(
     const image::Image& image, const detection::TextDetectorOptions&) const {
-  std::vector<detection::DetectedRegion> regions;
-  if (image.empty() || !session_) return regions;
+  detection::DetectResult result;
+  auto& regions = result.regions;
+  if (image.empty() || !session_) return result;
 
   const int orig_w = image.width;
   const int orig_h = image.height;
@@ -118,13 +124,21 @@ std::vector<detection::DetectedRegion> OnnxTextDetector::detect(
   }
   OnnxTensor output;
   std::string error;
-  if (!session_->run(input_name_, input, output_name_, &output, &error)) return regions;
-  if (output.shape.size() != 4 || output.shape[1] != 1) return regions;
+  if (!session_->run(input_name_, input, output_name_, &output, &error)) {
+    // A runtime failure (provider error/OOM/etc.) must never look like "no text found".
+    result.error = error.empty() ? "onnx detection run failed" : error;
+    return result;
+  }
+  if (output.shape.size() != 4 || output.shape[1] != 1) {
+    result.error = "unexpected detection output shape";
+    return result;
+  }
   const int map_h = static_cast<int>(output.shape[2]);
   const int map_w = static_cast<int>(output.shape[3]);
   if (map_h <= 0 || map_w <= 0 ||
       static_cast<size_t>(map_h) * map_w > output.data.size()) {
-    return regions;
+    result.error = "unexpected detection output size";
+    return result;
   }
 
   std::vector<uint8_t> mask(static_cast<size_t>(map_h) * map_w, 0);
@@ -224,7 +238,7 @@ std::vector<detection::DetectedRegion> OnnxTextDetector::detect(
                 return a.rect.y < b.rect.y;
               return a.rect.x < b.rect.x;
             });
-  return regions;
+  return result;
 }
 
 }  // namespace ocrpro::recognition

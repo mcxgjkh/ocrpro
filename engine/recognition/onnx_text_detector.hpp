@@ -40,6 +40,10 @@ class OnnxTextDetector : public detection::ITextDetector {
                                                   std::string* error = nullptr);
 
   std::string id() const override { return model_id_; }
+  /// Call-scoped result: the error belongs to this call only (thread-safe for
+  /// concurrent page processing on a shared detector).
+  detection::DetectResult detect_checked(
+      const image::Image& image, const detection::TextDetectorOptions& options) const override;
   /// Provider actually used by the loaded session (never the requested one).
   ExecutionProvider active_provider() const;
   const std::string& provider_fallback_reason() const;

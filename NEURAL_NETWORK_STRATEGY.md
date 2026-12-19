@@ -23,7 +23,7 @@
 ## 3. 自研训练主线
 
 - 训练工程：`training/`（数据集、标注、模型、训练、评估、导出、量化、实验）。
-- 自研模型：`training/models/ctc_crnn.py`（约 2.4M 参数，CPU 可训练），输入/输出与 PP-OCR 契约一致，可直接被 `OnnxRecognitionEngine` 加载。
+- 自研模型：`training/models/ctc_crnn.py`（`count_parameters()` = **2,421,628** 参数，CPU 可训练），输入/输出与 PP-OCR 契约一致，可直接被 `OnnxRecognitionEngine` 加载。
 - 实验记录：`MODEL_EXPERIMENT_LOG.md`；训练说明：`DEEP_LEARNING_TRAINING.md`。
 - 硬性边界：自研模型只用合成数据训练与验证，**不得声称真实手写准确率**；要升级为生产模型必须先通过独立核实评估（规划 5.7 / 11）。
 

@@ -1,0 +1,58 @@
+{
+  "hardware": {
+    "os": "Microsoft Windows 11 专业版",
+    "cpu": "Intel(R) Core(TM) i7-10870H CPU @ 2.20GHz",
+    "logical_cores": "16",
+    "gpus": [
+      {
+        "name": "GameViewer Virtual Display Adapter",
+        "driver": "15.6.5.199",
+        "vram_gb": 0.0
+      },
+      {
+        "name": "Intel(R) UHD Graphics",
+        "driver": "27.20.100.8476",
+        "vram_gb": 1.0
+      },
+      {
+        "name": "NVIDIA GeForce RTX 2060 with Max-Q Design",
+        "driver": "32.0.15.9186",
+        "vram_gb": 4.0
+      }
+    ],
+    "nvidia_smi": "NVIDIA GeForce RTX 2060 with Max-Q Design, 591.86, 6144 MiB",
+    "cuda": null
+  },
+  "runs": [
+    {
+      "provider_requested": "cpu",
+      "batch_size": 1,
+      "exit_code": 0,
+      "seconds": 2.03,
+      "seconds_per_page": 2.03,
+      "nodes": 3,
+      "engine_info": {
+        "backend": "onnxruntime:cpu",
+        "detector_id": "ppocrv4-onnx-det",
+        "fallback_reason": "",
+        "provider": "cpu",
+        "recognizer_id": "ppocrv4-onnx-rec"
+      }
+    },
+    {
+      "provider_requested": "cuda",
+      "batch_size": 1,
+      "exit_code": 0,
+      "seconds": 36.02,
+      "seconds_per_page": 36.02,
+      "nodes": 3,
+      "engine_info": {
+        "backend": "onnxruntime:cuda",
+        "detector_id": "ppocrv4-onnx-det",
+        "fallback_reason": "",
+        "provider": "cuda",
+        "recognizer_id": "ppocrv4-onnx-rec"
+      }
+    }
+  ]
+}

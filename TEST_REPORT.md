@@ -1,6 +1,6 @@
 # 测试报告（TEST_REPORT）
 
-执行时间：2026-12-19（UTC+8，迭代 45 汇总）  
+执行时间：2026-12-19（UTC+8，迭代 61 汇总）  
 环境：Ubuntu 24.04 x86_64，g++ 13.3，CMake 3.28 / Ninja，Python 3.11（Pillow、pypdf 6.21、python-docx 1.2），.NET SDK 6.0.301
 
 ## 1. 构建
@@ -18,7 +18,7 @@ cmake --build build
 ./build/ocrpro_core_tests
 ```
 
-结果：**74 tests, 0 failed, 0 checks failed**。
+结果：**87 tests, 0 failed, 0 checks failed**（迭代 61）。
 
 | 模块 | 测试数 | 覆盖要点 |
 | --- | --- | --- |
@@ -143,3 +143,18 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - 校准：合成验证页 28 节点拟合全局参数，C++ 加载测试通过；ECE 0.258→0.122（非真实手写）。
 - PDF 原生文字层：自有导出（回退字体与嵌入子集）与 reportlab ASCII85+Flate 2 页 PDF 提取通过；真实扫描样本正确返回无文字层。
 - 最终本地命令：`./build/ocrpro_core_tests`（74 passed）、`python3 -m unittest discover -s tools/tests`（45 OK）、`dotnet run --project apps/windows/tests/OCRPro.Core.Tests`（8 组通过）。
+
+## 8. 第三阶段首批（迭代 61）
+
+- C++ 单元测试：`87 tests, 0 failed, 0 checks failed`（新增 3 项：检测/识别失败传播、部分区域失败不伪装成功、多页并行与串行输出一致）。
+- 错误传播：检测器运行时失败通过调用级 `DetectResult.error` 抛出 `text detection failed: ...`；整页所有区域识别失败抛出 `text recognition failed: ...`，不再返回空页面；部分区域失败保留页面并计入 `stats.primary_failures`。检测器不再保存共享的 `last_error` 状态，避免多页并发下的数据竞争。
+- 多页并发实测（真实 8 页，v6 small，Linux x64 CPU，ONNX Runtime 1.18.1）：
+
+  | page-threads | 耗时 | 峰值 RSS | 输出一致性 |
+  | --- | --- | --- | --- |
+  | 1 | 10.54 s | 583 MB | 基线（8 页 271 节点） |
+  | 2 | 11.81 s | 972 MB | 与串行逐节点文本一致 |
+  | 4 | 8.96 s | 1755 MB | 与串行逐节点文本一致 |
+
+  结论：CPU 上 ORT 已使用内部线程池，页面并发收益有限（4 线程 −15%），而内存随并发数近似线性增长；默认保持 `--page-threads 1`，仅在 GPU/多核余量场景按需开启，后续需增加内存/显存预算控制与 OOM 降级。
+- Windows GPU 外部实测（用户提供，非本机运行）：`WINDOWS_GPU_TEST_REPORT.md` 记录 RTX 2060 6GB / Win11 下 CUDA 可运行但 8 页 138 s（CPU 7.4 s）异常、DirectML 9.98 s；第三阶段代码新增 DirectML.dll 版本门禁（≥1.13，实测 1.15.4 可用、系统自带 1.8 失败）与 WinML 枚举。

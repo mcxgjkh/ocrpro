@@ -2,7 +2,7 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.2.0-dev，2026-12-19）**：C++ 原生 ONNX Runtime 检测+识别（PP-OCRv4）已接入共享管线并通过 C ABI/JNI/PInvoke 接通 Android/Windows；Android 已打包 ONNX Runtime 并实现模型下载校验 UI。62 项 C++ 单测、21 项 Python 单测、6 组 .NET 测试通过；Core/Python/Android CI 绿，Windows CI 修复验证中。真实手写准确率（CER/WER）因缺少人工核实转写**仍未测量**；详见 [PROJECT_STATUS.md](PROJECT_STATUS.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
+> **当前状态（v0.3.0-dev，2026-12-19，第二阶段结束 / 第三阶段启动）**：C++ 原生 ONNX 检测（PP-OCRv4/v5/v6）+ CTC 识别 + 可选神经版面（PP-DocLayoutV3）已接入共享管线，并通过 C ABI/JNI/PInvoke 接通 Android/Windows；训练工程（`training/`）与自研 CTC-CRNN 基线已跑通；Windows GPU 已有实测（CUDA 可运行但性能异常、DirectML 可运行、TensorRT 缺运行时）。**87 项 C++ 单测、54 项 Python 单测、10 组 .NET 测试**通过；Core / Android / Windows / Python Tools / Training 五条 CI 通过。真实手写准确率因缺少**人工核实**标注仍未认证（现有 `user_provided` 参考下 v6 small CER 0.2038）；详见 [PROJECT_STATUS.md](PROJECT_STATUS.md)、[STAGE2_REPORT.md](STAGE2_REPORT.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
 ## 核心原则
 
@@ -28,7 +28,7 @@
 | 导出 | 可编辑 DOCX（标题/列表/表格/公式/布局帧）、文字版 PDF、原稿保真可搜索 PDF | ✅ 7 项单测 + pypdf/python-docx 校验 |
 | C ABI | `libocrpro`：文档读写/编辑/确认/撤销/导出 | ✅ 2 项单测 |
 | Android | Kotlin + Compose 骨架、JNI、文档存储、编辑器/导出界面 | ⚠️ 未构建（无 SDK） |
-| Windows | .NET 6 核心库（P/Invoke/模型下载续传/文档仓库）+ WinUI 3 骨架 | ⚠️ 核心 5 组测试通过；WinUI 未构建 |
+| Windows | .NET 6 核心库（P/Invoke/模型下载续传/文档仓库）+ WinUI 3 应用 | ✅ 核心 10 组测试通过；WinUI 由 Windows CI 构建（未桌面运行验证） |
 | 工具 | 合成样本生成、CER/WER/检测召回、导出校验、回归比较、C++ 基准 | ✅ 9 项 Python 单测 |
 
 ## 快速开始

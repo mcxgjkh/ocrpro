@@ -7,10 +7,11 @@
 | 后端 | 目标硬件 | 代码路径 | 本仓库验证状态 |
 | --- | --- | --- | --- |
 | ONNX Runtime CPU | 任意 | `OnnxSessionConfig::provider = Cpu` | ✅ 已实测（Linux x64 CPU，真实 8 页样本） |
-| ONNX Runtime CUDA | NVIDIA GPU | `SessionOptionsAppendExecutionProvider_CUDA` | ❌ 无硬件；本机探测为 unavailable |
-| ONNX Runtime TensorRT | NVIDIA GPU | `SessionOptionsAppendExecutionProvider_TensorRT`（FP16 默认关闭） | ❌ 无硬件 |
-| ONNX Runtime OpenVINO | Intel CPU/GPU/NPU | `SessionOptionsAppendExecutionProvider_OpenVINO`（`GPU_FP32`） | ❌ 无硬件 |
-| ONNX Runtime DirectML | Windows GPU（NVIDIA/AMD/Intel） | 动态解析 `OrtSessionOptionsAppendExecutionProvider_DML` 符号 | ❌ 无硬件；本机运行时未导出该符号 |
+| ONNX Runtime CUDA | NVIDIA GPU | `SessionOptionsAppendExecutionProvider_CUDA` | 🟡 外部 Windows 实测可运行（结果与 CPU 一致，但性能异常慢，见 §7）；本机无硬件 |
+| ONNX Runtime TensorRT | NVIDIA GPU | `SessionOptionsAppendExecutionProvider_TensorRT`（FP16 默认关闭） | 🟡 外部实测 provider 探测 unavailable（缺 TensorRT 10 运行时 DLL）；回退验证通过 |
+| ONNX Runtime OpenVINO | Intel CPU/GPU/NPU | `SessionOptionsAppendExecutionProvider_OpenVINO`（`GPU_FP32`） | 🟡 外部实测 unavailable（ORT 发行包不含 provider DLL）；回退验证通过 |
+| ONNX Runtime DirectML | Windows GPU（NVIDIA/AMD/Intel） | 动态解析 `OrtSessionOptionsAppendExecutionProvider_DML` 符号；启动前校验 `DirectML.dll` 版本（需 ≥1.13） | 🟡 外部 Windows 实测可运行（需 DirectML ≥1.15.4；系统自带 1.8 会失败，已由版本门禁拦截）；本机运行时未导出该符号 |
+| Windows ML（WinML） | Windows GPU/NPU | 通用追加 `SessionOptionsAppendExecutionProvider("WinML")` | 🟡 枚举与探测路径已加入代码；**未在 Windows 实测**（ORT 1.18 构建未注册该 provider） |
 | XNNPACK | CPU 优化 | 通用 `SessionOptionsAppendExecutionProvider("XNNPACK")` | ❌ 本机构建不支持 |
 | NNAPI | Android NPU/GPU | 通用追加（vendored C API 头无专用入口） | ❌ 未验证 |
 
@@ -33,6 +34,13 @@ xnnpack    unavailable  XNNPACK execution provider is not supported in this buil
 nnapi      unavailable  Unknown provider name ...
 ```
 
+## 3b. DirectML 版本门禁（迭代 61）
+
+- ORT 1.18.1 DirectML EP 在 Windows 自带 `DirectML.dll` 1.8.0 上**会话创建成功、Run 时节点失败**（Gelu/Resize/LayerNormalization），旧实现会产出 0 区域且退出码 0 的静默错误。
+- `append_directml()` 在追加 provider 前读取 `DirectML.dll` 的文件版本（`GetFileVersionInfo`；未加载时先 `LoadLibraryA` 以遵循“exe 同目录优先”搜索顺序）；`<1.13` 直接拒绝并给出明确错误（提示把较新 `DirectML.dll` 放到可执行文件旁）。
+- 外部实测：1.15.4 可正常运行；1.8.0 被门禁拦截（配合迭代 61 的检测/识别错误传播，运行期失败也不会再伪装成空结果）。
+- 回归：`OnnxTextDetector` 不再保存共享 `last_error`，检测错误通过调用级 `DetectResult.error` 返回，整页检测/识别失败一律抛错。
+
 ## 4. 性能工程（已实现）
 
 - Session 复用：引擎创建一次，多页复用（CLI/C ABI/双端均如此）。
@@ -40,7 +48,8 @@ nnapi      unavailable  Unknown provider name ...
 - 批量识别：`IRecognitionEngine::recognize_batch` + `PipelineConfig::recognition_batch_size`（默认 1）。
   - 实测（真实 8 页，v6 small，CPU）：batch=1 10.68 s / 563 MB / CER 0.2038；batch=8 11.91 s / 895 MB / CER 0.2018 → **CPU 上批量不划算，默认关闭**；GPU 上应重新评测后再开。
 - 分块检测与接缝拼接、低内存会话（禁用 arena/mem pattern）、长边限幅 2048。
-- 多页并行、有界任务队列、显存动态管理：**未实现**（需要 GPU 硬件与 Windows 运行时验证）。
+- 多页并行（迭代 61）：`pipeline::process_pages` 有界工作线程池 + CLI `--page-threads N`（默认 1），输出顺序与输入一致，首异常向上传播。Linux x64 CPU 实测（真实 8 页，v6 small）：1 线程 10.54 s / 583 MB；2 线程 11.81 s / 972 MB；4 线程 8.96 s / 1755 MB（文本与串行逐节点一致）。CPU 上 ORT 已内部多线程，页面并发收益有限且内存近似线性增长；GPU 场景应结合内存/显存预算再开。
+- 异步推理流水线、显存峰值监控、OOM 自动降级（降 batch/释放重试）：**未实现**，待后续迭代。
 
 ## 5. 在真实 Windows GPU 上验证的步骤
 
@@ -53,3 +62,18 @@ nnapi      unavailable  Unknown provider name ...
 ## 6. VLM（PaddleOCR-VL 等）
 
 按规划 4.3 / 6.4：只能作为疑难区域复核候选，必须先验证操作系统、CUDA、驱动、模型文件与服务方式，并分别评估原生 Windows、WSL2、Docker 三条链路；**服务端部署成功不等于原生 Windows GPU 集成成功**。当前未实现。
+
+## 7. 外部 Windows GPU 实测（RTX 2060 6GB / Win11，用户提供）
+
+完整报告见 `WINDOWS_GPU_TEST_REPORT.md`，机器可读数据见 `benchmarks/results/windows_gpu.json`。要点：
+
+| 场景 | 耗时（8 页 / 28 节点） | 峰值内存/显存 | 结论 |
+| --- | ---: | --- | --- |
+| CPU（i7-10870H） | 7.414 s | 238.8 MB 工作集 | 基线 |
+| CUDA（ORT 1.18.1 GPU，CUDA 11.8/cuDNN 8.9.5） | 138.123 s（batch=8 为 73.677 s） | 显存增量 2.89–3.14 GB | 结果与 CPU 一致（文本 0 差，置信度差 ≤5.05e-6），但慢 10–18 倍，**性能异常待诊断** |
+| DirectML（DirectML.dll 1.15.4） | 9.978 s（batch=8 为 10.399 s） | 工作集 756.5 MB；WDDM 不统计 DML 显存 | 结果与 CPU 一致（置信度差 ≤7.15e-6）；仍慢于 CPU |
+| TensorRT / OpenVINO | — | — | provider 不可用（缺运行时/DLL），默认模式安全回退 CPU、`--no-cpu-fallback` 退出码 1 |
+
+- 系统自带 `DirectML.dll` 1.8.0 导致 DML 运行期节点失败并输出 0 节点（静默错误）→ 已由迭代 61 的版本门禁 + 错误传播修复方向覆盖。
+- CPU/GPU 一致性：CUDA 与 DirectML 的节点文本、顺序、bbox 与 CPU 完全一致。
+- 未完成（如实记录）：CUDA 性能异常根因诊断、TensorRT 10 运行时补齐、WinML 实测、异步流水线、显存监控与 OOM 降级、真实 8 页样本的 GPU 端到端测试。

@@ -59,6 +59,8 @@ testdata/reports/*
 !testdata/reports/.gitkeep
 benchmarks/results/*
 !benchmarks/results/.gitkeep
+!benchmarks/results/windows_gpu.json
+!benchmarks/results/windows_gpu_script_sample.json
 
 # Real user samples are local-only and must never be committed
 testdata/real/

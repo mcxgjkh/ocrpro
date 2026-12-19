@@ -101,4 +101,11 @@ class OcrPipeline {
   void fill_engine_info(odm::Document& doc) const;
 };
 
+/// Bounded worker pool over pages (plan 6.3: async/pipelined page processing).
+/// `threads == 1` runs sequentially. Output order always follows `image_paths`.
+/// Throws the first page error after all workers stop.
+std::vector<odm::Page> process_pages(const OcrPipeline& pipeline,
+                                     const std::vector<std::string>& image_paths, int threads,
+                                     std::vector<PipelineStats>* stats_per_page = nullptr);
+
 }  // namespace ocrpro::pipeline

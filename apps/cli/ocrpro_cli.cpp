@@ -183,6 +183,7 @@ int main(int argc, char** argv) {
       std::string det_path, rec_path, title, calibration_path, model_id, provider_name = "cpu";
       std::string rec_zh_path, rec_en_path, rec_mixed_path;
       int rec_batch_size = 1;
+      int page_threads = 1;
       std::string layout_path;
       double layout_threshold = 0.35;
       bool allow_cpu_fallback = true;
@@ -199,6 +200,7 @@ int main(int argc, char** argv) {
         else if (arg == "--model-id" && i + 1 < argc) model_id = argv[++i];
         else if (arg == "--provider" && i + 1 < argc) provider_name = argv[++i];
         else if (arg == "--batch-size" && i + 1 < argc) rec_batch_size = std::stoi(argv[++i]);
+        else if (arg == "--page-threads" && i + 1 < argc) page_threads = std::stoi(argv[++i]);
         else if (arg == "--layout" && i + 1 < argc) layout_path = argv[++i];
         else if (arg == "--layout-threshold" && i + 1 < argc) layout_threshold = std::stod(argv[++i]);
         else if (arg == "--rec-zh" && i + 1 < argc) rec_zh_path = argv[++i];
@@ -310,14 +312,23 @@ int main(int argc, char** argv) {
       doc.metadata.created_at = "1970-01-01T00:00:00Z";
       doc.metadata.updated_at = doc.metadata.created_at;
       doc.metadata.source_name = images.front();
-      int page_index = 0;
-      for (const auto& image_path : images) {
-        const image::Image img = image::load(image_path);
-        pipeline::PipelineStats stats;
-        doc.pages.push_back(pipeline.process_page(img, page_index, image_path, "", &stats));
-        std::cout << "page " << page_index << ": regions=" << stats.regions
-                  << " nodes=" << doc.pages.back().nodes.size() << "\n";
-        ++page_index;
+      if (page_threads > 1 && images.size() > 1) {
+        std::vector<pipeline::PipelineStats> stats_per_page;
+        doc.pages = pipeline::process_pages(pipeline, images, page_threads, &stats_per_page);
+        for (size_t i = 0; i < doc.pages.size(); ++i) {
+          std::cout << "page " << i << ": regions=" << stats_per_page[i].regions
+                    << " nodes=" << doc.pages[i].nodes.size() << "\n";
+        }
+      } else {
+        int page_index = 0;
+        for (const auto& image_path : images) {
+          const image::Image img = image::load(image_path);
+          pipeline::PipelineStats stats;
+          doc.pages.push_back(pipeline.process_page(img, page_index, image_path, "", &stats));
+          std::cout << "page " << page_index << ": regions=" << stats.regions
+                    << " nodes=" << doc.pages.back().nodes.size() << "\n";
+          ++page_index;
+        }
       }
       pipeline.fill_engine_info(doc);
       doc.engine_info.fallback_reason = det_fallback;

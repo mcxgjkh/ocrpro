@@ -7,7 +7,7 @@
 
 - 目的：验证训练管线与自研 CTC-CRNN 在印刷域可收敛，作为手写域微调的初始化权重。
 - 数据：`OCRProData/TrainingData/handwriting_v1`，`pretrain_train` 3000 行（NotoSerifCJK，zh/en/mixed），`val_print` 200 行。
-- 模型：`training/models/ctc_crnn.py`，2,421,628 参数，输入 `[N,3,48,W]`，输出 `[N,T,220]`（blank + 218 字符 + space）。
+- 模型：`training/models/ctc_crnn.py`，`count_parameters()` = 2,421,628 参数（backbone 757,920 + BiLSTM 1,579,008 + head 84,700），输入 `[N,3,48,W]`，输出 `[N,T,220]`（blank + 218 字符 + space）。
 - 配置：`training/configs/recognition/pretrain_print.json`（AdamW lr 1.5e-3、cosine、batch 24、40 epoch 上限、早停 patience 10、CPU 5 线程）。
 - 结果：24 epoch 早停（1625 s），最佳 epoch 13，`val_print` **CER 0.0000 / 行完全匹配 1.0000**。
 - 域外基线（同一 checkpoint，未微调）：`val_hand_seen` CER **0.9483**、`val_hand_unseen` CER **0.9338**（`training/experiments/eval_pretrain_print_v1.json`）→ 印刷域模型不能直接用于手写域。

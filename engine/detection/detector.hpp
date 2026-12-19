@@ -29,6 +29,14 @@ struct DetectedRegion {
   std::vector<Point> quad;
 };
 
+/// Result of a single detect() call. `error` is non-empty when the call failed at
+/// the runtime level; this is bound to the call so concurrent pages never observe
+/// another page's error state.
+struct DetectResult {
+  std::vector<DetectedRegion> regions;
+  std::string error;
+};
+
 /// Pluggable text detection interface. ML backends (e.g. DBNet via ONNX/Paddle)
 /// implement the same interface so the pipeline never depends on a concrete runtime.
 class ITextDetector {
@@ -37,6 +45,20 @@ class ITextDetector {
   virtual std::string id() const = 0;
   virtual std::vector<DetectedRegion> detect(const image::Image& image,
                                              const TextDetectorOptions& options) const = 0;
+  /// Call-scoped variant that also returns this call's runtime error. Implementations
+  /// that can fail per call (e.g. ONNX Runtime) override it and must be thread-safe
+  /// for concurrent detect_checked() calls on the same instance.
+  virtual DetectResult detect_checked(const image::Image& image,
+                                      const TextDetectorOptions& options) const {
+    DetectResult result;
+    result.regions = detect(image, options);
+    result.error = last_error();
+    return result;
+  }
+  /// Non-empty when the last detect() call failed at the runtime level (e.g. execution
+  /// provider error). Callers must treat this as an error, never as "no text found".
+  /// Prefer detect_checked() when pages may be processed concurrently.
+  virtual std::string last_error() const { return {}; }
 };
 
 /// Classical connected-components + line-grouping detector. It is fully offline,

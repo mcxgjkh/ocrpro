@@ -4,6 +4,14 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 61)
+
+- **文档一致性**：README / PROJECT_STATUS / ARCHITECTURE / OCR_EVALUATION / NEURAL_NETWORK_STRATEGY / MODEL_EXPERIMENT_LOG / TODO 与代码逐项核对（版本、测试数、ODM 1.1.0、神经检测/神经版面、两阶段管线、CTC-CRNN 参数量 2,421,628、`user_provided` 与 `verified_*` 区分）。
+- **错误传播**：`ITextDetector::detect_checked()` 返回调用级 `DetectResult`（含本次错误）；检测运行时失败抛 `text detection failed`，整页所有区域识别失败抛 `text recognition failed`，部分失败计入 `PipelineStats::primary_failures`；移除 `OnnxTextDetector` 共享 `last_error_`，多页并发无数据竞争。
+- **DirectML 版本门禁与 WinML**：追加 provider 前读取 `DirectML.dll` 版本（未加载时先加载），`<1.13` 拒绝并提示（外部实测 1.15.4 可用、系统 1.8.0 失败）；新增 `WinML` provider 枚举与探测（代码路径，未实测）。
+- **多页并发**：`pipeline::process_pages()` 有界线程池（输出顺序与输入一致、首个异常传播）+ CLI `--page-threads N`（默认 1）；真实 8 页 CPU 实测 1/2/4 线程 10.54/11.81/8.96 s、583/972/1755 MB，文本完全一致。
+- **Windows GPU 外部实测资料**：入仓 `WINDOWS_GPU_TEST_REPORT.md`、`benchmarks/results/windows_gpu.json`、`windows_gpu_script_sample.json`（报告与路径已脱敏）；`WINDOWS_GPU_BACKENDS.md` 增补外部实测结果、DirectML 门禁与未完成项。
+
 ### Added (P7)
 
 - **自主迭代闭环**：错误分类工具、样本回归脚本与日志、显式回滚脚本、训练 CI 工作流。

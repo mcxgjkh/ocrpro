@@ -2,9 +2,11 @@
 #include "pipeline/pipeline.hpp"
 
 #include <cmath>
+#include <cstdio>
 #include <stdexcept>
 
 #include "test_framework.hpp"
+#include "test_paths.hpp"
 
 using namespace ocrpro;
 using namespace ocrpro::image;
@@ -422,4 +424,111 @@ OCRPRO_TEST(pipeline_batched_recognition_matches_single_calls) {
   }
   CHECK_EQ(batched_stats.primary_calls, single_stats.primary_calls);
   CHECK(BatchSequenceBackend::batches > 0);
+}
+
+namespace {
+
+class BrokenDetector : public detection::ITextDetector {
+ public:
+  std::string id() const override { return "broken-detector"; }
+  std::vector<detection::DetectedRegion> detect(const image::Image&,
+                                                const detection::TextDetectorOptions&) const override {
+    return {};
+  }
+  detection::DetectResult detect_checked(
+      const image::Image&, const detection::TextDetectorOptions&) const override {
+    detection::DetectResult result;
+    result.error = "simulated provider failure";
+    return result;
+  }
+};
+
+class AlwaysFailingEngine : public IRecognitionEngine {
+ public:
+  std::string id() const override { return "failing"; }
+  std::string backend() const override { return "test"; }
+  bool available() const override { return true; }
+  RecognitionResponse recognize(const RecognitionRequest&) const override {
+    RecognitionResponse resp;
+    resp.model_id = id();
+    resp.error = "simulated recognition run failure";
+    return resp;
+  }
+};
+
+}  // namespace
+
+OCRPRO_TEST(pipeline_propagates_detector_and_recognition_failures) {
+  // A detector runtime failure must throw, never look like a blank page.
+  PipelineConfig config;
+  config.allow_classical_detector = true;
+  auto detector = std::make_shared<BrokenDetector>();
+  auto primary = std::make_shared<SequenceBackend>("primary", std::vector<SequenceBackend::Spec>{
+      {"文本", 0.9, TextKind::Chinese}, {"文本", 0.9, TextKind::Chinese}});
+  bool threw = false;
+  try {
+    OcrPipeline pipe(config, {primary, nullptr}, detector);
+    pipe.process_image(make_lines(300, 140, 2), "t");
+  } catch (const std::runtime_error& e) {
+    threw = std::string(e.what()).find("text detection failed") != std::string::npos;
+  }
+  CHECK(threw);
+
+  // Every region failing at runtime must also throw instead of emitting an empty page.
+  auto failing = std::make_shared<AlwaysFailingEngine>();
+  threw = false;
+  try {
+    OcrPipeline pipe(config, {failing, nullptr});
+    pipe.process_image(make_lines(300, 140, 2), "t");
+  } catch (const std::runtime_error& e) {
+    threw = std::string(e.what()).find("text recognition failed") != std::string::npos;
+  }
+  CHECK(threw);
+}
+
+OCRPRO_TEST(pipeline_page_error_includes_region_stats_when_some_regions_succeed) {
+  // A partially failing page still succeeds (failed regions are skipped and counted).
+  auto partial = std::make_shared<SequenceBackend>(
+      "partial", std::vector<SequenceBackend::Spec>{{"ok", 0.9, TextKind::English, false},
+                                                    {"", 0.0, TextKind::Other, true}});
+  PipelineConfig config;
+  config.allow_classical_detector = true;
+  PipelineStats stats;
+  OcrPipeline pipe(config, {partial, nullptr});
+  Document doc = pipe.process_image(make_lines(300, 140, 2), "t", "", "", &stats);
+  CHECK_EQ(doc.pages[0].nodes.size(), static_cast<size_t>(1));
+  CHECK_EQ(stats.primary_failures, 1);
+}
+
+OCRPRO_TEST(process_pages_parallel_matches_sequential_order) {
+  const std::string base = ::ocrpro::test::temp_path("ocrpro_par_page");
+  std::vector<std::string> paths;
+  for (int i = 0; i < 3; ++i) {
+    const std::string path = base + std::to_string(i) + ".png";
+    image::save_png(path, make_lines(300, 140, 2));
+    paths.push_back(path);
+  }
+  auto backend = std::make_shared<SequenceBackend>(
+      "par", std::vector<SequenceBackend::Spec>{{"甲", 0.9, TextKind::Chinese},
+                                                {"乙", 0.9, TextKind::Chinese}});
+  PipelineConfig config;
+  config.allow_classical_detector = true;
+  OcrPipeline pipe(config, {backend, nullptr});
+
+  std::vector<PipelineStats> stats_seq;
+  const auto seq = process_pages(pipe, paths, 1, &stats_seq);
+  std::vector<PipelineStats> stats_par;
+  const auto par = process_pages(pipe, paths, 3, &stats_par);
+
+  REQUIRE(seq.size() == par.size());
+  REQUIRE(seq.size() == static_cast<size_t>(3));
+  for (size_t i = 0; i < seq.size(); ++i) {
+    CHECK_EQ(seq[i].index, static_cast<int>(i));
+    CHECK_EQ(seq[i].nodes.size(), par[i].nodes.size());
+    for (size_t k = 0; k < seq[i].nodes.size(); ++k) {
+      CHECK_EQ(seq[i].nodes[k].text, par[i].nodes[k].text);
+    }
+    CHECK_EQ(stats_seq[i].regions, stats_par[i].regions);
+  }
+  for (const auto& path : paths) std::remove(path.c_str());
 }

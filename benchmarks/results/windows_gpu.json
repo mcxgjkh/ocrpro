@@ -1,0 +1,1511 @@
+{
+  "benchmark": "OCRPro Windows GPU benchmark",
+  "plan_reference": "第三阶段任务 5：Windows GPU 实测",
+  "generated_at": "2026-12-19T21:35:06+08:00",
+  "hostname": "Windows11",
+  "harness": "<bench_root>\\_gpu_bench\\run_bench.py",
+  "cli": {
+    "path": "<bench_root>\\_gpu_bench\\build\\ocrpro_cli.exe",
+    "sha256": "196bec4aea7d32d1e8537d36122c3d12b882b780f21ff244457109a9348a1569",
+    "built_with": "MSYS2 MinGW-w64 GCC 16.2.0 (portable, extracted under _gpu_bench/toolchain; no system install)"
+  },
+  "hardware": {
+    "os": "Microsoft Windows 11 专业版",
+    "os_version": "10.0.22631",
+    "os_build": "22631",
+    "cpu": "Intel(R) Core(TM) i7-10870H CPU @ 2.20GHz",
+    "cores": 8,
+    "logical": 16,
+    "ram_bytes": 16900710400,
+    "gpus": [
+      {
+        "name": "GameViewer Virtual Display Adapter",
+        "driver": "15.6.5.199",
+        "vram_bytes": null
+      },
+      {
+        "name": "Intel(R) UHD Graphics",
+        "driver": "27.20.100.8476",
+        "vram_bytes": 1073741824
+      },
+      {
+        "name": "NVIDIA GeForce RTX 2060 with Max-Q Design",
+        "driver": "32.0.15.9186",
+        "vram_bytes": 4293918720
+      }
+    ],
+    "nvidia_smi_query": "NVIDIA GeForce RTX 2060 with Max-Q Design, 591.86, 6144 MiB, 5899 MiB, 00000000:01:00.0, 7.5",
+    "nvidia_smi_table": "Sat Dec 19 21:35:08 2026       \r\n+-----------------------------------------------------------------------------------------+\r\n| NVIDIA-SMI 591.86                 Driver Version: 591.86         CUDA Version: 13.1     |\r\n+-----------------------------------------+------------------------+----------------------+\r\n| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |\r\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\r\n|                                         |                        |               MIG M. |\r\n|=========================================+========================+======================|\r\n|   0  NVIDIA GeForce RTX 2060 ...  WDDM  |   00000000:01:00.0 Off |                  N/A |\r\n| N/A   51C    P8              4W /   63W |      57MiB /   6144MiB |      0%      Default |\r\n|                                         |                        |                  N/A |\r\n+-----------------------------------------+------------------------+----------------------+\r\n\r\n+-----------------------------------------------------------------------------------------+\r\n| Processes:                                                                              |\r\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\r\n|        ID   ID                                                               Usage      |\r\n|=========================================================================================|\r\n|    0   N/A  N/A           18864    C+G   D:\\QQNT\\QQ.exe                        N/A      |\r\n+-----------------------------------------------------------------------------------------+",
+    "nvcc": "not installed",
+    "directml_system_dll_version": "1.8.0+220126-2359.1.dml-1.8.89dd732",
+    "directml_bundled_dll_version": "1.15.4+241025-1615.1.dml-1.15.fac7597",
+    "file_ocrpro_cli.exe": {
+      "path": "<bench_root>\\_gpu_bench\\build\\ocrpro_cli.exe",
+      "bytes": 2147920,
+      "sha256": "196bec4aea7d32d1e8537d36122c3d12b882b780f21ff244457109a9348a1569"
+    },
+    "file_ort_cpu": {
+      "path": "<bench_root>\\_gpu_bench\\runtime\\ort-cpu\\onnxruntime.dll",
+      "bytes": 10764376,
+      "sha256": "c707fd4b555781b0d7ac6f6d64f2e94227793f9d21283664638c21817fe5597d"
+    },
+    "file_ort_cuda": {
+      "path": "<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime.dll",
+      "bytes": 11624416,
+      "sha256": "c290688a9894f456529f97ec6d1ab159768a66142ed4bc4fbd8e550fa70511f5"
+    },
+    "file_cuda_provider": {
+      "path": "<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_cuda.dll",
+      "bytes": 410509280,
+      "sha256": "4cd3fee6fbfbfe45b0fb5a48ddff18c4d9adeb85ea0da12ed6b7d5b15ca96f64"
+    },
+    "file_tensorrt_provider": {
+      "path": "<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_tensorrt.dll",
+      "bytes": 747488,
+      "sha256": "2689c34e61ea301a8084563c4e10da066279c3ed7ebf53610b60c3ceec4bee95"
+    },
+    "file_ort_directml": {
+      "path": "<bench_root>\\_gpu_bench\\runtime\\ort-directml\\onnxruntime.dll",
+      "bytes": 13804000,
+      "sha256": "6cc2fec259ff9fd2f59fb69caff0b247de51050a179cb4b3fcf8a1528a6cf3e2"
+    },
+    "gpu_runtime_dlls": {
+      "cublas64_11.dll": 88668160,
+      "cublasLt64_11.dll": 544070144,
+      "cudart32_110.dll": 467456,
+      "cudart64_110.dll": 526848,
+      "cudnn64_8.dll": 288296,
+      "cudnn_adv_infer64_8.dll": 125478440,
+      "cudnn_adv_train64_8.dll": 116116008,
+      "cudnn_cnn_infer64_8.dll": 571158056,
+      "cudnn_cnn_train64_8.dll": 122612776,
+      "cudnn_ops_infer64_8.dll": 89814056,
+      "cudnn_ops_train64_8.dll": 70712872,
+      "cufft64_10.dll": 279878656,
+      "cufftw64_10.dll": 290816,
+      "curand64_10.dll": 65375744,
+      "cusolver64_11.dll": 230535680,
+      "cusolverMg64_11.dll": 139200000,
+      "cusparse64_11.dll": 237271552,
+      "nvblas64_11.dll": 322560
+    }
+  },
+  "software": {
+    "onnxruntime_release": "1.18.1 (matches vendored onnxruntime_c_api.h ORT_API_VERSION=18)",
+    "cuda_runtime": "CUDA 11.8 runtime DLLs from nvidia-cuda-runtime/cublas/cudnn/cufft/curand/cusolver/cusparse-cu11 wheels (extracted, not system-installed)",
+    "cudnn": "8.9.5.29",
+    "directml_runtime": "DirectML.dll 1.15.4 co-located with ocrpro_cli.exe (system DirectML.dll is 1.8.0, too old for ORT 1.18 DirectML EP)",
+    "tensorrt": "not available (no TensorRT 10 runtime DLLs: nvinfer_10.dll, nvinfer_plugin_10.dll, nvonnxparser_10.dll)",
+    "openvino": "not available in any tested ORT 1.18.1 distribution",
+    "winml": "not implemented in OCRPro backend manager / not tested"
+  },
+  "model": {
+    "det": {
+      "path": "<bench_root>\\OCRPro\\OCRProData\\Models\\General\\ppocrv6-small-onnx\\3.10.0\\PP-OCRv6_det_small.onnx",
+      "bytes": 9929594,
+      "sha256": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f"
+    },
+    "rec": {
+      "path": "<bench_root>\\OCRPro\\OCRProData\\Models\\General\\ppocrv6-small-onnx\\3.10.0\\PP-OCRv6_rec_small.onnx",
+      "bytes": 21234383,
+      "sha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884"
+    }
+  },
+  "dataset": {
+    "name": "testdata/original (verified_synthetic rendered pages, not real handwriting)",
+    "pages": [
+      {
+        "path": "<bench_root>\\OCRPro\\testdata\\original\\chinese\\zh_notes_01.png",
+        "size": [
+          900,
+          620
+        ],
+        "bytes": 42249,
+        "sha256": "8f21bd5ff83147e3d85a7a15a04237bf99d58114406a391f686f0893e1eb4f59"
+      },
+      {
+        "path": "<bench_root>\\OCRPro\\testdata\\original\\chinese\\zh_notes_02.png",
+        "size": [
+          900,
+          620
+        ],
+        "bytes": 32481,
+        "sha256": "d760958316d7c24b306e9440e743dc25bd53df3e0c2b13af458e7a59a78e741e"
+      },
+      {
+        "path": "<bench_root>\\OCRPro\\testdata\\original\\english\\en_notes_01.png",
+        "size": [
+          900,
+          620
+        ],
+        "bytes": 23593,
+        "sha256": "91f384989c974be071f7221002595e8a7ce11c9dcb706252f60e51aeaf0f66c1"
+      },
+      {
+        "path": "<bench_root>\\OCRPro\\testdata\\original\\english\\en_notes_02.png",
+        "size": [
+          900,
+          620
+        ],
+        "bytes": 24539,
+        "sha256": "fdc6578184fc0cbeffbf4bee3019680bc01b187bfa341c8a55bf79cd70151a23"
+      },
+      {
+        "path": "<bench_root>\\OCRPro\\testdata\\original\\mixed\\mixed_notes_01.png",
+        "size": [
+          900,
+          620
+        ],
+        "bytes": 34157,
+        "sha256": "c3279fc646d75e47838e336f82c6bf1c991022d68ba03490efb29b72c5a9a610"
+      },
+      {
+        "path": "<bench_root>\\OCRPro\\testdata\\original\\mixed\\mixed_notes_02.png",
+        "size": [
+          900,
+          620
+        ],
+        "bytes": 35538,
+        "sha256": "a4c6bf825b410596c102ea2ee9939dd4bf736368abd5bb2712c2d2db5bacb429"
+      },
+      {
+        "path": "<bench_root>\\OCRPro\\testdata\\original\\formula\\formula_notes_01.png",
+        "size": [
+          900,
+          620
+        ],
+        "bytes": 14885,
+        "sha256": "dc305ddd45cf226bea2db326a980a5a1df5a7879969219333eb0b3d2bf999568"
+      },
+      {
+        "path": "<bench_root>\\OCRPro\\testdata\\original\\complex_layout\\layout_two_column.png",
+        "size": [
+          1000,
+          560
+        ],
+        "bytes": 20282,
+        "sha256": "97f35fe2cd172c97e88499638daf3c526a993437b0cf7762ba29f7f5ce3942f7"
+      }
+    ],
+    "single_page": "<bench_root>\\OCRPro\\testdata\\original\\chinese\\zh_notes_01.png"
+  },
+  "probes": {
+    "ort_cpu": {
+      "note": "onnxruntime-win-x64 (CPU-only), 1.18.1",
+      "exit_code": 0,
+      "providers": [
+        {
+          "provider": "cpu",
+          "status": "available",
+          "detail": "always available"
+        },
+        {
+          "provider": "cuda",
+          "status": "unavailable",
+          "detail": "D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-cpu\\onnxruntime_providers_cuda.dll\""
+        },
+        {
+          "provider": "tensorrt",
+          "status": "unavailable",
+          "detail": "D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-cpu\\onnxruntime_providers_tensorrt.dll\""
+        },
+        {
+          "provider": "openvino",
+          "status": "unavailable",
+          "detail": "D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-cpu\\onnxruntime_providers_openvino.dll\""
+        },
+        {
+          "provider": "dml",
+          "status": "unavailable",
+          "detail": "DirectML provider factory symbol not exported by this runtime"
+        },
+        {
+          "provider": "xnnpack",
+          "status": "unavailable",
+          "detail": "XNNPACK execution provider is not supported in this build. "
+        },
+        {
+          "provider": "nnapi",
+          "status": "unavailable",
+          "detail": "Unknown provider name. Currently supported values are 'OPENVINO', 'SNPE', 'XNNPACK', 'QNN', 'WEBNN' and 'AZURE'"
+        }
+      ]
+    },
+    "ort_cuda": {
+      "note": "Microsoft.ML.OnnxRuntime.Gpu.Windows 1.18.1 + CUDA 11.8/cuDNN 8.9.5 runtime DLLs",
+      "exit_code": 0,
+      "providers": [
+        {
+          "provider": "cpu",
+          "status": "available",
+          "detail": "always available"
+        },
+        {
+          "provider": "cuda",
+          "status": "available",
+          "detail": "provider available"
+        },
+        {
+          "provider": "tensorrt",
+          "status": "unavailable",
+          "detail": "D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_tensorrt.dll\""
+        },
+        {
+          "provider": "openvino",
+          "status": "unavailable",
+          "detail": "D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_openvino.dll\""
+        },
+        {
+          "provider": "dml",
+          "status": "unavailable",
+          "detail": "DirectML provider factory symbol not exported by this runtime"
+        },
+        {
+          "provider": "xnnpack",
+          "status": "unavailable",
+          "detail": "XNNPACK execution provider is not supported in this build. "
+        },
+        {
+          "provider": "nnapi",
+          "status": "unavailable",
+          "detail": "Unknown provider name. Currently supported values are 'OPENVINO', 'SNPE', 'XNNPACK', 'QNN', 'WEBNN' and 'AZURE'"
+        }
+      ]
+    },
+    "ort_directml": {
+      "note": "Microsoft.ML.OnnxRuntime.DirectML 1.18.1 + DirectML.dll 1.15.4 co-located next to ocrpro_cli.exe",
+      "exit_code": 0,
+      "providers": [
+        {
+          "provider": "cpu",
+          "status": "available",
+          "detail": "always available"
+        },
+        {
+          "provider": "cuda",
+          "status": "unavailable",
+          "detail": "D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1375 onnxruntime::ProviderSharedLibrary::Ensure [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-directml\\onnxruntime_providers_shared.dll\""
+        },
+        {
+          "provider": "tensorrt",
+          "status": "unavailable",
+          "detail": "D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1375 onnxruntime::ProviderSharedLibrary::Ensure [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-directml\\onnxruntime_providers_shared.dll\""
+        },
+        {
+          "provider": "openvino",
+          "status": "unavailable",
+          "detail": "D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1375 onnxruntime::ProviderSharedLibrary::Ensure [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-directml\\onnxruntime_providers_shared.dll\""
+        },
+        {
+          "provider": "dml",
+          "status": "available",
+          "detail": "provider available"
+        },
+        {
+          "provider": "xnnpack",
+          "status": "unavailable",
+          "detail": "XNNPACK execution provider is not supported in this build. "
+        },
+        {
+          "provider": "nnapi",
+          "status": "unavailable",
+          "detail": "Unknown provider name. Currently supported values are 'OPENVINO', 'SNPE', 'XNNPACK', 'QNN', 'WEBNN' and 'AZURE'"
+        }
+      ]
+    }
+  },
+  "benchmarks": [
+    {
+      "scenario": "pages8_batch1",
+      "runtime": "ort_cpu",
+      "provider_requested": "cpu",
+      "summary": {
+        "runs": 1,
+        "median_seconds": 7.414,
+        "min_seconds": 7.414,
+        "max_seconds": 7.414,
+        "median_seconds_per_page": 0.927,
+        "peak_working_set_mb": 238.8,
+        "peak_private_mb": 247.9,
+        "gpu_mem_delta_mb": 0.0,
+        "gpu_util_peak_pct": 3.0,
+        "nodes": 28,
+        "exit_codes": [
+          0
+        ],
+        "provider_actual": "cpu"
+      },
+      "measurements": [
+        {
+          "case_id": "p8_cpu_b1",
+          "runtime": "ort_cpu",
+          "provider_requested": "cpu",
+          "provider_actual": "cpu",
+          "backend_actual": "onnxruntime:cpu",
+          "fallback_reason": "",
+          "no_cpu_fallback": true,
+          "batch_size": 1,
+          "pages": 8,
+          "repeat": 1,
+          "exit_code": 0,
+          "seconds": 7.414,
+          "seconds_per_page": 0.927,
+          "cpu_time_s": 44.266,
+          "peak_working_set_mb": 238.8,
+          "peak_private_mb": 247.9,
+          "gpu_mem_before_mb": 57.0,
+          "gpu_mem_peak_mb": 57.0,
+          "gpu_mem_delta_mb": 0.0,
+          "gpu_util_peak_pct": 3.0,
+          "gpu_samples": 32,
+          "gpu_compute_apps_samples": [
+            "18864, [N/A]",
+            "18864, [N/A]"
+          ],
+          "nodes": 28,
+          "per_page_nodes": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            6
+          ],
+          "engine_info": {
+            "backend": "onnxruntime:cpu",
+            "detector_id": "ppocrv4-onnx-det",
+            "fallback_reason": "",
+            "provider": "cpu",
+            "recognizer_id": "ppocrv4-onnx-rec"
+          },
+          "parse_error": null,
+          "stderr_error_count": 0,
+          "stderr_errors_sample": [],
+          "stderr_warning_count": 0,
+          "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p8_cpu_b1.json",
+          "log": "<bench_root>\\_gpu_bench\\out\\logs\\p8_cpu_b1.log"
+        }
+      ]
+    },
+    {
+      "scenario": "pages8_batch1",
+      "runtime": "ort_cuda",
+      "provider_requested": "cuda",
+      "summary": {
+        "runs": 1,
+        "median_seconds": 138.123,
+        "min_seconds": 138.123,
+        "max_seconds": 138.123,
+        "median_seconds_per_page": 17.265,
+        "peak_working_set_mb": 582.3,
+        "peak_private_mb": 3938.3,
+        "gpu_mem_delta_mb": 2909.0,
+        "gpu_util_peak_pct": 83.0,
+        "nodes": 28,
+        "exit_codes": [
+          0
+        ],
+        "provider_actual": "cuda"
+      },
+      "measurements": [
+        {
+          "case_id": "p8_cuda_b1",
+          "runtime": "ort_cuda",
+          "provider_requested": "cuda",
+          "provider_actual": "cuda",
+          "backend_actual": "onnxruntime:cuda",
+          "fallback_reason": "",
+          "no_cpu_fallback": true,
+          "batch_size": 1,
+          "pages": 8,
+          "repeat": 1,
+          "exit_code": 0,
+          "seconds": 138.123,
+          "seconds_per_page": 17.265,
+          "cpu_time_s": 83.031,
+          "peak_working_set_mb": 582.3,
+          "peak_private_mb": 3938.3,
+          "gpu_mem_before_mb": 57.0,
+          "gpu_mem_peak_mb": 2966.0,
+          "gpu_mem_delta_mb": 2909.0,
+          "gpu_util_peak_pct": 83.0,
+          "gpu_samples": 678,
+          "gpu_compute_apps_samples": [
+            "18864, [N/A]\r\n21184, [N/A]",
+            "18864, [N/A]\r\n21184, [N/A]"
+          ],
+          "nodes": 28,
+          "per_page_nodes": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            6
+          ],
+          "engine_info": {
+            "backend": "onnxruntime:cuda",
+            "detector_id": "ppocrv4-onnx-det",
+            "fallback_reason": "",
+            "provider": "cuda",
+            "recognizer_id": "ppocrv4-onnx-rec"
+          },
+          "parse_error": null,
+          "stderr_error_count": 0,
+          "stderr_errors_sample": [],
+          "stderr_warning_count": 2,
+          "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p8_cuda_b1.json",
+          "log": "<bench_root>\\_gpu_bench\\out\\logs\\p8_cuda_b1.log"
+        }
+      ]
+    },
+    {
+      "scenario": "pages8_batch1",
+      "runtime": "ort_directml",
+      "provider_requested": "dml",
+      "summary": {
+        "runs": 1,
+        "median_seconds": 9.978,
+        "min_seconds": 9.978,
+        "max_seconds": 9.978,
+        "median_seconds_per_page": 1.247,
+        "peak_working_set_mb": 756.5,
+        "peak_private_mb": 745.8,
+        "gpu_mem_delta_mb": 0.0,
+        "gpu_util_peak_pct": 69.0,
+        "nodes": 28,
+        "exit_codes": [
+          0
+        ],
+        "provider_actual": "dml"
+      },
+      "measurements": [
+        {
+          "case_id": "p8_dml_b1",
+          "runtime": "ort_directml",
+          "provider_requested": "dml",
+          "provider_actual": "dml",
+          "backend_actual": "onnxruntime:dml",
+          "fallback_reason": "",
+          "no_cpu_fallback": true,
+          "batch_size": 1,
+          "pages": 8,
+          "repeat": 1,
+          "exit_code": 0,
+          "seconds": 9.978,
+          "seconds_per_page": 1.247,
+          "cpu_time_s": 1.406,
+          "peak_working_set_mb": 756.5,
+          "peak_private_mb": 745.8,
+          "gpu_mem_before_mb": 57.0,
+          "gpu_mem_peak_mb": 57.0,
+          "gpu_mem_delta_mb": 0.0,
+          "gpu_util_peak_pct": 69.0,
+          "gpu_samples": 48,
+          "gpu_compute_apps_samples": [
+            "18864, [N/A]",
+            "18864, [N/A]"
+          ],
+          "nodes": 28,
+          "per_page_nodes": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            6
+          ],
+          "engine_info": {
+            "backend": "onnxruntime:dml",
+            "detector_id": "ppocrv4-onnx-det",
+            "fallback_reason": "",
+            "provider": "dml",
+            "recognizer_id": "ppocrv4-onnx-rec"
+          },
+          "parse_error": null,
+          "stderr_error_count": 0,
+          "stderr_errors_sample": [],
+          "stderr_warning_count": 2,
+          "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p8_dml_b1.json",
+          "log": "<bench_root>\\_gpu_bench\\out\\logs\\p8_dml_b1.log"
+        }
+      ]
+    },
+    {
+      "scenario": "pages8_batch8",
+      "runtime": "ort_cpu",
+      "provider_requested": "cpu",
+      "summary": {
+        "runs": 1,
+        "median_seconds": 7.676,
+        "min_seconds": 7.676,
+        "max_seconds": 7.676,
+        "median_seconds_per_page": 0.96,
+        "peak_working_set_mb": 350.0,
+        "peak_private_mb": 446.9,
+        "gpu_mem_delta_mb": 0.0,
+        "gpu_util_peak_pct": 0.0,
+        "nodes": 28,
+        "exit_codes": [
+          0
+        ],
+        "provider_actual": "cpu"
+      },
+      "measurements": [
+        {
+          "case_id": "p8_cpu_b8",
+          "runtime": "ort_cpu",
+          "provider_requested": "cpu",
+          "provider_actual": "cpu",
+          "backend_actual": "onnxruntime:cpu",
+          "fallback_reason": "",
+          "no_cpu_fallback": true,
+          "batch_size": 8,
+          "pages": 8,
+          "repeat": 1,
+          "exit_code": 0,
+          "seconds": 7.676,
+          "seconds_per_page": 0.96,
+          "cpu_time_s": 50.078,
+          "peak_working_set_mb": 350.0,
+          "peak_private_mb": 446.9,
+          "gpu_mem_before_mb": 57.0,
+          "gpu_mem_peak_mb": 57.0,
+          "gpu_mem_delta_mb": 0.0,
+          "gpu_util_peak_pct": 0.0,
+          "gpu_samples": 34,
+          "gpu_compute_apps_samples": [
+            "18864, [N/A]",
+            "18864, [N/A]"
+          ],
+          "nodes": 28,
+          "per_page_nodes": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            6
+          ],
+          "engine_info": {
+            "backend": "onnxruntime:cpu",
+            "detector_id": "ppocrv4-onnx-det",
+            "fallback_reason": "",
+            "provider": "cpu",
+            "recognizer_id": "ppocrv4-onnx-rec"
+          },
+          "parse_error": null,
+          "stderr_error_count": 0,
+          "stderr_errors_sample": [],
+          "stderr_warning_count": 0,
+          "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p8_cpu_b8.json",
+          "log": "<bench_root>\\_gpu_bench\\out\\logs\\p8_cpu_b8.log"
+        }
+      ]
+    },
+    {
+      "scenario": "pages8_batch8",
+      "runtime": "ort_cuda",
+      "provider_requested": "cuda",
+      "summary": {
+        "runs": 1,
+        "median_seconds": 73.677,
+        "min_seconds": 73.677,
+        "max_seconds": 73.677,
+        "median_seconds_per_page": 9.21,
+        "peak_working_set_mb": 650.0,
+        "peak_private_mb": 4237.5,
+        "gpu_mem_delta_mb": 3137.0,
+        "gpu_util_peak_pct": 84.0,
+        "nodes": 28,
+        "exit_codes": [
+          0
+        ],
+        "provider_actual": "cuda"
+      },
+      "measurements": [
+        {
+          "case_id": "p8_cuda_b8",
+          "runtime": "ort_cuda",
+          "provider_requested": "cuda",
+          "provider_actual": "cuda",
+          "backend_actual": "onnxruntime:cuda",
+          "fallback_reason": "",
+          "no_cpu_fallback": true,
+          "batch_size": 8,
+          "pages": 8,
+          "repeat": 1,
+          "exit_code": 0,
+          "seconds": 73.677,
+          "seconds_per_page": 9.21,
+          "cpu_time_s": 44.328,
+          "peak_working_set_mb": 650.0,
+          "peak_private_mb": 4237.5,
+          "gpu_mem_before_mb": 57.0,
+          "gpu_mem_peak_mb": 3194.0,
+          "gpu_mem_delta_mb": 3137.0,
+          "gpu_util_peak_pct": 84.0,
+          "gpu_samples": 367,
+          "gpu_compute_apps_samples": [
+            "18864, [N/A]\r\n3884, [N/A]",
+            "18864, [N/A]\r\n3884, [N/A]"
+          ],
+          "nodes": 28,
+          "per_page_nodes": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            6
+          ],
+          "engine_info": {
+            "backend": "onnxruntime:cuda",
+            "detector_id": "ppocrv4-onnx-det",
+            "fallback_reason": "",
+            "provider": "cuda",
+            "recognizer_id": "ppocrv4-onnx-rec"
+          },
+          "parse_error": null,
+          "stderr_error_count": 0,
+          "stderr_errors_sample": [],
+          "stderr_warning_count": 2,
+          "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p8_cuda_b8.json",
+          "log": "<bench_root>\\_gpu_bench\\out\\logs\\p8_cuda_b8.log"
+        }
+      ]
+    },
+    {
+      "scenario": "pages8_batch8",
+      "runtime": "ort_directml",
+      "provider_requested": "dml",
+      "summary": {
+        "runs": 1,
+        "median_seconds": 10.399,
+        "min_seconds": 10.399,
+        "max_seconds": 10.399,
+        "median_seconds_per_page": 1.3,
+        "peak_working_set_mb": 1052.9,
+        "peak_private_mb": 1042.7,
+        "gpu_mem_delta_mb": 0.0,
+        "gpu_util_peak_pct": 79.0,
+        "nodes": 28,
+        "exit_codes": [
+          0
+        ],
+        "provider_actual": "dml"
+      },
+      "measurements": [
+        {
+          "case_id": "p8_dml_b8",
+          "runtime": "ort_directml",
+          "provider_requested": "dml",
+          "provider_actual": "dml",
+          "backend_actual": "onnxruntime:dml",
+          "fallback_reason": "",
+          "no_cpu_fallback": true,
+          "batch_size": 8,
+          "pages": 8,
+          "repeat": 1,
+          "exit_code": 0,
+          "seconds": 10.399,
+          "seconds_per_page": 1.3,
+          "cpu_time_s": 1.547,
+          "peak_working_set_mb": 1052.9,
+          "peak_private_mb": 1042.7,
+          "gpu_mem_before_mb": 57.0,
+          "gpu_mem_peak_mb": 57.0,
+          "gpu_mem_delta_mb": 0.0,
+          "gpu_util_peak_pct": 79.0,
+          "gpu_samples": 49,
+          "gpu_compute_apps_samples": [
+            "18864, [N/A]",
+            "18864, [N/A]"
+          ],
+          "nodes": 28,
+          "per_page_nodes": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            6
+          ],
+          "engine_info": {
+            "backend": "onnxruntime:dml",
+            "detector_id": "ppocrv4-onnx-det",
+            "fallback_reason": "",
+            "provider": "dml",
+            "recognizer_id": "ppocrv4-onnx-rec"
+          },
+          "parse_error": null,
+          "stderr_error_count": 0,
+          "stderr_errors_sample": [],
+          "stderr_warning_count": 2,
+          "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p8_dml_b8.json",
+          "log": "<bench_root>\\_gpu_bench\\out\\logs\\p8_dml_b8.log"
+        }
+      ]
+    },
+    {
+      "scenario": "single_page_batch1",
+      "runtime": "ort_cpu",
+      "provider_requested": "cpu",
+      "summary": {
+        "runs": 1,
+        "median_seconds": 2.013,
+        "min_seconds": 2.013,
+        "max_seconds": 2.013,
+        "median_seconds_per_page": 2.013,
+        "peak_working_set_mb": 187.1,
+        "peak_private_mb": 187.9,
+        "gpu_mem_delta_mb": 0.0,
+        "gpu_util_peak_pct": 0.0,
+        "nodes": 3,
+        "exit_codes": [
+          0
+        ],
+        "provider_actual": "cpu"
+      },
+      "measurements": [
+        {
+          "case_id": "p1_cpu_b1",
+          "runtime": "ort_cpu",
+          "provider_requested": "cpu",
+          "provider_actual": "cpu",
+          "backend_actual": "onnxruntime:cpu",
+          "fallback_reason": "",
+          "no_cpu_fallback": true,
+          "batch_size": 1,
+          "pages": 1,
+          "repeat": 1,
+          "exit_code": 0,
+          "seconds": 2.013,
+          "seconds_per_page": 2.013,
+          "cpu_time_s": 8.812,
+          "peak_working_set_mb": 187.1,
+          "peak_private_mb": 187.9,
+          "gpu_mem_before_mb": 57.0,
+          "gpu_mem_peak_mb": 57.0,
+          "gpu_mem_delta_mb": 0.0,
+          "gpu_util_peak_pct": 0.0,
+          "gpu_samples": 9,
+          "gpu_compute_apps_samples": [
+            "18864, [N/A]",
+            "18864, [N/A]"
+          ],
+          "nodes": 3,
+          "per_page_nodes": [
+            3
+          ],
+          "engine_info": {
+            "backend": "onnxruntime:cpu",
+            "detector_id": "ppocrv4-onnx-det",
+            "fallback_reason": "",
+            "provider": "cpu",
+            "recognizer_id": "ppocrv4-onnx-rec"
+          },
+          "parse_error": null,
+          "stderr_error_count": 0,
+          "stderr_errors_sample": [],
+          "stderr_warning_count": 0,
+          "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p1_cpu_b1.json",
+          "log": "<bench_root>\\_gpu_bench\\out\\logs\\p1_cpu_b1.log"
+        }
+      ]
+    },
+    {
+      "scenario": "single_page_batch1",
+      "runtime": "ort_cuda",
+      "provider_requested": "cuda",
+      "summary": {
+        "runs": 1,
+        "median_seconds": 35.229,
+        "min_seconds": 35.229,
+        "max_seconds": 35.229,
+        "median_seconds_per_page": 35.229,
+        "peak_working_set_mb": 566.3,
+        "peak_private_mb": 3939.6,
+        "gpu_mem_delta_mb": 2891.0,
+        "gpu_util_peak_pct": 82.0,
+        "nodes": 3,
+        "exit_codes": [
+          0
+        ],
+        "provider_actual": "cuda"
+      },
+      "measurements": [
+        {
+          "case_id": "p1_cuda_b1",
+          "runtime": "ort_cuda",
+          "provider_requested": "cuda",
+          "provider_actual": "cuda",
+          "backend_actual": "onnxruntime:cuda",
+          "fallback_reason": "",
+          "no_cpu_fallback": true,
+          "batch_size": 1,
+          "pages": 1,
+          "repeat": 1,
+          "exit_code": 0,
+          "seconds": 35.229,
+          "seconds_per_page": 35.229,
+          "cpu_time_s": 19.719,
+          "peak_working_set_mb": 566.3,
+          "peak_private_mb": 3939.6,
+          "gpu_mem_before_mb": 57.0,
+          "gpu_mem_peak_mb": 2948.0,
+          "gpu_mem_delta_mb": 2891.0,
+          "gpu_util_peak_pct": 82.0,
+          "gpu_samples": 169,
+          "gpu_compute_apps_samples": [
+            "18864, [N/A]\r\n26792, [N/A]",
+            "18864, [N/A]\r\n26792, [N/A]"
+          ],
+          "nodes": 3,
+          "per_page_nodes": [
+            3
+          ],
+          "engine_info": {
+            "backend": "onnxruntime:cuda",
+            "detector_id": "ppocrv4-onnx-det",
+            "fallback_reason": "",
+            "provider": "cuda",
+            "recognizer_id": "ppocrv4-onnx-rec"
+          },
+          "parse_error": null,
+          "stderr_error_count": 0,
+          "stderr_errors_sample": [],
+          "stderr_warning_count": 2,
+          "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p1_cuda_b1.json",
+          "log": "<bench_root>\\_gpu_bench\\out\\logs\\p1_cuda_b1.log"
+        }
+      ]
+    },
+    {
+      "scenario": "single_page_batch1",
+      "runtime": "ort_directml",
+      "provider_requested": "dml",
+      "summary": {
+        "runs": 1,
+        "median_seconds": 2.393,
+        "min_seconds": 2.393,
+        "max_seconds": 2.393,
+        "median_seconds_per_page": 2.393,
+        "peak_working_set_mb": 723.7,
+        "peak_private_mb": 713.3,
+        "gpu_mem_delta_mb": 0.0,
+        "gpu_util_peak_pct": 75.0,
+        "nodes": 3,
+        "exit_codes": [
+          0
+        ],
+        "provider_actual": "dml"
+      },
+      "measurements": [
+        {
+          "case_id": "p1_dml_b1",
+          "runtime": "ort_directml",
+          "provider_requested": "dml",
+          "provider_actual": "dml",
+          "backend_actual": "onnxruntime:dml",
+          "fallback_reason": "",
+          "no_cpu_fallback": true,
+          "batch_size": 1,
+          "pages": 1,
+          "repeat": 1,
+          "exit_code": 0,
+          "seconds": 2.393,
+          "seconds_per_page": 2.393,
+          "cpu_time_s": 0.984,
+          "peak_working_set_mb": 723.7,
+          "peak_private_mb": 713.3,
+          "gpu_mem_before_mb": 57.0,
+          "gpu_mem_peak_mb": 57.0,
+          "gpu_mem_delta_mb": 0.0,
+          "gpu_util_peak_pct": 75.0,
+          "gpu_samples": 11,
+          "gpu_compute_apps_samples": [
+            "18864, [N/A]",
+            "18864, [N/A]"
+          ],
+          "nodes": 3,
+          "per_page_nodes": [
+            3
+          ],
+          "engine_info": {
+            "backend": "onnxruntime:dml",
+            "detector_id": "ppocrv4-onnx-det",
+            "fallback_reason": "",
+            "provider": "dml",
+            "recognizer_id": "ppocrv4-onnx-rec"
+          },
+          "parse_error": null,
+          "stderr_error_count": 0,
+          "stderr_errors_sample": [],
+          "stderr_warning_count": 2,
+          "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p1_dml_b1.json",
+          "log": "<bench_root>\\_gpu_bench\\out\\logs\\p1_dml_b1.log"
+        }
+      ]
+    }
+  ],
+  "fallback_checks": [
+    {
+      "mode": "fallback_allowed",
+      "case_id": "fallback_default_tensorrt_ort_cuda",
+      "runtime": "ort_cuda",
+      "provider_requested": "tensorrt",
+      "provider_actual": "cpu",
+      "backend_actual": "onnxruntime:cpu",
+      "fallback_reason": "requested provider tensorrt unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_tensorrt.dll\"\n",
+      "no_cpu_fallback": false,
+      "batch_size": 1,
+      "pages": 1,
+      "repeat": 0,
+      "exit_code": 0,
+      "seconds": 1.461,
+      "seconds_per_page": 1.461,
+      "cpu_time_s": 8.422,
+      "peak_working_set_mb": 190.8,
+      "peak_private_mb": 196.3,
+      "gpu_mem_before_mb": null,
+      "gpu_mem_peak_mb": null,
+      "gpu_mem_delta_mb": null,
+      "gpu_util_peak_pct": null,
+      "gpu_samples": 0,
+      "gpu_compute_apps_samples": [],
+      "nodes": 3,
+      "per_page_nodes": [
+        3
+      ],
+      "engine_info": {
+        "backend": "onnxruntime:cpu",
+        "detector_id": "ppocrv4-onnx-det",
+        "fallback_reason": "requested provider tensorrt unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_tensorrt.dll\"\n",
+        "provider": "cpu",
+        "recognizer_id": "ppocrv4-onnx-rec"
+      },
+      "parse_error": null,
+      "stderr_error_count": 1,
+      "stderr_errors_sample": [
+        "warning: requested provider tensorrt unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_tensorrt.dll\""
+      ],
+      "stderr_warning_count": 0,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\fallback_default_tensorrt_ort_cuda.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\fallback_default_tensorrt_ort_cuda.log"
+    },
+    {
+      "mode": "fallback_forbidden",
+      "case_id": "fallback_forbidden_tensorrt_ort_cuda",
+      "runtime": "ort_cuda",
+      "provider_requested": "tensorrt",
+      "provider_actual": null,
+      "backend_actual": null,
+      "fallback_reason": "",
+      "no_cpu_fallback": true,
+      "batch_size": 1,
+      "pages": 1,
+      "repeat": 0,
+      "exit_code": 1,
+      "seconds": 0.114,
+      "seconds_per_page": 0.114,
+      "cpu_time_s": 0.031,
+      "peak_working_set_mb": 16.5,
+      "peak_private_mb": 9.1,
+      "gpu_mem_before_mb": null,
+      "gpu_mem_peak_mb": null,
+      "gpu_mem_delta_mb": null,
+      "gpu_util_peak_pct": null,
+      "gpu_samples": 0,
+      "gpu_compute_apps_samples": [],
+      "nodes": 0,
+      "per_page_nodes": [],
+      "engine_info": {},
+      "parse_error": null,
+      "stderr_error_count": 1,
+      "stderr_errors_sample": [
+        "detector init failed: provider tensorrt unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_tensorrt.dll\""
+      ],
+      "stderr_warning_count": 0,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\fallback_forbidden_tensorrt_ort_cuda.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\fallback_forbidden_tensorrt_ort_cuda.log"
+    },
+    {
+      "mode": "fallback_allowed",
+      "case_id": "fallback_default_openvino_ort_cuda",
+      "runtime": "ort_cuda",
+      "provider_requested": "openvino",
+      "provider_actual": "cpu",
+      "backend_actual": "onnxruntime:cpu",
+      "fallback_reason": "requested provider openvino unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_openvino.dll\"\n",
+      "no_cpu_fallback": false,
+      "batch_size": 1,
+      "pages": 1,
+      "repeat": 0,
+      "exit_code": 0,
+      "seconds": 1.44,
+      "seconds_per_page": 1.44,
+      "cpu_time_s": 8.578,
+      "peak_working_set_mb": 187.7,
+      "peak_private_mb": 188.3,
+      "gpu_mem_before_mb": null,
+      "gpu_mem_peak_mb": null,
+      "gpu_mem_delta_mb": null,
+      "gpu_util_peak_pct": null,
+      "gpu_samples": 0,
+      "gpu_compute_apps_samples": [],
+      "nodes": 3,
+      "per_page_nodes": [
+        3
+      ],
+      "engine_info": {
+        "backend": "onnxruntime:cpu",
+        "detector_id": "ppocrv4-onnx-det",
+        "fallback_reason": "requested provider openvino unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_openvino.dll\"\n",
+        "provider": "cpu",
+        "recognizer_id": "ppocrv4-onnx-rec"
+      },
+      "parse_error": null,
+      "stderr_error_count": 1,
+      "stderr_errors_sample": [
+        "warning: requested provider openvino unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_openvino.dll\""
+      ],
+      "stderr_warning_count": 0,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\fallback_default_openvino_ort_cuda.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\fallback_default_openvino_ort_cuda.log"
+    },
+    {
+      "mode": "fallback_forbidden",
+      "case_id": "fallback_forbidden_openvino_ort_cuda",
+      "runtime": "ort_cuda",
+      "provider_requested": "openvino",
+      "provider_actual": null,
+      "backend_actual": null,
+      "fallback_reason": "",
+      "no_cpu_fallback": true,
+      "batch_size": 1,
+      "pages": 1,
+      "repeat": 0,
+      "exit_code": 1,
+      "seconds": 0.099,
+      "seconds_per_page": 0.099,
+      "cpu_time_s": 0.016,
+      "peak_working_set_mb": 16.5,
+      "peak_private_mb": 8.9,
+      "gpu_mem_before_mb": null,
+      "gpu_mem_peak_mb": null,
+      "gpu_mem_delta_mb": null,
+      "gpu_util_peak_pct": null,
+      "gpu_samples": 0,
+      "gpu_compute_apps_samples": [],
+      "nodes": 0,
+      "per_page_nodes": [],
+      "engine_info": {},
+      "parse_error": null,
+      "stderr_error_count": 1,
+      "stderr_errors_sample": [
+        "detector init failed: provider openvino unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-gpu\\onnxruntime_providers_openvino.dll\""
+      ],
+      "stderr_warning_count": 0,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\fallback_forbidden_openvino_ort_cuda.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\fallback_forbidden_openvino_ort_cuda.log"
+    },
+    {
+      "mode": "fallback_allowed",
+      "case_id": "fallback_default_dml_ort_cpu",
+      "runtime": "ort_cpu",
+      "provider_requested": "dml",
+      "provider_actual": "cpu",
+      "backend_actual": "onnxruntime:cpu",
+      "fallback_reason": "requested provider dml unavailable: DirectML provider factory symbol not exported by this runtime",
+      "no_cpu_fallback": false,
+      "batch_size": 1,
+      "pages": 1,
+      "repeat": 0,
+      "exit_code": 0,
+      "seconds": 1.479,
+      "seconds_per_page": 1.479,
+      "cpu_time_s": 9.141,
+      "peak_working_set_mb": 190.5,
+      "peak_private_mb": 196.4,
+      "gpu_mem_before_mb": null,
+      "gpu_mem_peak_mb": null,
+      "gpu_mem_delta_mb": null,
+      "gpu_util_peak_pct": null,
+      "gpu_samples": 0,
+      "gpu_compute_apps_samples": [],
+      "nodes": 3,
+      "per_page_nodes": [
+        3
+      ],
+      "engine_info": {
+        "backend": "onnxruntime:cpu",
+        "detector_id": "ppocrv4-onnx-det",
+        "fallback_reason": "requested provider dml unavailable: DirectML provider factory symbol not exported by this runtime",
+        "provider": "cpu",
+        "recognizer_id": "ppocrv4-onnx-rec"
+      },
+      "parse_error": null,
+      "stderr_error_count": 0,
+      "stderr_errors_sample": [],
+      "stderr_warning_count": 0,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\fallback_default_dml_ort_cpu.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\fallback_default_dml_ort_cpu.log"
+    },
+    {
+      "mode": "fallback_forbidden",
+      "case_id": "fallback_forbidden_dml_ort_cpu",
+      "runtime": "ort_cpu",
+      "provider_requested": "dml",
+      "provider_actual": null,
+      "backend_actual": null,
+      "fallback_reason": "",
+      "no_cpu_fallback": true,
+      "batch_size": 1,
+      "pages": 1,
+      "repeat": 0,
+      "exit_code": 1,
+      "seconds": 0.1,
+      "seconds_per_page": 0.1,
+      "cpu_time_s": 0.016,
+      "peak_working_set_mb": 15.8,
+      "peak_private_mb": 8.4,
+      "gpu_mem_before_mb": null,
+      "gpu_mem_peak_mb": null,
+      "gpu_mem_delta_mb": null,
+      "gpu_util_peak_pct": null,
+      "gpu_samples": 0,
+      "gpu_compute_apps_samples": [],
+      "nodes": 0,
+      "per_page_nodes": [],
+      "engine_info": {},
+      "parse_error": null,
+      "stderr_error_count": 1,
+      "stderr_errors_sample": [
+        "detector init failed: provider dml unavailable: DirectML provider factory symbol not exported by this runtime"
+      ],
+      "stderr_warning_count": 0,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\fallback_forbidden_dml_ort_cpu.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\fallback_forbidden_dml_ort_cpu.log"
+    },
+    {
+      "mode": "fallback_allowed",
+      "case_id": "fallback_default_cuda_ort_cpu",
+      "runtime": "ort_cpu",
+      "provider_requested": "cuda",
+      "provider_actual": "cpu",
+      "backend_actual": "onnxruntime:cpu",
+      "fallback_reason": "requested provider cuda unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-cpu\\onnxruntime_providers_cuda.dll\"\n",
+      "no_cpu_fallback": false,
+      "batch_size": 1,
+      "pages": 1,
+      "repeat": 0,
+      "exit_code": 0,
+      "seconds": 1.416,
+      "seconds_per_page": 1.416,
+      "cpu_time_s": 8.625,
+      "peak_working_set_mb": 187.1,
+      "peak_private_mb": 188.9,
+      "gpu_mem_before_mb": null,
+      "gpu_mem_peak_mb": null,
+      "gpu_mem_delta_mb": null,
+      "gpu_util_peak_pct": null,
+      "gpu_samples": 0,
+      "gpu_compute_apps_samples": [],
+      "nodes": 3,
+      "per_page_nodes": [
+        3
+      ],
+      "engine_info": {
+        "backend": "onnxruntime:cpu",
+        "detector_id": "ppocrv4-onnx-det",
+        "fallback_reason": "requested provider cuda unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-cpu\\onnxruntime_providers_cuda.dll\"\n",
+        "provider": "cpu",
+        "recognizer_id": "ppocrv4-onnx-rec"
+      },
+      "parse_error": null,
+      "stderr_error_count": 1,
+      "stderr_errors_sample": [
+        "warning: requested provider cuda unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-cpu\\onnxruntime_providers_cuda.dll\""
+      ],
+      "stderr_warning_count": 0,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\fallback_default_cuda_ort_cpu.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\fallback_default_cuda_ort_cpu.log"
+    },
+    {
+      "mode": "fallback_forbidden",
+      "case_id": "fallback_forbidden_cuda_ort_cpu",
+      "runtime": "ort_cpu",
+      "provider_requested": "cuda",
+      "provider_actual": null,
+      "backend_actual": null,
+      "fallback_reason": "",
+      "no_cpu_fallback": true,
+      "batch_size": 1,
+      "pages": 1,
+      "repeat": 0,
+      "exit_code": 1,
+      "seconds": 0.098,
+      "seconds_per_page": 0.098,
+      "cpu_time_s": 0.0,
+      "peak_working_set_mb": 16.1,
+      "peak_private_mb": 8.5,
+      "gpu_mem_before_mb": null,
+      "gpu_mem_peak_mb": null,
+      "gpu_mem_delta_mb": null,
+      "gpu_util_peak_pct": null,
+      "gpu_samples": 0,
+      "gpu_compute_apps_samples": [],
+      "nodes": 0,
+      "per_page_nodes": [],
+      "engine_info": {},
+      "parse_error": null,
+      "stderr_error_count": 1,
+      "stderr_errors_sample": [
+        "detector init failed: provider cuda unavailable: D:\\a\\_work\\1\\s\\onnxruntime\\core\\session\\provider_bridge_ort.cc:1426 onnxruntime::ProviderLibrary::Get [ONNXRuntimeError] : 1 : FAIL : LoadLibrary failed with error 126 \"\" when trying to load \"<bench_root>\\_gpu_bench\\runtime\\ort-cpu\\onnxruntime_providers_cuda.dll\""
+      ],
+      "stderr_warning_count": 0,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\fallback_forbidden_cuda_ort_cpu.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\fallback_forbidden_cuda_ort_cpu.log"
+    }
+  ],
+  "no_fallback_checks": [
+    {
+      "case_id": "p8_cpu_b1",
+      "runtime": "ort_cpu",
+      "provider_requested": "cpu",
+      "provider_actual": "cpu",
+      "backend_actual": "onnxruntime:cpu",
+      "fallback_reason": "",
+      "no_cpu_fallback": true,
+      "batch_size": 1,
+      "pages": 8,
+      "repeat": 1,
+      "exit_code": 0,
+      "seconds": 7.414,
+      "seconds_per_page": 0.927,
+      "cpu_time_s": 44.266,
+      "peak_working_set_mb": 238.8,
+      "peak_private_mb": 247.9,
+      "gpu_mem_before_mb": 57.0,
+      "gpu_mem_peak_mb": 57.0,
+      "gpu_mem_delta_mb": 0.0,
+      "gpu_util_peak_pct": 3.0,
+      "gpu_samples": 32,
+      "gpu_compute_apps_samples": [
+        "18864, [N/A]",
+        "18864, [N/A]"
+      ],
+      "nodes": 28,
+      "per_page_nodes": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        4,
+        6
+      ],
+      "engine_info": {
+        "backend": "onnxruntime:cpu",
+        "detector_id": "ppocrv4-onnx-det",
+        "fallback_reason": "",
+        "provider": "cpu",
+        "recognizer_id": "ppocrv4-onnx-rec"
+      },
+      "parse_error": null,
+      "stderr_error_count": 0,
+      "stderr_errors_sample": [],
+      "stderr_warning_count": 0,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p8_cpu_b1.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\p8_cpu_b1.log"
+    },
+    {
+      "case_id": "p8_cuda_b1",
+      "runtime": "ort_cuda",
+      "provider_requested": "cuda",
+      "provider_actual": "cuda",
+      "backend_actual": "onnxruntime:cuda",
+      "fallback_reason": "",
+      "no_cpu_fallback": true,
+      "batch_size": 1,
+      "pages": 8,
+      "repeat": 1,
+      "exit_code": 0,
+      "seconds": 138.123,
+      "seconds_per_page": 17.265,
+      "cpu_time_s": 83.031,
+      "peak_working_set_mb": 582.3,
+      "peak_private_mb": 3938.3,
+      "gpu_mem_before_mb": 57.0,
+      "gpu_mem_peak_mb": 2966.0,
+      "gpu_mem_delta_mb": 2909.0,
+      "gpu_util_peak_pct": 83.0,
+      "gpu_samples": 678,
+      "gpu_compute_apps_samples": [
+        "18864, [N/A]\r\n21184, [N/A]",
+        "18864, [N/A]\r\n21184, [N/A]"
+      ],
+      "nodes": 28,
+      "per_page_nodes": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        4,
+        6
+      ],
+      "engine_info": {
+        "backend": "onnxruntime:cuda",
+        "detector_id": "ppocrv4-onnx-det",
+        "fallback_reason": "",
+        "provider": "cuda",
+        "recognizer_id": "ppocrv4-onnx-rec"
+      },
+      "parse_error": null,
+      "stderr_error_count": 0,
+      "stderr_errors_sample": [],
+      "stderr_warning_count": 2,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p8_cuda_b1.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\p8_cuda_b1.log"
+    },
+    {
+      "case_id": "p8_dml_b1",
+      "runtime": "ort_directml",
+      "provider_requested": "dml",
+      "provider_actual": "dml",
+      "backend_actual": "onnxruntime:dml",
+      "fallback_reason": "",
+      "no_cpu_fallback": true,
+      "batch_size": 1,
+      "pages": 8,
+      "repeat": 1,
+      "exit_code": 0,
+      "seconds": 9.978,
+      "seconds_per_page": 1.247,
+      "cpu_time_s": 1.406,
+      "peak_working_set_mb": 756.5,
+      "peak_private_mb": 745.8,
+      "gpu_mem_before_mb": 57.0,
+      "gpu_mem_peak_mb": 57.0,
+      "gpu_mem_delta_mb": 0.0,
+      "gpu_util_peak_pct": 69.0,
+      "gpu_samples": 48,
+      "gpu_compute_apps_samples": [
+        "18864, [N/A]",
+        "18864, [N/A]"
+      ],
+      "nodes": 28,
+      "per_page_nodes": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        4,
+        6
+      ],
+      "engine_info": {
+        "backend": "onnxruntime:dml",
+        "detector_id": "ppocrv4-onnx-det",
+        "fallback_reason": "",
+        "provider": "dml",
+        "recognizer_id": "ppocrv4-onnx-rec"
+      },
+      "parse_error": null,
+      "stderr_error_count": 0,
+      "stderr_errors_sample": [],
+      "stderr_warning_count": 2,
+      "output_json": "<bench_root>\\_gpu_bench\\out\\runs\\p8_dml_b1.json",
+      "log": "<bench_root>\\_gpu_bench\\out\\logs\\p8_dml_b1.log"
+    }
+  ],
+  "consistency": {
+    "baseline_provider": "cpu",
+    "compared": {
+      "cuda": {
+        "nodes": 28,
+        "baseline_nodes": 28,
+        "per_page_nodes": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          6
+        ],
+        "texts_identical": true,
+        "text_mismatches": 0,
+        "max_confidence_abs_diff": 5.05e-06,
+        "max_bbox_abs_diff": 0.0,
+        "exact_identical_records": false,
+        "engine_info": {
+          "backend": "onnxruntime:cuda",
+          "detector_id": "ppocrv4-onnx-det",
+          "fallback_reason": "",
+          "provider": "cuda",
+          "recognizer_id": "ppocrv4-onnx-rec"
+        }
+      },
+      "dml": {
+        "nodes": 28,
+        "baseline_nodes": 28,
+        "per_page_nodes": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          6
+        ],
+        "texts_identical": true,
+        "text_mismatches": 0,
+        "max_confidence_abs_diff": 7.15e-06,
+        "max_bbox_abs_diff": 0.0,
+        "exact_identical_records": false,
+        "engine_info": {
+          "backend": "onnxruntime:dml",
+          "detector_id": "ppocrv4-onnx-det",
+          "fallback_reason": "",
+          "provider": "dml",
+          "recognizer_id": "ppocrv4-onnx-rec"
+        }
+      }
+    },
+    "baseline_nodes": 28,
+    "baseline_engine_info": {
+      "backend": "onnxruntime:cpu",
+      "detector_id": "ppocrv4-onnx-det",
+      "fallback_reason": "",
+      "provider": "cpu",
+      "recognizer_id": "ppocrv4-onnx-rec"
+    }
+  },
+  "limitations": [
+    "CLI exposes no in-process per-stage timing; wall time includes process start, session creation, warmup and ODM JSON export.",
+    "Windows WDDM nvidia-smi per-process GPU memory is typically N/A; GPU memory is sampled as total device used minus idle baseline.",
+    "Async inference pipeline, explicit VRAM management and OOM injection are not implemented in the current engine/CLI and therefore not exercised.",
+    "Large PDF end-to-end timing was not executed (no PDF->page image renderer in the CLI and page images for the local user PDF are not present); 8-page batch and single-page runs are covered.",
+    "Windows ML (WinML) backend is not implemented in code; OpenVINO/XNNPACK/NNAPI are unavailable in the tested ORT builds."
+  ]
+}

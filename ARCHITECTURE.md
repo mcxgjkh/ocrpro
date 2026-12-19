@@ -17,11 +17,11 @@ apps/windows (C# + WinUI 3) ─── P/Invoke ─┘
 | 目录 | 职责 | 关键文件 |
 | --- | --- | --- |
 | `engine/core` | 基础类型（Rect/Point/Affine/枚举）、SHA-256、时间 | `types.hpp`、`sha256.cpp` |
-| `engine/document` | ODM v1.0.0 文档模型、JSON 序列化、版本门禁、编辑历史/撤销 | `odm.hpp/.cpp` |
+| `engine/document` | ODM v1.1.0 文档模型、JSON 序列化、版本迁移、编辑历史/撤销/重做、批量确认 | `odm.hpp/.cpp` |
 | `engine/confidence` | 按（模型, 语种）Platt 校准、阈值分级、黄色提醒策略、ECE | `calibration.hpp/.cpp` |
 | `engine/image` | 解码（stb）、预处理（旋转/裁剪/去阴影/去噪/锐化/二值化/透视）、倾斜估计、分块与框合并 | `image.cpp`、`preprocess.cpp` |
-| `engine/detection` | `ITextDetector` 接口 + 经典连通域/行合并检测基线 | `detector.cpp` |
-| `engine/layout` | XY-cut 阅读顺序、标题/列表/公式/段落分块、缩进嵌套 | `layout_analyzer.cpp` |
+| `engine/detection` | `ITextDetector` 接口 + 经典连通域检测（仅显式开启的基线，生产默认用 ONNX DBNet） | `detector.cpp` |
+| `engine/layout` | `OnnxLayoutDetector`（PP-DocLayoutV3 神经版面）+ XY-cut 回退与阅读顺序 | `layout_analyzer.cpp`、`onnx_layout_detector.cpp`、`neural_layout.cpp` |
 | `engine/pipeline` | 预处理→检测（分块）→识别（级联）→版面→置信度的编排 | `pipeline.cpp` |
 | `engine/interfaces` | 识别引擎接口与后端工厂注册表 | `recognition.hpp` |
 | `engine/recognition` | `ReplayBackend`（仅测试夹具） | `replay_backend.cpp` |
@@ -32,7 +32,7 @@ apps/windows (C# + WinUI 3) ─── P/Invoke ─┘
 
 ## ODM（OCR Document Model）
 
-顶层：`odm_version`（1.0.0，主版本不兼容即拒绝，1.x 预留迁移）、`metadata`、`pages`、`confidence_info`、`edit_history`、`export_settings`。
+顶层：`odm_version`（当前 **1.1.0**；主版本不兼容即拒绝，1.0.x 读入时自动迁移）、`metadata`、`pages`、`confidence_info`、`engine_info`（真实 detector/recognizer/provider/回退原因）、`edit_history`、`export_settings`。
 
 - `Page`：原图/处理图相对路径、尺寸、`coordinate_map`（原图↔处理图仿射及逆变换）、`layout_blocks`、`ocr_results`（`TextNode`）。
 - `TextNode` 保留：`original_text`（永不覆盖）、`text`（当前值）、原始/校准置信度与等级、语言、页码、bbox/quad、块关系、标题/列表层级、样式、`original_highlighter`（真实荧光笔）与 `needs_review`（低置信度提醒）**分离**、`human_edited`、`confirmed`、`model_id`、`backend`。
@@ -41,10 +41,10 @@ apps/windows (C# + WinUI 3) ─── P/Invoke ─┘
 ## 处理管线
 
 1. 预处理（非破坏性，始终产生新缓冲）；`PreprocessResult.original_to_processed` 记录旋转/裁剪仿射。
-2. 检测：超过 `max_tile_side` 时 `plan_tiles` 分块 + 重叠 + IoU 合并；否则整页检测。
-3. 识别：主模型；原始置信度低于阈值或失败时对同区域调用副模型（级联），按置信度选择；仍失败则跳过并计数。
+2. 检测：生产路径为 **ONNX DBNet**（`OnnxTextDetector`，PP-OCRv4/v5/v6；未提供神经网络检测器时构造即抛异常，经典检测器需 `allow_classical_detector=true` 显式开启）；`max_side_len` 限幅 + 超过 `max_tile_side` 时 `plan_tiles` 分块 + 接缝拼接；检测失败必须上抛，不返回空结果伪装成功。
+3. 识别：两阶段——先对全部区域批量调用主模型（`supports_batch()` 时按 `recognition_batch_size` 合并，默认 1），再逐区域做级联（低置信度或失败时调用副模型）与**语言路由**（按识别文本的脚本判定 zh/en/mixed，仅在存在专用模型且判定可信时调用，意见不一致时按 0.6 降权，不静默选边）。
 4. 坐标逆变换：节点 bbox/quad 映射回原图坐标。
-5. 版面：XY-cut 阅读顺序 → 标题/列表/公式分类 → 段落/列表分块。
+5. 版面：可选 `--layout <PP-DocLayoutV3.onnx>` 神经版面 → 区域映射为 ODM 块（heading/paragraph/formula/table/image/annotation）并保持阅读顺序；无模型或模型无输出时回退 XY-cut（标题/列表/公式/段落、缩进嵌套）。
 6. 置信度：逐节点校准、分级、设置 `needs_review`（已确认节点保持 cleared），汇总统计。
 
 ## 置信度与黄色提醒
