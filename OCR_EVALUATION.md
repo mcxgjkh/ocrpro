@@ -37,6 +37,13 @@
 3. `apply-review --ref provisional_reference.json --review review.csv --out verified_reference.json`：被确认/更正的行标记为 `verified_human`。
 4. `evaluate --ref verified_reference.json --model ...`：当参考全部由核实行组成时输出 `verified_reference: true`，才可写入正式 CER/WER 并进入 `OCR_EVALUATION` 准确率统计。当前**尚未收到人工核对结果**。
 
+## 0e. 公式模块（迭代 39，仅为合成样例冒烟）
+
+- 模型：RapidLaTeXOCR ONNX（encoder 89.0 MB / decoder 50.9 MB / image_resizer 39.0 MB / tokenizer 24 KB，SHA-256 已登记，Apache-2.0/MIT 归属说明见 `MODEL_REGISTRY.md`）。
+- 合成样例（matplotlib mathtext 渲染）：`E = mc^2` → `E=m c^{2}`（0.12 s）；`F = ma` → `F=m{\partial}`（'a' 误识）；二次公式根式分式出现多处字符混淆（'a'→'\partial'、'ac'→'\partial c'）。
+- 结论：后端可运行且输出可被 OMML 转换/Word XML 校验；**公式识别准确度未测量**（无人工核实公式标注），复杂公式不可靠，需保留原图提示复核。
+- 端到端：公式块裁剪 → LaTeX → DOCX `<m:oMathPara>`，`validate_exports.py` 与 python-docx 打开校验通过。
+
 ## 1. 当前可用的评估结论
 
 | 评估项 | 结果 | 数据来源 | 可否代表真实手写 |

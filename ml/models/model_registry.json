@@ -100,46 +100,6 @@
       "notes": "须用真实手写样本实测后再决定是否采用"
     },
     {
-      "id": "formula-ocr-v1",
-      "name": "公式识别模型（候选）",
-      "version": "candidate",
-      "category": "Formula",
-      "files": [],
-      "languages": [
-        "latex"
-      ],
-      "scenarios": [
-        "formula"
-      ],
-      "runtime": "onnxruntime",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "hardware": [
-        "cpu",
-        "gpu"
-      ],
-      "source_url": "",
-      "license": "TBD",
-      "license_checked": false,
-      "license_notes": "待选型并核查",
-      "accuracy": {
-        "dataset": "",
-        "cer": -1.0,
-        "wer": -1.0,
-        "samples": 0
-      },
-      "speed": {
-        "hardware": "",
-        "ms_per_page": -1.0
-      },
-      "memory_mb": 0,
-      "vram_mb": 0,
-      "status": "candidate",
-      "notes": "输出 LaTeX；当前仅 ODM 数据结构与占位流程"
-    },
-    {
       "id": "layout-doc-v1",
       "name": "文档版面分析模型（候选）",
       "version": "candidate",
@@ -480,6 +440,71 @@
       "vram_mb": 0,
       "status": "candidate",
       "notes": "Windows 高质量档候选；模型哈希已核对，性能/精度对比见 OCR_EVALUATION.md。"
+    },
+    {
+      "id": "rapid-latex-ocr-onnx",
+      "name": "RapidLaTeXOCR ONNX（公式图像→LaTeX）",
+      "version": "0.0.9",
+      "category": "Formula",
+      "files": [
+        {
+          "name": "encoder.onnx",
+          "url": "https://github.com/RapidAI/RapidLaTeXOCR/releases/download/v0.0.0/encoder.onnx",
+          "size_bytes": 89008136,
+          "sha256": "01bf5dc25539ca0cd5b1bd29296ea495977a6ba5f629dc4178277809d26e5e7d"
+        },
+        {
+          "name": "decoder.onnx",
+          "url": "https://github.com/RapidAI/RapidLaTeXOCR/releases/download/v0.0.0/decoder.onnx",
+          "size_bytes": 50952726,
+          "sha256": "bd695497bf1b22279b7626f5916c79226e1e244c84355f8da7edfd2d921d0072"
+        },
+        {
+          "name": "image_resizer.onnx",
+          "url": "https://github.com/RapidAI/RapidLaTeXOCR/releases/download/v0.0.0/image_resizer.onnx",
+          "size_bytes": 38967751,
+          "sha256": "e0b075c39700f64d50400f39c8fc186bbb3b5d84d31864008313f376603aca9d"
+        },
+        {
+          "name": "tokenizer.json",
+          "url": "https://github.com/RapidAI/RapidLaTeXOCR/releases/download/v0.0.0/tokenizer.json",
+          "size_bytes": 24174,
+          "sha256": "1dc27b18d6a518d0d5ff3f4bb7bd98521fe80ad39e5b2a246d4109f1bb9d5019"
+        }
+      ],
+      "languages": [
+        "latex"
+      ],
+      "scenarios": [
+        "formula"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "windows",
+        "android",
+        "linux"
+      ],
+      "hardware": [
+        "cpu"
+      ],
+      "source_url": "https://github.com/RapidAI/RapidLaTeXOCR/releases/tag/v0.0.0",
+      "license": "MIT",
+      "license_checked": true,
+      "license_notes": "GitHub 仓库 RapidAI/RapidLaTeXOCR LICENSE 为 MIT（源自 lukas-blecher/LaTeX-OCR，MIT）；PyPI 元数据标注 Apache-2.0，存在不一致，按更严格的归属记录为 MIT 并保留此说明。4 个文件已下载并核对 release 资产 SHA-256；模型二进制不入库。",
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "linux x64 CPU (synthetic formula crops)",
+        "ms_per_page": 0
+      },
+      "memory_mb": 0,
+      "vram_mb": 0,
+      "status": "candidate",
+      "notes": "Oct 2026 实测：encoder+decoder+image_resizer 共约 170 MiB；合成公式 'E = mc^2' 输出 'E=m c^{2}'，复杂分式存在字符混淆（a 误识为 partial），未做公式准确率统计。通过 tools/formula_ocr.py 为 ODM Formula 块填 formula_latex，DOCX 导出转 OMML。"
     }
   ]
 }

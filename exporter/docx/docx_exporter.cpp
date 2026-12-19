@@ -9,6 +9,7 @@
 
 #include "confidence/calibration.hpp"
 #include "exporter/zip_writer.hpp"
+#include "formula/latex_omml.hpp"
 #include "image/image.hpp"
 
 namespace ocrpro::exporter {
@@ -286,10 +287,18 @@ std::string render_page(const odm::Page& page, const DocxExportOptions& options,
         break;
       }
       case odm::BlockType::Formula: {
-        std::string text = block.formula_latex.empty() ? join_block_text(page, block) : block.formula_latex;
         RunContext ctx;
         ctx.pstyle = "Formula";
         ctx.centered = !options.preserve_layout;
+        if (!block.unrecognized && !block.formula_latex.empty()) {
+          const std::string omml = latex_to_omml(block.formula_latex);
+          if (!omml.empty()) {
+            xml += "<w:p>" + build_paragraph_props(ctx, frame, mapper) + "<m:oMathPara>" + omml +
+                   "</m:oMathPara></w:p>";
+            break;
+          }
+        }
+        std::string text = block.formula_latex.empty() ? join_block_text(page, block) : block.formula_latex;
         std::string body = block.unrecognized
                                ? std::string("[\u516c\u5f0f\u672a\u8bc6\u522b\uff0c\u8bf7\u6838\u5bf9\u539f\u56fe]")
                                : text;
@@ -357,7 +366,8 @@ std::string build_document_xml_impl(const odm::Document& doc, const DocxExportOp
       "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" "
       "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" "
       "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
-      "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><w:body>";
+      "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" "
+      "xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><w:body>";
   for (size_t i = 0; i < doc.pages.size(); ++i) {
     if (i > 0) {
       xml += "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>";

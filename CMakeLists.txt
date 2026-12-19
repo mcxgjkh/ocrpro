@@ -35,6 +35,7 @@ add_library(ocrpro_core STATIC
   engine/pipeline/pipeline.cpp
   exporter/zip_writer.cpp
   exporter/docx/docx_exporter.cpp
+  exporter/formula/latex_omml.cpp
   exporter/pdf/pdf_exporter.cpp
   engine/core/sha256.cpp
   engine/interfaces/recognition.cpp

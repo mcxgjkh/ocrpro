@@ -4,6 +4,7 @@
 #include <iterator>
 #include <string>
 
+#include "formula/latex_omml.hpp"
 #include "image/image.hpp"
 #include "test_framework.hpp"
 #include "test_paths.hpp"
@@ -267,4 +268,67 @@ OCRPRO_TEST(docx_preserve_layout_calibrates_page_coordinates) {
   CHECK(xml.find("w:y=\"1937\"") != std::string::npos);
   // No frame may exceed the printable bottom-right corner.
   CHECK(xml.find("w:x=\"750\"") == std::string::npos);
+}
+
+OCRPRO_TEST(latex_to_omml_common_structures) {
+  using exporter::latex_to_omml;
+  const std::string frac = latex_to_omml("\\frac{a+b}{c}");
+  CHECK(frac.find("<m:oMath>") == 0);
+  CHECK(frac.find("<m:f><m:num>") != std::string::npos);
+  CHECK(frac.find("<m:den>") != std::string::npos);
+  CHECK(frac.find("a+b") != std::string::npos);
+
+  const std::string scripts = latex_to_omml("x^2 + y_1 + z_i^2");
+  CHECK(scripts.find("<m:sSup>") != std::string::npos);
+  CHECK(scripts.find("<m:sSub>") != std::string::npos);
+  CHECK(scripts.find("<m:sSubSup>") != std::string::npos);
+
+  const std::string roots = latex_to_omml("\\sqrt{x+1} + \\sqrt[3]{y}");
+  CHECK(roots.find("<m:degHide m:val=\"1\"/>") != std::string::npos);
+  CHECK(roots.find("<m:deg>") != std::string::npos);
+  CHECK(roots.find("<m:deg><m:r><m:t xml:space=\"preserve\">3</m:t>") != std::string::npos);
+
+  const std::string symbols = latex_to_omml("\\alpha \\le \\beta \\cdot \\infty");
+  CHECK(symbols.find("\u03b1") != std::string::npos);
+  CHECK(symbols.find("\u2264") != std::string::npos);
+  CHECK(symbols.find("\u221e") != std::string::npos);
+
+  const std::string nested = latex_to_omml("\\frac{\\sqrt{x^2}}{\\text{total}}");
+  CHECK(nested.find("<m:nor/>") != std::string::npos);
+
+  // Unsupported / malformed input must fail instead of emitting invented math.
+  CHECK(latex_to_omml("\\begin{aligned}a&=b\\end{aligned}").empty());
+  CHECK(latex_to_omml("\\frac{a}{b").empty());
+  CHECK(latex_to_omml("x^").empty());
+  CHECK(latex_to_omml("").empty());
+}
+
+OCRPRO_TEST(docx_formula_latex_renders_as_omml_and_falls_back_safely) {
+  Document doc;
+  Page p;
+  p.index = 0;
+  LayoutBlock b;
+  b.id = "b1";
+  b.type = BlockType::Formula;
+  b.bbox = {10, 10, 100, 30};
+  b.formula_latex = "\\frac{F}{m}";
+  p.blocks.push_back(b);
+  doc.pages.push_back(p);
+  const std::string xml = build_document_xml(doc, {});
+  CHECK(xml.find("<m:oMathPara>") != std::string::npos);
+  CHECK(xml.find("<m:f><m:num>") != std::string::npos);
+  CHECK(xml.find("xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"") != std::string::npos);
+
+  // Unsupported LaTeX stays visible as text, never silently dropped.
+  doc.pages[0].blocks[0].formula_latex = "\\begin{aligned}a&=b\\end{aligned}";
+  const std::string fallback = build_document_xml(doc, {});
+  CHECK(fallback.find("<m:oMathPara>") == std::string::npos);
+  CHECK(fallback.find("aligned") != std::string::npos);
+
+  // Unrecognized formulas stay highlighted and are never converted to OMML.
+  doc.pages[0].blocks[0].unrecognized = true;
+  doc.pages[0].blocks[0].formula_latex = "\\frac{a}{b}";
+  const std::string flagged = build_document_xml(doc, {});
+  CHECK(flagged.find("<m:oMathPara>") == std::string::npos);
+  CHECK(flagged.find("\u516c\u5f0f\u672a\u8bc6\u522b") != std::string::npos);
 }

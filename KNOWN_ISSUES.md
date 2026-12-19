@@ -17,7 +17,7 @@
 | --- | --- | --- | --- |
 | H1 | 平台端已实现“导入图片 → 原生 ONNX 识别 → ODM → 编辑器”代码路径，但 ONNX Runtime 动态库与模型文件尚未随安装包/下载 UI 部署到设备 | 设备上未装 libonnxruntime.so / 模型时会明确提示 | 代码已接通，部署待完成 |
 | H2 | PDF 导入：Android 用 PdfRenderer 逐页渲染并识别保存（后台线程，上限 80 页）；Windows 用 Windows.Data.Pdf 渲染后识别；两端均未做原生文字层快速提取、未真机/桌面运行验证 | PDF 已走 OCR 链路，数字版 PDF 仍走整页渲染较慢 | 已实现待运行验证 |
-| H3 | 公式识别后端缺失；DOCX 公式仅为可编辑文本/LaTeX，未转 OMML；PDF 公式按文本排版 | 公式不能作为结构化对象编辑 | 未解决 |
+| H3 | 公式：RapidLaTeXOCR ONNX 后端工具已接入（剪裁公式块→LaTeX），DOCX 可转 OMML（支持子集）；未接入 App 运行时、PDF 仍文本排版、复杂公式有字符混淆、无公式准确率统计 | 端到端工具链可用，平台内一键识别未接 | 部分解决 |
 | H4 | PDF 使用非嵌入 CID 字体 STSong-Light（依赖阅读器 CJK 字体替换） | 部分无 CJK 字体的阅读器可能显示异常；文字提取已验证正常 | 未解决（计划嵌入 TrueType 并子集化） |
 | H5 | DOCX 图片块已内嵌裁剪原图（迭代 38）；PDF 中图片块仍为占位文本 | PDF 图文混排丢图片 | 部分解决 |
 | H6 | Android 文档库使用 JSON 文件，未接入 Room/SQLite；无 WorkManager 后台任务 | 大数据量检索/后台续跑能力不足 | 未解决 |

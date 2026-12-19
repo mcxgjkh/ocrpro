@@ -15,7 +15,7 @@
 
 - [ ] 中文手写 / 英文手写 / 中英混合 / 公式 四类模型的实测对比与选择（写入 `OCR_EVALUATION.md`）。
 - [ ] 置信度校准参数拟合与阈值标定（用真实标注 + 各模型样本拟合，替换 identity calibrator）。
-- [ ] 公式识别后端（LaTeX 输出）与 DOCX OMML 导出；PDF 中公式真结构排版。
+- [x] 公式识别后端（`tools/formula_ocr.py`，LaTeX 输出）与 DOCX OMML 导出（迭代 39）；PDF 中公式仍为文本排版，公式准确率待标注评估。
 - [x] DOCX 导出内嵌原始图片裁剪区域（Image 块嵌入 PNG/关系，缺原图降级占位）；迭代 38。
 - [ ] PDF 将中文字体（TrueType `glyf`）真正嵌入并子集化，避免依赖阅读器内置字体。
 - [ ] Android：PDF 原生文字层快速提取、Room 文档库、WorkManager 断点续传/后台任务（逐页渲染+后台识别已实现，待真机验证）。
