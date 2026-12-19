@@ -4,6 +4,11 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 74)
+
+- **ORT 诊断开关**：`OnnxSessionConfig.log_severity_level`（`SetSessionLogSeverityLevel`）与 `profile_prefix`（`EnableProfiling`，析构时 `SessionEndProfiling` 写出剖析 JSON）；透传至检测/识别引擎配置（`OnnxDetectorConfig`/`OnnxRecognitionConfig`）；CLI `recognize --ort-log-level N`、`--ort-profile <prefix>`。
+- **测试**：env-gated 测试验证启用 profiling 后会话结束时生成 profile 文件，97 项 C++ 测试；`WINDOWS_GPU_BACKENDS.md` 增加诊断章节。
+
 ### Docs (第三阶段 · 迭代 73)
 
 - 全量同步 `README.md`、`PROJECT_STATUS.md`（实测数据、阻塞项、下一步与任务 0-11 进度表）、`docs/USER_GUIDE.md`（C++ 公式命令、多页并发/GPU、PDF 图片块与 OTF 回退）到迭代 72 的实际代码与测试计数。

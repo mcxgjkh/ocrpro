@@ -30,6 +30,10 @@ struct OnnxDetectorConfig {
   bool warmup = true;
   int warmup_side = 640;
   std::string model_id = "ppocrv4-onnx-det";
+  /// ORT diagnostics (see OnnxSessionConfig): -1 = default log level; >=0 sets it.
+  int log_severity_level = -1;
+  /// Non-empty enables ORT profiling with this file prefix (written when sessions end).
+  std::string profile_prefix;
 };
 
 /// Native PP-OCRv4 DBNet text detector built on the dynamic ONNX Runtime session.

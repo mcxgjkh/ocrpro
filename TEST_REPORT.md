@@ -223,3 +223,9 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - 新增 `pdf_text_export_embeds_image_blocks_when_page_image_available`：真实临时 PNG 页面原图 + Image 块，文本 PDF 内含 `/Subtype /Image`、`/Im1 Do`、`/XObject <<`；`embed_images=false` 时无 XObject。
 - OTF（CFF）字体导出验证：`--font NimbusSans-Regular.otf` 导出成功（1638 B），自动回退 STSong 并写入 ToUnicode（`/FontFile2` 不存在）。CFF 字形子集嵌入未实现。
 - 当前 C++ 单元测试 96 项通过。
+
+## 20. 第三阶段迭代 74（ORT 日志与 Profiler 诊断）
+
+- 新增 `onnx_session_writes_profile_file_when_requested`（env-gated：`OCRPRO_TEST_REC_MODEL`）：会话配置 `profile_prefix` 后，析构时生成 `prof*` JSON 文件，测试断言文件存在并清理。
+- CLI `--ort-log-level`/`--ort-profile` 已接入 recognize（编译通过；本地通过 `OnnxSession` 级测试验证 profiling 落盘）。
+- 当前 C++ 单元测试 97 项通过。

@@ -100,6 +100,12 @@ struct OnnxSessionConfig {
   /// models with minimum-size constraints.
   bool warmup = true;
   std::vector<int64_t> warmup_shape;
+  /// >= 0 sets the ORT session log severity (0=verbose, 1=info, 2=warning, 3=error);
+  /// -1 keeps the runtime default. Diagnostic aid (e.g. CPU fallback node notices).
+  int log_severity_level = -1;
+  /// Non-empty enables ORT profiling with this file prefix; the profiling JSON is
+  /// written when the session is destroyed (CUDA/DirectML performance diagnosis).
+  std::string profile_prefix;
 };
 
 class OnnxSession {
@@ -149,6 +155,7 @@ class OnnxSession {
   void* memory_info_ = nullptr;  // OrtMemoryInfo*
   ExecutionProvider active_provider_ = ExecutionProvider::Cpu;
   std::string provider_fallback_reason_;
+  std::string profile_prefix_;
 };
 
 }  // namespace ocrpro::recognition

@@ -35,6 +35,8 @@ std::unique_ptr<OnnxTextDetector> OnnxTextDetector::create(const OnnxDetectorCon
   session_config.provider = config.provider;
   session_config.allow_cpu_fallback = config.allow_cpu_fallback;
   session_config.warmup = config.warmup;
+  session_config.log_severity_level = config.log_severity_level;
+  session_config.profile_prefix = config.profile_prefix;
   if (config.warmup && config.warmup_side > 0) {
     session_config.warmup_shape = {1, 3, config.warmup_side, config.warmup_side};
   }

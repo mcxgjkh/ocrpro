@@ -7,7 +7,7 @@
 | 工具/能力 | 状态 | 说明 |
 | --- | --- | --- |
 | Linux 终端 / 文件读写 / Git | ✅ 可用 | Ubuntu 24.04，Git 2.43 |
-| C++20（g++ 13.3 / clang++）+ CMake 3.28 + Ninja + zlib | ✅ 可用 | 核心库、共享库、基准、96 项单测均实际构建并运行 |
+| C++20（g++ 13.3 / clang++）+ CMake 3.28 + Ninja + zlib | ✅ 可用 | 核心库、共享库、基准、97 项单测均实际构建并运行 |
 | Python 3.11 + torch 2.15(CPU) + onnx/onnxruntime + Pillow + pypdf + python-docx + rapid_latex_ocr | ✅ 可用 | 训练工程、评估/导出校验/拟合/公式/基准/错误分类工具与 73 项单测 |
 | .NET SDK 6.0.301 | ✅ 可用 | `OCRPro.Core` 与其测试在 Linux 上实际构建运行（12 组测试通过，含公式服务与真实模型端到端） |
 | GitHub 推送与 CI | ✅ 可用 | 全部提交已推送；四条 Actions 历次修复后曾全绿，最终状态以最新提交实跑为准（无本地 Android SDK/Windows 主机） |
@@ -35,7 +35,7 @@
 
 ## 3. 已验证的测试与数据
 
-- C++ 单元测试：**96 项通过**（ODM、置信度、图像、检测、模型管理、版面、管线与多页并发、公式识别、DOCX、PDF 含图片块、C ABI）。
+- C++ 单元测试：**97 项通过**（ODM、置信度、图像、检测、模型管理、版面、管线与多页并发、公式识别、DOCX、PDF 含图片块、C ABI）。
 - Python 单元测试：**73 项通过**（指标/评估/导出校验/PDF 导入/公式工具/基准/模型门禁/标注工具）；训练工程 **10 项通过**。
 - .NET 核心测试：**12 组通过**（含可选真实模型 P/Invoke 端到端、公式识别与 ODM 回填）。
 - 导出实测：DOCX 可被 python-docx 打开；文字版 PDF 与保真 PDF 可被 pypdf 提取中文文本；文本 PDF 的 Image 块嵌入裁剪图 XObject；OTF(CFF) 字体安全回退 STSong。

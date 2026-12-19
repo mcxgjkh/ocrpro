@@ -270,6 +270,8 @@ int main(int argc, char** argv) {
       int det_max_side = 2048;
       bool det_low_memory = true;
       double det_thresh = 0.3, det_box_thresh = 0.5, det_box_expand = 0.28;
+      int ort_log_level = -1;
+      std::string ort_profile_prefix;
       std::vector<std::string> images;
       for (int i = 3; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -281,6 +283,8 @@ int main(int argc, char** argv) {
         else if (arg == "--provider" && i + 1 < argc) provider_name = argv[++i];
         else if (arg == "--batch-size" && i + 1 < argc) rec_batch_size = std::stoi(argv[++i]);
         else if (arg == "--page-threads" && i + 1 < argc) page_threads = std::stoi(argv[++i]);
+        else if (arg == "--ort-log-level" && i + 1 < argc) ort_log_level = std::stoi(argv[++i]);
+        else if (arg == "--ort-profile" && i + 1 < argc) ort_profile_prefix = argv[++i];
         else if (arg == "--layout" && i + 1 < argc) layout_path = argv[++i];
         else if (arg == "--layout-threshold" && i + 1 < argc) layout_threshold = std::stod(argv[++i]);
         else if (arg == "--rec-zh" && i + 1 < argc) rec_zh_path = argv[++i];
@@ -312,6 +316,8 @@ int main(int argc, char** argv) {
       det_config.thresh = det_thresh;
       det_config.box_thresh = det_box_thresh;
       det_config.box_expand = det_box_expand;
+      det_config.log_severity_level = ort_log_level;
+      det_config.profile_prefix = ort_profile_prefix;
       auto detector = recognition::OnnxTextDetector::create(det_config, &error);
       if (!detector) {
         std::cerr << "detector init failed: " << error << "\n";

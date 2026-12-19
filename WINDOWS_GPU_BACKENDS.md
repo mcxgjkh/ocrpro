@@ -84,6 +84,13 @@ nnapi      unavailable  Unknown provider name ...
 
 按规划 4.3 / 6.4：只能作为疑难区域复核候选，必须先验证操作系统、CUDA、驱动、模型文件与服务方式，并分别评估原生 Windows、WSL2、Docker 三条链路；**服务端部署成功不等于原生 Windows GPU 集成成功**。当前未实现。
 
+## 6b. 诊断开关：ORT 日志与 Profiler（迭代 74）
+
+- CLI `recognize ... --ort-log-level <0-3>`：设置 ORT 会话日志级别（0=verbose，可看到每个节点的 EP 分配/回退提示；1=info、2=warning、3=error），用于确认 CUDA/DirectML 是否真有节点落回 CPU。
+- CLI `recognize ... --ort-profile <prefix>`：对检测与识别会话启用 ORT profiling，会话结束/进程退出时写出 `<prefix>_<时间>.json` 剖析文件（算子级耗时），用于定位外部实测中 CUDA 每调用 ~2 s 级开销的来源。
+- 两者仅用于诊断，不改变识别结果；默认关闭（`log_severity_level = -1`、`profile_prefix` 空）。`OnnxSession` 析构时调用 `SessionEndProfiling` 并释放返回缓冲；本地 CPU 单测验证 profile 文件生成（97 项 C++ 测试）。
+- 尚未完成：在真实 Windows GPU 机器上采集并分析上述日志/剖析数据（CUDA 性能异常根因仍未确认）。
+
 ## 7. 外部 Windows GPU 实测（RTX 2060 6GB / Win11，用户提供）
 
 完整报告见 `WINDOWS_GPU_TEST_REPORT.md`，机器可读数据见 `benchmarks/results/windows_gpu.json`。要点：

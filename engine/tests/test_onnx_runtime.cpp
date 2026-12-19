@@ -1,11 +1,13 @@
 #include "recognition/onnx_runtime.hpp"
 
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <sstream>
 #include <string>
 
 #include "test_framework.hpp"
+#include "test_paths.hpp"
 
 using namespace ocrpro::recognition;
 
@@ -100,4 +102,35 @@ OCRPRO_TEST(onnx_runtime_run_typed_int64_bool_inputs_with_formula_models_when_av
   std::string mismatch;
   CHECK(!decoder->run_typed({make_int64_input(in_names[0], {1, 2}, ids)}, "output", &ignored, &mismatch));
   CHECK(mismatch.find("size mismatch") != std::string::npos);
+}
+
+OCRPRO_TEST(onnx_session_writes_profile_file_when_requested) {
+  const char* lib_path = std::getenv("OCRPRO_ONNXRUNTIME_LIB");
+  const char* model_path = std::getenv("OCRPRO_TEST_REC_MODEL");
+  if (!lib_path || !*lib_path || !model_path || !*model_path) {
+    std::cout << "  SKIP: set OCRPRO_ONNXRUNTIME_LIB and OCRPRO_TEST_REC_MODEL to run\n";
+    return;
+  }
+  auto& runtime = OnnxRuntimeLibrary::shared();
+  CHECK_MSG(runtime.ensure_loaded(lib_path), runtime.error());
+  const std::string dir = ocrpro::test::temp_path("ocrpro_ort_prof_test");
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  {
+    OnnxSessionConfig config;
+    config.threads = 1;
+    config.warmup = false;
+    config.log_severity_level = 3;
+    config.profile_prefix = dir + "/prof";
+    std::string error;
+    auto session = OnnxSession::create(model_path, config, &error);
+    REQUIRE(session != nullptr);
+  }
+  bool found = false;
+  for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+    const std::string name = entry.path().filename().string();
+    if (name.rfind("prof", 0) == 0) found = true;
+  }
+  CHECK(found);
+  std::filesystem::remove_all(dir);
 }

@@ -21,6 +21,10 @@ struct OnnxRecognitionConfig {
   bool warmup = true;
   int warmup_width = 320;
   std::string model_id = "ppocrv4-onnx-rec";
+  /// ORT diagnostics (see OnnxSessionConfig): -1 = default log level; >=0 sets it.
+  int log_severity_level = -1;
+  /// Non-empty enables ORT profiling with this file prefix (written when sessions end).
+  std::string profile_prefix;
 };
 
 struct CtcDecodeResult {

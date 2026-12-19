@@ -178,6 +178,21 @@ std::vector<OnnxIoInfo> describe_io(const OrtApi* api, OrtSession* session, bool
 OnnxSession::~OnnxSession() {
   const OrtApi* api = OnnxRuntimeLibrary::shared().api();
   if (api) {
+    if (session_ && !profile_prefix_.empty()) {
+      OrtAllocator* allocator = nullptr;
+      if (api->GetAllocatorWithDefaultOptions(&allocator) == nullptr && allocator) {
+        char* profile_path = nullptr;
+        OrtStatus* st = api->SessionEndProfiling(static_cast<OrtSession*>(session_), allocator,
+                                                 &profile_path);
+        if (st) {
+          api->ReleaseStatus(st);
+        }
+        if (profile_path) {
+          OrtStatus* free_status = api->AllocatorFree(allocator, profile_path);
+          if (free_status) api->ReleaseStatus(free_status);
+        }
+      }
+    }
     if (memory_info_) api->ReleaseMemoryInfo(static_cast<OrtMemoryInfo*>(memory_info_));
     if (session_) api->ReleaseSession(static_cast<OrtSession*>(session_));
   }
@@ -217,6 +232,16 @@ std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path,
     }
     if (config.disable_cpu_mem_arena) {
       if (OrtStatus* s = api->DisableCpuMemArena(options)) api->ReleaseStatus(s);
+    }
+    if (config.log_severity_level >= 0) {
+      if (OrtStatus* s = api->SetSessionLogSeverityLevel(options, config.log_severity_level)) {
+        api->ReleaseStatus(s);
+      }
+    }
+    if (!config.profile_prefix.empty()) {
+      if (OrtStatus* s = api->EnableProfiling(options, config.profile_prefix.c_str())) {
+        api->ReleaseStatus(s);
+      }
     }
     if (provider != ExecutionProvider::Cpu) {
       std::string append_error;
@@ -302,6 +327,7 @@ std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path,
   wrapper->memory_info_ = mem_info;
   wrapper->active_provider_ = active;
   wrapper->provider_fallback_reason_ = fallback_reason;
+  wrapper->profile_prefix_ = config.profile_prefix;
   if (config.warmup) {
     // Best-effort warmup: a failure here must never break session creation.
     const auto in = wrapper->inputs();
