@@ -4,6 +4,10 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Docs (第三阶段 · 迭代 75)
+
+- 新增 `STAGE3_REPORT.md`：迭代 61–75 汇总、测试与实测数据、12 条结束条件对照、阻塞项与复现命令。
+
 ### Added (第三阶段 · 迭代 74)
 
 - **ORT 诊断开关**：`OnnxSessionConfig.log_severity_level`（`SetSessionLogSeverityLevel`）与 `profile_prefix`（`EnableProfiling`，析构时 `SessionEndProfiling` 写出剖析 JSON）；透传至检测/识别引擎配置（`OnnxDetectorConfig`/`OnnxRecognitionConfig`）；CLI `recognize --ort-log-level N`、`--ort-profile <prefix>`。
