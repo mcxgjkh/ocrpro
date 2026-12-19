@@ -29,9 +29,47 @@ bool looks_like_formula(const std::string& text, TextKind kind) {
   if (kind == TextKind::Formula) return true;
   const std::string t = trim(text);
   if (t.empty() || t.size() > 80) return false;
-  // Strong equality / LaTeX signals.
-  if (t.find('=') != std::string::npos && t.find("\xE2\x86\x92") == std::string::npos) return true;
+  // Explicit LaTeX signals are always formulas.
   if (t.find("\\frac") != std::string::npos || t.find("\\sqrt") != std::string::npos) return true;
+
+  if (t.find('=') != std::string::npos) {
+    // Real vocabulary notes use "=" as synonym separator ("despair = hopelessness").
+    // Treat a line with CJK as prose/notes, not a standalone formula.
+    if (has_cjk(t)) return false;
+    // Tokenize on whitespace and common separators; require short math-like tokens.
+    std::vector<std::string> tokens;
+    std::string cur;
+    auto flush = [&]() {
+      if (!cur.empty()) {
+        tokens.push_back(cur);
+        cur.clear();
+      }
+    };
+    for (unsigned char c : t) {
+      if (std::isalnum(c)) {
+        cur.push_back(static_cast<char>(c));
+      } else {
+        flush();
+      }
+    }
+    flush();
+    if (tokens.empty() || tokens.size() > 10) return false;
+    for (const auto& tok : tokens) {
+      if (tok.size() > 4) return false;  // English words/synonyms are longer
+    }
+    // Must contain a digit or a math operator (not just "a = b" words is still allowed
+    // when both sides are single-letter symbols).
+    bool has_digit = false;
+    bool has_operator = false;
+    for (unsigned char c : t) {
+      if (std::isdigit(c)) has_digit = true;
+      if (c == '^' || c == '/' || c == '*' || c == '+' || c == '(' || c == ')') has_operator = true;
+    }
+    if (has_digit || has_operator) return true;
+    return tokens.size() <= 4;  // e.g. "F = ma", "v = s"
+  }
+
+  if (t.find("\xE2\x86\x92") != std::string::npos) return false;  // arrow note
   if (t.find('^') != std::string::npos && !has_cjk(t)) return true;
   // Short symbolic line made only of math-ish characters.
   bool has_symbol = false;
@@ -40,7 +78,7 @@ bool looks_like_formula(const std::string& text, TextKind kind) {
     if (c == ' ') continue;
     if (std::isdigit(c) || std::isalpha(c)) continue;
     if (c >= 0x80) {
-      only_symbols = false;  // CJK or full-width punctuation
+      only_symbols = false;
       continue;
     }
     if (c == '=' || c == '+' || c == '-' || c == '*' || c == '/' || c == '^' || c == '(' ||

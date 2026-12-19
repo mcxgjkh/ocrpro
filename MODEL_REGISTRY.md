@@ -37,5 +37,5 @@
 - 来源：PyPI `rapidocr_onnxruntime==1.4.4`（wheel 内含 det/rec/cls 三个 ONNX 模型，Apache-2.0）。
 - 文件与 SHA-256：见 JSON 条目（det 4.75MB、rec 10.86MB、cls 0.59MB）。
 - 运行：`tools/onnx_ocr.py`（可选依赖，不把模型提交进仓库）→ `ocrpro_cli layout` → `ocrpro_cli export`。
-- 真实 8 页样本结果：359 个文本节点；每页 1.08–1.66 s（Linux x64 CPU）；原始置信度均值 0.866（High 140 / Medium 187 / Low 30 / VeryLow 2）；版面块 318（paragraph 279 / formula 31 / list 5 / heading 3）。
+- 真实 8 页样本结果：359 个文本节点；每页 1.08–1.66 s（Linux x64 CPU）；原始置信度均值 0.866（High 140 / Medium 187 / Low 30 / VeryLow 2）；版面块 318（paragraph 292 / formula 13 / list 5 / heading 3）。
 - 限制：无人工核实转写，CER/WER 未计算；尚未接入 C++ 原生后端与 Android/Windows 应用 UI。

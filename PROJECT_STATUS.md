@@ -34,7 +34,7 @@
 
 ## 3. 已验证的测试与数据
 
-- C++ 单元测试：**55 项通过**（ODM、置信度、图像、检测、模型管理、版面、管线、DOCX、PDF、C ABI）。
+- C++ 单元测试：**56 项通过**（ODM、置信度、图像、检测、模型管理、版面、管线、DOCX、PDF、C ABI）。
 - Python 单元测试：**14 项通过**（指标 + 导出校验 + PDF 导入 + ONNX 工具）。
 - .NET 核心测试：**5 组通过**（原生编辑/导出、ODM 模型、仓库原子保存、模型下载/续传/校验/回滚）。
 - 导出实测：DOCX 可被 python-docx 打开（9 段 + 1 表）；文字版 PDF 与保真 PDF 可被 pypdf 提取中文文本；保真 PDF 含 1 张页面图像。
@@ -42,7 +42,7 @@
 
 ### 真实样本闭环（迭代 23）
 - 用户 8 页中英混合扫描 PDF（本地，不上传）→ RapidOCR PP-OCRv4 ONNX：359 节点，1.08–1.66 s/页（沙箱 CPU）；
-- C++ `ocrpro_cli layout`：318 块（paragraph 279 / formula 31 / list 5 / heading 3），32 个待复核节点；
+- C++ `ocrpro_cli layout`：313 块（paragraph 292 / formula 13 / list 5 / heading 3），32 个待复核节点；
 - 导出 DOCX（325 段，0 黄色泄露）与 8 页 PDF 并通过 `validate_exports.py` 校验。
 
 ## 4. 未验证/未完成摘要

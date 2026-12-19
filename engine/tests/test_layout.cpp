@@ -150,3 +150,21 @@ OCRPRO_TEST(layout_list_indentation_increases_level) {
   CHECK(page.nodes[1].list_level >= 1);
   CHECK_EQ(page.blocks.size(), static_cast<size_t>(1));  // same list block
 }
+
+OCRPRO_TEST(layout_synonym_notes_are_not_formulas) {
+  // Real vocabulary notes use '=' between synonyms; those must stay notes.
+  const auto syn = classify_line("despair n.绝望= hopelessness = desperation", TextKind::English, 500, 800);
+  CHECK(syn.block_type != BlockType::Formula);
+  const auto syn_cn = classify_line("绝望 = 无望 = 失望", TextKind::Chinese, 300, 800);
+  CHECK(syn_cn.block_type != BlockType::Formula);
+  const auto mixed_sentence = classify_line("其基本表达式为 F = ma。", TextKind::Mixed, 400, 800);
+  CHECK(mixed_sentence.block_type != BlockType::Formula);
+  // Real formulas remain formulas.
+  const auto f1 = classify_line("F = ma", TextKind::English, 100, 800);
+  CHECK(f1.block_type == BlockType::Formula);
+  const auto f2 = classify_line("a = (v2 - v1) / t", TextKind::English, 180, 800);
+  CHECK(f2.block_type == BlockType::Formula);
+  const auto f3 = classify_line("E = mc^2", TextKind::English, 100, 800);
+  CHECK(f3.block_type == BlockType::Formula);
+  CHECK(classify_line("x + y", TextKind::Formula, 80, 800).block_type == BlockType::Formula);
+}
