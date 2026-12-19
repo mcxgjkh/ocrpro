@@ -36,8 +36,10 @@ public sealed partial class MainWindow : Window
         if (!ViewModel.HasPreview)
         {
             PageImage.Source = null;
+            PreviewBorder.Visibility = Visibility.Collapsed;
             return;
         }
+        PreviewBorder.Visibility = Visibility.Visible;
         try
         {
             PageImage.Source = new BitmapImage(new Uri(ViewModel.CurrentPageImagePath));

@@ -7,7 +7,6 @@
     <Grid Padding="16" RowSpacing="10">
         <Grid.Resources>
             <converters:ReviewToBrushConverter x:Key="ReviewBrush" />
-            <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
         </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -55,8 +54,8 @@
                 <TextBlock Text="黄色背景 = 低置信度，导出默认清除黄色；原稿荧光笔标记单独保留。"
                            FontSize="12" Foreground="Gray" />
 
-                <Border Grid.Row="1" Height="320" Background="#11000000" CornerRadius="4"
-                        Visibility="{x:Bind ViewModel.HasPreview, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <Border x:Name="PreviewBorder" Grid.Row="1" Height="320" Background="#11000000"
+                        CornerRadius="4" Visibility="Collapsed">
                     <Viewbox Stretch="Uniform" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                         <Grid x:Name="PageSurface" Width="1000" Height="1400">
                             <Image x:Name="PageImage" Stretch="Fill" />
