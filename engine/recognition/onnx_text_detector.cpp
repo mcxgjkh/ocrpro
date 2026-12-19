@@ -30,6 +30,7 @@ std::unique_ptr<OnnxTextDetector> OnnxTextDetector::create(const OnnxDetectorCon
   session_config.disable_mem_pattern = config.low_memory;
   session_config.provider = config.provider;
   session_config.allow_cpu_fallback = config.allow_cpu_fallback;
+  session_config.warmup = config.warmup;
   auto session = OnnxSession::create(config.model_path, session_config, &err);
   if (!session) {
     if (error) *error = err;

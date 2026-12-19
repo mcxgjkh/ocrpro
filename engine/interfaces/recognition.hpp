@@ -47,6 +47,20 @@ class IRecognitionEngine {
   virtual std::string backend() const = 0;
   virtual bool available() const = 0;
   virtual RecognitionResponse recognize(const RecognitionRequest& request) const = 0;
+
+  /// True when the backend can run several regions in one session call (batching).
+  /// The default implementation loops over `recognize`, so backends stay correct
+  /// without implementing batching.
+  virtual bool supports_batch() const { return false; }
+
+  /// Recognizes several regions at once. Results align with `requests`.
+  virtual std::vector<RecognitionResponse> recognize_batch(
+      const std::vector<RecognitionRequest>& requests) const {
+    std::vector<RecognitionResponse> out;
+    out.reserve(requests.size());
+    for (const auto& request : requests) out.push_back(recognize(request));
+    return out;
+  }
 };
 
 /// Factory-based backend registry so models can be added without touching the pipeline.

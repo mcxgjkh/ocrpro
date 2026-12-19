@@ -343,3 +343,83 @@ OCRPRO_TEST(pipeline_language_routing_lowers_confidence_on_disagreement) {
   CHECK_EQ(doc.pages[0].nodes[1].model_id, std::string("primary-v1"));
   CHECK(std::abs(doc.pages[0].nodes[1].confidence - 0.90) < 1e-9);
 }
+
+namespace {
+
+/// Batch-capable test backend: returns one candidate per request, in order.
+class BatchSequenceBackend : public IRecognitionEngine {
+ public:
+  BatchSequenceBackend(std::string id, std::vector<std::string> texts)
+      : id_(std::move(id)), texts_(std::move(texts)) {}
+
+  std::string id() const override { return id_; }
+  std::string backend() const override { return "batch-test"; }
+  bool available() const override { return true; }
+  bool supports_batch() const override { return true; }
+
+  RecognitionResponse recognize(const RecognitionRequest& req) const override {
+    return make(req.region_index);
+  }
+
+  std::vector<RecognitionResponse> recognize_batch(
+      const std::vector<RecognitionRequest>& requests) const override {
+    ++batches;
+    std::vector<RecognitionResponse> out;
+    for (const auto& req : requests) out.push_back(make(req.region_index));
+    return out;
+  }
+
+  static int batches;
+
+ private:
+  RecognitionResponse make(int index) const {
+    RecognitionResponse resp;
+    resp.model_id = id_;
+    resp.backend = backend();
+    if (index < 0 || index >= static_cast<int>(texts_.size())) {
+      resp.error = "no text";
+      return resp;
+    }
+    RecognitionCandidate c;
+    c.text = texts_[static_cast<size_t>(index)];
+    c.confidence = 0.9;
+    c.kind = TextKind::Other;
+    c.model_id = id_;
+    resp.candidates.push_back(c);
+    return resp;
+  }
+
+  std::string id_;
+  std::vector<std::string> texts_;
+};
+
+int BatchSequenceBackend::batches = 0;
+
+}  // namespace
+
+OCRPRO_TEST(pipeline_batched_recognition_matches_single_calls) {
+  std::vector<std::string> texts = {"第一行", "第二行", "第三行", "第四行"};
+  auto batched = std::make_shared<BatchSequenceBackend>("batched", texts);
+  auto single = std::make_shared<BatchSequenceBackend>("batched", texts);
+
+  PipelineConfig config;
+  config.allow_classical_detector = true;
+  config.recognition_batch_size = 2;
+  PipelineStats batched_stats;
+  Document batched_doc =
+      OcrPipeline(config, {batched, nullptr}).process_image(make_lines(360, 240, 4), "batch",
+                                                            "", "", &batched_stats);
+
+  config.recognition_batch_size = 1;
+  PipelineStats single_stats;
+  Document single_doc =
+      OcrPipeline(config, {single, nullptr}).process_image(make_lines(360, 240, 4), "single",
+                                                           "", "", &single_stats);
+
+  REQUIRE(batched_doc.pages[0].nodes.size() == single_doc.pages[0].nodes.size());
+  for (size_t i = 0; i < batched_doc.pages[0].nodes.size(); ++i) {
+    CHECK_EQ(batched_doc.pages[0].nodes[i].text, single_doc.pages[0].nodes[i].text);
+  }
+  CHECK_EQ(batched_stats.primary_calls, single_stats.primary_calls);
+  CHECK(BatchSequenceBackend::batches > 0);
+}

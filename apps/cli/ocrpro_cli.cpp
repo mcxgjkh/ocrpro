@@ -182,6 +182,7 @@ int main(int argc, char** argv) {
       const std::string out_path = argv[2];
       std::string det_path, rec_path, title, calibration_path, model_id, provider_name = "cpu";
       std::string rec_zh_path, rec_en_path, rec_mixed_path;
+      int rec_batch_size = 1;
       bool allow_cpu_fallback = true;
       int det_max_side = 2048;
       bool det_low_memory = true;
@@ -195,6 +196,7 @@ int main(int argc, char** argv) {
         else if (arg == "--calibration" && i + 1 < argc) calibration_path = argv[++i];
         else if (arg == "--model-id" && i + 1 < argc) model_id = argv[++i];
         else if (arg == "--provider" && i + 1 < argc) provider_name = argv[++i];
+        else if (arg == "--batch-size" && i + 1 < argc) rec_batch_size = std::stoi(argv[++i]);
         else if (arg == "--rec-zh" && i + 1 < argc) rec_zh_path = argv[++i];
         else if (arg == "--rec-en" && i + 1 < argc) rec_en_path = argv[++i];
         else if (arg == "--rec-mixed" && i + 1 < argc) rec_mixed_path = argv[++i];
@@ -240,6 +242,7 @@ int main(int argc, char** argv) {
         return 1;
       }
       pipeline::PipelineConfig pipeline_config;
+      pipeline_config.recognition_batch_size = std::max(1, rec_batch_size);
       pipeline_config.calibrator = confidence::Calibrator("identity");
       if (!calibration_path.empty()) {
         pipeline_config.calibrator =

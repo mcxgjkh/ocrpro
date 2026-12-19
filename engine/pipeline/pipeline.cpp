@@ -142,25 +142,67 @@ odm::Page OcrPipeline::process_page(const image::Image& original, int page_index
 
   const auto regions = detect_regions(pre.image, *detector_, config_.detector, config_);
 
-  int region_index = 0;
+  // Phase 1: build every region request and run the primary engine (batched when the
+  // backend supports it, which is what makes GPU/CPU throughput scale).
+  struct RegionWork {
+    recognition::RecognitionRequest request;
+    detection::DetectedRegion region;
+    int region_index = 0;
+  };
+  std::vector<RegionWork> works;
+  works.reserve(regions.size());
+  int next_index = 0;
   for (const auto& region : regions) {
     const int rx = std::max(0, static_cast<int>(std::floor(region.rect.x)));
     const int ry = std::max(0, static_cast<int>(std::floor(region.rect.y)));
     const int rw = std::min(pre.image.width - rx, std::max(1, static_cast<int>(std::ceil(region.rect.w))));
     const int rh = std::min(pre.image.height - ry, std::max(1, static_cast<int>(std::ceil(region.rect.h))));
     if (rw <= 0 || rh <= 0) continue;
+    RegionWork work;
+    work.region = region;
+    work.region_index = next_index++;
+    work.request.crop = image::crop(pre.image, rx, ry, rw, rh);
+    work.request.bbox = {static_cast<double>(rx), static_cast<double>(ry),
+                         static_cast<double>(rw), static_cast<double>(rh)};
+    work.request.page_index = page_index;
+    work.request.region_index = work.region_index;
+    work.request.language_hint = config_.language_hint;
+    works.push_back(std::move(work));
+  }
 
-    recognition::RecognitionRequest req;
-    req.crop = image::crop(pre.image, rx, ry, rw, rh);
-    req.bbox = {static_cast<double>(rx), static_cast<double>(ry), static_cast<double>(rw),
-                static_cast<double>(rh)};
-    req.page_index = page_index;
-    req.region_index = region_index;
-    req.language_hint = config_.language_hint;
+  std::vector<recognition::RecognitionResponse> primary_responses;
+  const int batch_size = std::max(1, config_.recognition_batch_size);
+  if (batch_size > 1 && models_.primary->supports_batch() && works.size() > 1) {
+    for (size_t start = 0; start < works.size(); start += static_cast<size_t>(batch_size)) {
+      std::vector<recognition::RecognitionRequest> chunk;
+      const size_t end = std::min(works.size(), start + static_cast<size_t>(batch_size));
+      for (size_t i = start; i < end; ++i) chunk.push_back(works[i].request);
+      auto chunk_responses = models_.primary->recognize_batch(chunk);
+      chunk_responses.resize(chunk.size());
+      if (stats) stats->primary_calls += static_cast<int>(chunk.size());
+      for (auto& response : chunk_responses) {
+        if (stats && !response.ok()) ++stats->primary_failures;
+        primary_responses.push_back(std::move(response));
+      }
+    }
+  } else {
+    primary_responses.reserve(works.size());
+    for (const auto& work : works) {
+      if (stats) ++stats->primary_calls;
+      auto response = models_.primary->recognize(work.request);
+      if (stats && !response.ok()) ++stats->primary_failures;
+      primary_responses.push_back(std::move(response));
+    }
+  }
 
-    if (stats) ++stats->primary_calls;
-    recognition::RecognitionResponse primary = models_.primary->recognize(req);
-    if (stats && !primary.ok()) ++stats->primary_failures;
+  // Phase 2: cascade, language routing and node construction per region.
+  int region_index = 0;
+  for (size_t wi = 0; wi < works.size(); ++wi) {
+    const RegionWork& work = works[wi];
+    const recognition::RecognitionRequest& req = work.request;
+    const detection::DetectedRegion& region = work.region;
+    region_index = work.region_index;
+    recognition::RecognitionResponse primary = primary_responses[wi];
 
     recognition::RecognitionResponse chosen = primary;
     if (models_.secondary) {
@@ -223,7 +265,7 @@ odm::Page OcrPipeline::process_page(const image::Image& original, int page_index
     page.nodes.push_back(std::move(node));
     ++region_index;
   }
-  if (stats) stats->regions = region_index;
+  if (stats) stats->regions = static_cast<int>(works.size());
 
   for (auto& node : page.nodes) {
     node.calibrated_confidence =

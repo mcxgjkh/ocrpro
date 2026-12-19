@@ -40,6 +40,11 @@ struct PipelineConfig {
   std::string language_hint;
   /// Re-run regions with a language-specialized model when one is bound.
   bool enable_language_routing = true;
+  /// Regions per recognition session call (1 = one call per region). Batching is only
+  /// used when the backend reports supports_batch(). Default 1: on CPU batching is not
+  /// faster and needs more memory (measured on the real sample), while on GPU it is the
+  /// main throughput lever and must be validated for accuracy before enabling.
+  int recognition_batch_size = 1;
   /// Classical (non-neural) detection is an explicit opt-in for baselines, tests and
   /// offline fallback. The pipeline never silently substitutes it for a neural detector.
   bool allow_classical_detector = false;

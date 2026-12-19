@@ -4,6 +4,12 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (P3 部分)
+
+- **批量识别**：`recognize_batch` 接口与 ONNX 实现，管线两阶段（先批量识别再级联/语言路由），CLI `--batch-size`（默认 1）。
+- **模型预热**：session 创建后一次哑推理。
+- **文档/脚本**：`WINDOWS_GPU_BACKENDS.md`、`scripts/run_windows_benchmark.ps1`。
+
 ### Added (P2)
 
 - **训练工程**：`training/`（合成数据集构建与按书写者隔离、CTC-CRNN 模型、训练/微调/评估/导出/量化脚本、预标注与人工复核工具、9 项单测）。

@@ -68,6 +68,9 @@ struct OnnxSessionConfig {
   ExecutionProvider provider = ExecutionProvider::Cpu;
   /// When false, session creation fails instead of silently running on CPU.
   bool allow_cpu_fallback = true;
+  /// Run one dummy inference right after session creation so the first real page does
+  /// not pay kernel/allocator warmup cost (plan 6.3).
+  bool warmup = true;
 };
 
 class OnnxSession {

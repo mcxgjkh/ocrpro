@@ -25,6 +25,8 @@ struct OnnxDetectorConfig {
   ExecutionProvider provider = ExecutionProvider::Cpu;
   /// When false, creation fails instead of falling back to CPU.
   bool allow_cpu_fallback = true;
+  /// Run one dummy inference after session creation (first-page latency).
+  bool warmup = true;
   std::string model_id = "ppocrv4-onnx-det";
 };
 

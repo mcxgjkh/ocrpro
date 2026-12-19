@@ -1,12 +1,25 @@
 # Windows 性能基准（WINDOWS_BENCHMARK）
 
 状态：**尚未在 Windows 硬件上实测**（当前开发环境为 Ubuntu 沙箱，无 Windows 主机/GPU）。
+GPU 后端实现与验证步骤见 `WINDOWS_GPU_BACKENDS.md`；Windows 基准脚本：`scripts/run_windows_benchmark.ps1`（采集 CPU/GPU 型号、驱动、CUDA 版本、每 provider × batch 的耗时与内存，并写入 `benchmarks/results/windows_gpu.json`）。
 
 ## 已具备的工具
 
 - `benchmarks/ocrpro_bench.cpp`：逐页测量预处理耗时、检测耗时、检测召回、峰值内存；输出 JSON。
 - `scripts/run_ocr_benchmark.ps1`：Windows 构建后运行 `ocrpro_bench.exe`。
-- 说明：当前基准只覆盖预处理与经典检测（`recognition_backend: null`），**模型推理耗时需接入模型后扩展**。
+- `tools/benchmark_native.py`：Linux 上按注册表定位模型，测原生 CLI 端到端耗时/RSS/节点数。
+- 说明：`ocrpro_bench` 只覆盖预处理与经典检测；**模型推理耗时**用 `tools/benchmark_native.py` 或 `scripts/run_windows_benchmark.ps1` 测量。
+
+## 本机（Linux x64 CPU，非 Windows）参考数据
+
+| 项目 | 数值 |
+| --- | --- |
+| 真实 8 页，PP-OCRv6 small，batch=1 | 10.68 s（1.34 s/页），峰值 RSS 563 MB |
+| 真实 8 页，PP-OCRv6 small，batch=8 | 11.91 s，峰值 RSS 895 MB |
+| 真实 8 页，PP-OCRv6 tiny | 8.03 s，峰值 RSS 394 MB |
+| 预热 | 创建 session 后一次哑推理，不改变识别结果 |
+
+以上为 CPU 数据，**不得代表任何 Windows GPU 设备**。
 
 ## 待测矩阵（规划 5.4）
 

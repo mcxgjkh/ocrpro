@@ -302,6 +302,24 @@ std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path,
   wrapper->memory_info_ = mem_info;
   wrapper->active_provider_ = active;
   wrapper->provider_fallback_reason_ = fallback_reason;
+  if (config.warmup) {
+    // Best-effort warmup: a failure here must never break session creation.
+    const auto in = wrapper->inputs();
+    const auto out = wrapper->outputs();
+    if (!in.empty() && !out.empty() && in[0].shape.size() == 4) {
+      std::vector<int64_t> shape = in[0].shape;
+      shape[0] = 1;
+      shape[1] = 3;
+      shape[2] = shape[2] > 0 ? shape[2] : 48;
+      shape[3] = shape[3] > 0 ? shape[3] : 320;
+      OnnxTensor dummy;
+      dummy.shape = shape;
+      dummy.data.assign(static_cast<size_t>(shape[0] * shape[1] * shape[2] * shape[3]), 0.0f);
+      OnnxTensor ignored;
+      std::string warmup_error;
+      wrapper->run(in[0].name, dummy, out[0].name, &ignored, &warmup_error);
+    }
+  }
   return wrapper;
 }
 

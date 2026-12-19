@@ -83,6 +83,7 @@ std::unique_ptr<OnnxRecognitionEngine> OnnxRecognitionEngine::create(
   session_config.threads = config.intra_op_threads;
   session_config.provider = config.provider;
   session_config.allow_cpu_fallback = config.allow_cpu_fallback;
+  session_config.warmup = config.warmup;
   auto session = OnnxSession::create(config.model_path, session_config, &err);
   if (!session) {
     if (error) *error = err;
@@ -172,7 +173,109 @@ bool build_rec_input(const image::Image& crop, std::vector<float>* nchw, int64_t
   return true;
 }
 
+// Builds a padded NCHW batch tensor from several crops (all resized to height 48 and
+// zero padded on the right to the widest canvas in the batch).
+bool build_rec_batch(const std::vector<RecognitionRequest>& requests, std::vector<float>* nchw,
+                     int64_t* batch, int64_t* width) {
+  const int target_h = 48;
+  std::vector<image::Image> resized;
+  std::vector<int> widths;
+  resized.reserve(requests.size());
+  widths.reserve(requests.size());
+  int canvas_w = 0;
+  for (const auto& request : requests) {
+    if (request.crop.empty()) return false;
+    image::Image rgb = request.crop;
+    if (rgb.channels == 1) {
+      image::Image converted(rgb.width, rgb.height, 3);
+      for (size_t i = 0; i < rgb.pixel_count(); ++i) {
+        converted.data[i * 3] = converted.data[i * 3 + 1] = converted.data[i * 3 + 2] = rgb.data[i];
+      }
+      rgb = std::move(converted);
+    } else if (rgb.channels == 4) {
+      image::Image converted(rgb.width, rgb.height, 3);
+      for (size_t i = 0; i < rgb.pixel_count(); ++i) {
+        converted.data[i * 3] = rgb.data[i * 4];
+        converted.data[i * 3 + 1] = rgb.data[i * 4 + 1];
+        converted.data[i * 3 + 2] = rgb.data[i * 4 + 2];
+      }
+      rgb = std::move(converted);
+    }
+    const double ratio = static_cast<double>(rgb.width) / static_cast<double>(rgb.height);
+    const int resized_w = std::max(1, static_cast<int>(std::ceil(target_h * ratio)));
+    resized.push_back(image::resize(rgb, resized_w, target_h));
+    widths.push_back(resized_w);
+    canvas_w = std::max(canvas_w, std::min(4096, std::max(320, resized_w)));
+  }
+  const size_t n = requests.size();
+  nchw->assign(n * 3 * target_h * static_cast<size_t>(canvas_w), 0.0f);
+  for (size_t b = 0; b < n; ++b) {
+    const int draw_w = std::min(widths[b], canvas_w);
+    for (int c = 0; c < 3; ++c) {
+      for (int y = 0; y < target_h; ++y) {
+        for (int x = 0; x < draw_w; ++x) {
+          const uint8_t v = resized[b].pixel(x, y)[c];
+          (*nchw)[b * 3 * target_h * canvas_w + static_cast<size_t>(c) * target_h * canvas_w +
+                  static_cast<size_t>(y) * canvas_w + x] = static_cast<float>(v) / 127.5f - 1.0f;
+        }
+      }
+    }
+  }
+  *batch = static_cast<int64_t>(n);
+  *width = canvas_w;
+  return true;
+}
+
 }  // namespace
+
+std::vector<RecognitionResponse> OnnxRecognitionEngine::recognize_batch(
+    const std::vector<RecognitionRequest>& requests) const {
+  std::vector<RecognitionResponse> responses;
+  if (requests.empty()) return responses;
+  if (!available()) {
+    responses.assign(requests.size(), RecognitionResponse{});
+    for (auto& response : responses) {
+      response.model_id = model_id_;
+      response.backend = backend();
+      response.error = "onnx recognition engine is not available";
+    }
+    return responses;
+  }
+  OnnxTensor input;
+  int64_t batch = 0;
+  int64_t width = 0;
+  if (!build_rec_batch(requests, &input.data, &batch, &width)) {
+    // Fall back to the single-crop path so one bad crop cannot fail the whole batch.
+    for (const auto& request : requests) responses.push_back(recognize(request));
+    return responses;
+  }
+  input.shape = {batch, 3, 48, width};
+  OnnxTensor output;
+  std::string error;
+  if (!session_->run(input_name_, input, output_name_, &output, &error) ||
+      output.shape.size() != 3 || output.shape[0] != batch) {
+    for (const auto& request : requests) responses.push_back(recognize(request));
+    return responses;
+  }
+  const int64_t time_steps = output.shape[1];
+  const int64_t classes = output.shape[2];
+  responses.reserve(requests.size());
+  for (int64_t b = 0; b < batch; ++b) {
+    RecognitionResponse response;
+    response.model_id = model_id_;
+    response.backend = backend();
+    const float* slice = output.data.data() + b * time_steps * classes;
+    const CtcDecodeResult decoded = decode_ctc_greedy(slice, time_steps, classes, alphabet_);
+    RecognitionCandidate candidate;
+    candidate.text = decoded.text;
+    candidate.confidence = decoded.confidence;
+    candidate.kind = TextKind::Other;
+    candidate.model_id = model_id_;
+    response.candidates.push_back(std::move(candidate));
+    responses.push_back(std::move(response));
+  }
+  return responses;
+}
 
 RecognitionResponse OnnxRecognitionEngine::recognize(const RecognitionRequest& request) const {
   RecognitionResponse response;

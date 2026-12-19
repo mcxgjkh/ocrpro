@@ -17,6 +17,8 @@ struct OnnxRecognitionConfig {
   ExecutionProvider provider = ExecutionProvider::Cpu;
   /// When false, creation fails instead of falling back to CPU.
   bool allow_cpu_fallback = true;
+  /// Run one dummy inference after session creation (first-page latency).
+  bool warmup = true;
   std::string model_id = "ppocrv4-onnx-rec";
 };
 
@@ -48,6 +50,12 @@ class OnnxRecognitionEngine : public IRecognitionEngine {
   const std::string& provider_fallback_reason() const;
   bool available() const override { return session_ != nullptr && !input_name_.empty(); }
   RecognitionResponse recognize(const RecognitionRequest& request) const override;
+
+  bool supports_batch() const override { return true; }
+  /// Runs up to `max_batch` crops in a single session call (crops are padded to the
+  /// widest crop in the batch; the padded area decodes to CTC blanks).
+  std::vector<RecognitionResponse> recognize_batch(
+      const std::vector<RecognitionRequest>& requests) const override;
 
  private:
   OnnxRecognitionEngine() = default;
