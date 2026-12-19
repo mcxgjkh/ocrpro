@@ -2,6 +2,22 @@
 
 状态：**尚未在 Android 设备/模拟器上实测**（无 Android SDK/NDK/adb/设备）。
 
+## 已实现的移动端能力（迭代 57）
+
+- 模型分级（规划 7.1）：Lite = PP-OCRv6 tiny；Standard = PP-OCRv6 small / PP-OCRv5 mobile / PP-OCRv4；模型与 APK 分离、按需下载并 SHA-256 校验（`ModelInstaller`）。
+- 执行提供程序：`NativeBridge.engineCreateOnnxEx(det, rec, threads, provider, allowCpuFallback)`；默认 `cpu`，可选 `nnapi` / `xnnpack`；不可用时按 `allowCpuFallback` 显式回退或失败，真实 provider 写入 ODM `engine_info`。
+- CPU 回退、低内存会话（禁用 ORT arena/mem pattern）、长边限幅、分块检测、后台 WorkManager 任务均已实现。
+
+## 量化评估（CPU 实测，结论为负）
+
+| 模型 | 大小 | 语言集 CER（zh/en/mixed/印刷） | 结论 |
+| --- | --- | --- | --- |
+| PP-OCRv6 tiny rec fp32 | 4.49 MB | 0.2531 / 0.0429 / 0.2676 / 0.0015 | 基线 |
+| PP-OCRv6 tiny rec 动态 INT8 | 1.24 MB | 1.000 / 1.000 / 0.996 / 1.013 | **不可用**（CTC 输出被破坏） |
+
+- 动态 INT8 量化后的 PP-OCRv6 识别模型在 Python ORT 1.31 可运行但输出完全错误；C++ 引擎所用 ORT 1.18.1 缺少 `ConvInteger` 实现，无法加载。**移动端不得使用该量化产物**；任何量化必须先做精度验证（规划 6.3）。
+- 真机性能、内存峰值、NNAPI/XNNPACK 可用性与长时稳定性：**待真机测试**。
+
 ## 设计目标（规划第六章）
 
 - 打开应用不长时间卡顿；识别期间 UI 保持响应；

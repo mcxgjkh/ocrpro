@@ -32,6 +32,20 @@ object NativeBridge {
 
     // Native ONNX OCR engine (PP-OCRv4 det + rec, requires libonnxruntime.so in APK)
     external fun engineCreateOnnx(detModelPath: String, recModelPath: String, threads: Int): Long
+
+    /**
+     * Creates the engine with an explicit execution provider request
+     * ("cpu" | "nnapi" | "xnnpack"). When the provider is unavailable and
+     * [allowCpuFallback] is true the engine runs on CPU and records the real provider in
+     * the ODM `engine_info`; pass false to fail instead of silently degrading.
+     */
+    external fun engineCreateOnnxEx(
+        detModelPath: String,
+        recModelPath: String,
+        threads: Int,
+        provider: String,
+        allowCpuFallback: Boolean,
+    ): Long
     external fun engineDestroy(engine: Long)
     external fun engineProcessImages(engine: Long, imagePaths: Array<String>, title: String): Long
 

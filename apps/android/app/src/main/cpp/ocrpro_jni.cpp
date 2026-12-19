@@ -113,6 +113,17 @@ JNIEXPORT jlong JNICALL Java_com_ocrpro_app_native_NativeBridge_engineCreateOnnx
   return reinterpret_cast<jlong>(engine);
 }
 
+JNIEXPORT jlong JNICALL Java_com_ocrpro_app_native_NativeBridge_engineCreateOnnxEx(
+    JNIEnv* env, jobject, jstring det_path, jstring rec_path, jint threads, jstring provider,
+    jboolean allow_cpu_fallback) {
+  const std::string det = to_string(env, det_path);
+  const std::string rec = to_string(env, rec_path);
+  const std::string prov = to_string(env, provider);
+  OcrproEngine* engine = ocrpro_engine_create_onnx_ex(det.c_str(), rec.c_str(), threads,
+                                                     prov.c_str(), allow_cpu_fallback ? 1 : 0);
+  return reinterpret_cast<jlong>(engine);
+}
+
 JNIEXPORT void JNICALL Java_com_ocrpro_app_native_NativeBridge_engineDestroy(
     JNIEnv*, jobject, jlong engine) {
   ocrpro_engine_destroy(reinterpret_cast<OcrproEngine*>(engine));

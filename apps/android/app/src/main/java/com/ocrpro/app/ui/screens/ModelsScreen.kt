@@ -49,7 +49,7 @@ fun ModelsScreen(modifier: Modifier = Modifier) {
             val installed = runCatching { ModelInstaller.isInstalled(context, option.id) }.getOrDefault(false)
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Column(Modifier.padding(14.dp)) {
-                    Text(option.title, style = MaterialTheme.typography.titleMedium)
+                    Text("${option.title} · ${option.tier}", style = MaterialTheme.typography.titleMedium)
                     Text(option.subtitle, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
                     Text(statuses[option.id] ?: "", style = MaterialTheme.typography.bodyMedium)

@@ -24,6 +24,8 @@ object ModelInstaller {
         val title: String,
         val subtitle: String,
         val recommended: Boolean = false,
+        /** Model tier shown to the user (plan 7.1). */
+        val tier: String = "Standard",
     )
 
     class InstallResult(val modelId: String, val version: String, val installedCount: Int)
@@ -34,16 +36,25 @@ object ModelInstaller {
             "PP-OCRv6 tiny（推荐）",
             "检测+识别 ONNX · 约 6 MB · 移动端最快，Apache-2.0",
             recommended = true,
+            tier = "Lite",
+        ),
+        ModelOption(
+            "ppocrv6-small-onnx",
+            "PP-OCRv6 small",
+            "检测+识别 ONNX · 约 30 MB · 真实样本 CER 最低，Apache-2.0",
+            tier = "Standard",
         ),
         ModelOption(
             "ppocrv5-mobile-onnx",
             "PP-OCRv5 mobile",
             "检测+识别 ONNX · 约 20 MB · 均衡，Apache-2.0",
+            tier = "Standard",
         ),
         ModelOption(
             "rapidocr-ppocrv4-onnx",
             "RapidOCR PP-OCRv4",
             "检测+识别+方向分类 ONNX · 约 15 MB · 旧基线，Apache-2.0",
+            tier = "Standard",
         ),
     )
 

@@ -4,6 +4,11 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (P5 部分)
+
+- **Android**：JNI provider 感知引擎创建、模型分级（Lite/Standard）、模型页分级展示与 v6 small 下载项。
+- **量化评估**：PP-OCRv6 tiny 动态 INT8 精度验证（结论：不可用）。
+
 ### Added (P4)
 
 - **神经版面分析**：`OnnxLayoutDetector`（PP-DocLayoutV3 ONNX）+ `apply_neural_layout`；管线 `--layout`/`--layout-threshold`；`OnnxSession::run_multi` 多输入推理；注册表新增 `pp-doclayoutv3-onnx`。
