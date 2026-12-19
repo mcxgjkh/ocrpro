@@ -122,6 +122,7 @@ if(OCRPRO_BUILD_TESTS)
     target_link_libraries(ocrpro_core_tests PRIVATE ocrpro)
   endif()
   target_include_directories(ocrpro_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/tests)
+  target_compile_definitions(ocrpro_core_tests PRIVATE OCRPRO_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
   target_compile_definitions(ocrpro_core_tests PRIVATE
     OCRPRO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
   add_test(NAME ocrpro_core_tests COMMAND ocrpro_core_tests)

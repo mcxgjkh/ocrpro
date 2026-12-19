@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "test_framework.hpp"
+#include "test_paths.hpp"
 
 using namespace ocrpro;
 using namespace ocrpro::confidence;
@@ -145,7 +146,7 @@ OCRPRO_TEST(ece_of_perfectly_calibrated_bins_is_small) {
 }
 
 OCRPRO_TEST(committed_synthetic_calibration_loads_and_lowers_overconfidence) {
-  std::ifstream in("ml/models/calibration/ppocrv6-small-synthetic-platt.json");
+  std::ifstream in(::ocrpro::test::repo_path("ml/models/calibration/ppocrv6-small-synthetic-platt.json"));
   REQUIRE(in.good());
   std::stringstream ss;
   ss << in.rdbuf();

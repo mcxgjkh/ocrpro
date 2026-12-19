@@ -125,7 +125,7 @@ OCRPRO_TEST(pdf_export_rejects_invalid_requests) {
 }
 
 OCRPRO_TEST(truetype_subset_rewrites_glyphs_and_cmap) {
-  const std::filesystem::path font_path = "testdata/fonts/wqy_microhei_subset.ttf";
+  const std::filesystem::path font_path = ::ocrpro::test::repo_path("testdata/fonts/wqy_microhei_subset.ttf");
   CHECK(std::filesystem::exists(font_path));
   const TtfFont font = TtfFont::load(font_path.string(), 0);
   CHECK(font.valid());
@@ -164,7 +164,7 @@ OCRPRO_TEST(truetype_subset_rewrites_glyphs_and_cmap) {
 OCRPRO_TEST(pdf_embeds_truetype_subset_when_font_available) {
   Document doc = build_pdf_document();
   PdfExportOptions options;
-  options.font_path = "testdata/fonts/wqy_microhei_subset.ttf";
+  options.font_path = ::ocrpro::test::repo_path("testdata/fonts/wqy_microhei_subset.ttf");
   const auto bytes = build_pdf(doc, options);
   const std::string pdf(bytes.begin(), bytes.end());
   CHECK(pdf.find("/CIDFontType2") != std::string::npos);
@@ -184,7 +184,7 @@ OCRPRO_TEST(pdf_embeds_truetype_subset_when_font_available) {
 
   // Missing/broken font path falls back to the built-in CID font.
   PdfExportOptions bad;
-  bad.font_path = "testdata/fonts/does_not_exist.ttf";
+  bad.font_path = ::ocrpro::test::repo_path("testdata/fonts/does_not_exist.ttf");
   const auto fallback = build_pdf(doc, bad);
   CHECK(std::string(fallback.begin(), fallback.end()).find("/STSong-Light") != std::string::npos);
 }
