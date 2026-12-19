@@ -122,6 +122,7 @@ bool Document::apply_edit(int page_index, const std::string& node_id, const std:
   rec.old_needs_review = node->needs_review;
   rec.old_human_edited = node->human_edited;
   edit_history.push_back(rec);
+  redo_stack_.clear();
   node->text = new_text;
   node->human_edited = true;
   // Editing implies the human looked at the value; a later confidence pass may still
@@ -148,9 +149,45 @@ bool Document::confirm_node(int page_index, const std::string& node_id, std::str
   rec.old_needs_review = node->needs_review;
   rec.old_human_edited = node->human_edited;
   edit_history.push_back(rec);
+  redo_stack_.clear();
   node->confirmed = true;
   node->needs_review = false;
   metadata.updated_at = rec.timestamp;
+  refresh_confidence_info();
+  return true;
+}
+
+int Document::confirm_all_review_nodes(const std::string& timestamp) {
+  int confirmed = 0;
+  for (size_t page_index = 0; page_index < pages.size(); ++page_index) {
+    for (const auto& node : pages[page_index].nodes) {
+      if (node.needs_review && confirm_node(static_cast<int>(page_index), node.id, timestamp)) {
+        ++confirmed;
+      }
+    }
+  }
+  return confirmed;
+}
+
+bool Document::redo_last_action() {
+  if (redo_stack_.empty()) return false;
+  const EditRecord rec = redo_stack_.back();
+  redo_stack_.pop_back();
+  auto* node = find_node(rec.page_index, rec.node_id);
+  if (!node) return false;
+  if (rec.action == "edit") {
+    node->text = rec.new_text;
+    node->human_edited = true;
+    node->confirmed = true;
+    node->needs_review = false;
+  } else if (rec.action == "confirm") {
+    node->confirmed = true;
+    node->needs_review = false;
+  } else {
+    return false;
+  }
+  edit_history.push_back(rec);
+  metadata.updated_at = now_iso8601();
   refresh_confidence_info();
   return true;
 }
@@ -161,6 +198,7 @@ bool Document::undo_last_action() {
   edit_history.pop_back();
   auto* node = find_node(rec.page_index, rec.node_id);
   if (!node) return false;
+  redo_stack_.push_back(rec);
   if (rec.action == "edit") {
     node->text = rec.old_text;
   } else if (rec.action != "confirm") {

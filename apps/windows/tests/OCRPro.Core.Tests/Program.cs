@@ -77,6 +77,22 @@ Run("native_export_docx_and_pdf", () =>
     File.Delete(pdf);
 });
 
+Run("document_redo_and_batch_confirm", () =>
+{
+    using var service = OcrDocumentService.FromJson(SampleJson);
+    var before = service.ReviewCount;
+    Check(before >= 0, "review count readable");
+    service.ApplyEdit(0, "n1", "编辑后的文本");
+    Check(service.Undo(), "undo applied");
+    Check(service.Redo(), "redo applied");
+    var json = service.ToJson();
+    Check(json.Contains("编辑后的文本"), "redo restored the edit");
+    Check(!service.Redo(), "redo stack empty after redo");
+    var confirmed = service.ConfirmAllReview();
+    Check(confirmed >= 0, "batch confirm returns a count");
+    Check(service.ReviewCount == 0, "no review nodes left after batch confirm");
+});
+
 Run("pdf_text_layer_extract_and_build_document", () =>
 {
     using var service = OcrDocumentService.FromJson(SampleJson);

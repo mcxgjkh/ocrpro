@@ -31,7 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -69,6 +71,22 @@ fun EditorScreen(
     var status by remember { mutableStateOf("") }
     var selectedPage by remember { mutableStateOf(0) }
     var selectedNodeId by remember { mutableStateOf<String?>(null) }
+    var dirty by remember { mutableStateOf(false) }
+
+    fun save() {
+        val docJson = if (handle != 0L) NativeBridge.documentToJson(handle, 2) else json
+        store.write(file, docJson)
+        scope.launch(Dispatchers.IO) { repository.indexDocument(file, docJson) }
+        dirty = false
+        status = "已保存（已更新 Room 索引）"
+    }
+
+    // Autosave every 30 s while there are unsaved edits (plan 10.1).
+    LaunchedEffect(dirty) {
+        if (!dirty) return@LaunchedEffect
+        kotlinx.coroutines.delay(30_000)
+        if (dirty) save()
+    }
 
     DisposableEffect(handle) {
         onDispose { if (handle != 0L) NativeBridge.destroy(handle) }
@@ -95,11 +113,16 @@ fun EditorScreen(
                 },
                 actions = {
                     TextButton(onClick = {
-                        val docJson = if (handle != 0L) NativeBridge.documentToJson(handle, 2) else json
-                        store.write(file, docJson)
-                        scope.launch(Dispatchers.IO) { repository.indexDocument(file, docJson) }
-                        status = "已保存（已更新 Room 索引）"
-                    }) { Text("保存") }
+                        if (handle != 0L && NativeBridge.undo(handle)) {
+                            refresh(); dirty = true; status = "已撤销"
+                        }
+                    }) { Text("撤销") }
+                    TextButton(onClick = {
+                        if (handle != 0L && NativeBridge.redo(handle)) {
+                            refresh(); dirty = true; status = "已重做"
+                        }
+                    }) { Text("重做") }
+                    TextButton(onClick = { save() }) { Text(if (dirty) "保存*" else "保存") }
                 },
             )
         },
@@ -114,6 +137,13 @@ fun EditorScreen(
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
                 Row {
+                    Button(onClick = {
+                        val count = if (handle != 0L) NativeBridge.confirmAllReview(handle) else 0
+                        refresh()
+                        if (count > 0) dirty = true
+                        status = "已批量确认 $count 处低置信度文字"
+                    }) { Text("全部确认") }
+                    Spacer(Modifier.padding(4.dp))
                     Button(onClick = {
                         val out = File(context.cacheDir, file.nameWithoutExtension + ".docx")
                         val ok = handle != 0L && NativeBridge.exportDocx(handle, out.absolutePath, false, false)
@@ -159,10 +189,12 @@ fun EditorScreen(
                     onTextChange = { newText ->
                         if (handle != 0L) {
                             NativeBridge.applyEdit(handle, node.pageIndex, node.id, newText)
+                            dirty = true
                             refresh()
                         }
                     },
                     onConfirm = {
+                        dirty = true
                         if (handle != 0L) {
                             NativeBridge.confirmNode(handle, node.pageIndex, node.id)
                             refresh()

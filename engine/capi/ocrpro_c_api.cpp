@@ -282,6 +282,34 @@ OcrproDocument* ocrpro_engine_process_images(OcrproEngine* engine, const char* c
   }
 }
 
+int ocrpro_document_redo(OcrproDocument* doc) {
+  clear_error();
+  if (!doc) {
+    set_error("document is null");
+    return 0;
+  }
+  try {
+    return doc->doc.redo_last_action() ? 1 : 0;
+  } catch (const std::exception& e) {
+    set_error(e.what());
+    return 0;
+  }
+}
+
+int ocrpro_document_confirm_all_review(OcrproDocument* doc) {
+  clear_error();
+  if (!doc) {
+    set_error("document is null");
+    return 0;
+  }
+  try {
+    return doc->doc.confirm_all_review_nodes();
+  } catch (const std::exception& e) {
+    set_error(e.what());
+    return 0;
+  }
+}
+
 char* ocrpro_pdf_extract_text(const char* pdf_path) {
   if (!pdf_path) return nullptr;
   try {

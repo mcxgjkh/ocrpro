@@ -43,6 +43,10 @@ OCRPRO_API int ocrpro_document_apply_edit(OcrproDocument* doc, int page_index,
                                           const char* node_id, const char* new_text_utf8);
 OCRPRO_API int ocrpro_document_confirm(OcrproDocument* doc, int page_index, const char* node_id);
 OCRPRO_API int ocrpro_document_undo(OcrproDocument* doc);
+/* Redo the most recently undone action (1 = applied, 0 = nothing to redo). */
+OCRPRO_API int ocrpro_document_redo(OcrproDocument* doc);
+/* Confirm every node flagged for review; returns the number of nodes confirmed. */
+OCRPRO_API int ocrpro_document_confirm_all_review(OcrproDocument* doc);
 
 /* Counters; return -1 on invalid arguments. */
 OCRPRO_API int ocrpro_document_page_count(const OcrproDocument* doc);

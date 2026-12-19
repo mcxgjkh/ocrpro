@@ -227,3 +227,43 @@ OCRPRO_TEST(rect_geometry) {
   CHECK(a.contains(5, 5));
   CHECK(!a.contains(15, 5));
 }
+
+OCRPRO_TEST(odm_redo_and_batch_confirm) {
+  Document doc = Document::from_json(R"({
+    "odm_version": "1.0.0",
+    "pages": [{"index": 0, "ocr_results": [
+      {"id": "n1", "original_text": "甲", "text": "甲", "confidence": 0.4,
+       "confidence_level": "low", "needs_review": true, "page_index": 0,
+       "bbox": {"x":0,"y":0,"w":10,"h":10}, "block_id": "b1"},
+      {"id": "n2", "original_text": "乙", "text": "乙", "confidence": 0.3,
+       "confidence_level": "very_low", "needs_review": true, "page_index": 0,
+       "bbox": {"x":0,"y":20,"w":10,"h":10}, "block_id": "b1"}
+    ], "layout_blocks": []}]
+  })");
+  REQUIRE(doc.pages.size() == 1);
+  CHECK(doc.apply_edit(0, "n1", "甲改"));
+  CHECK_EQ(doc.pages[0].nodes[0].text, std::string("甲改"));
+  CHECK(doc.undo_last_action());
+  CHECK_EQ(doc.pages[0].nodes[0].text, std::string("甲"));
+  CHECK(doc.can_redo());
+  CHECK(doc.redo_last_action());
+  CHECK_EQ(doc.pages[0].nodes[0].text, std::string("甲改"));
+  CHECK(!doc.can_redo());
+  // A new edit clears the redo stack.
+  CHECK(doc.undo_last_action());
+  CHECK(doc.apply_edit(0, "n1", "甲再改"));
+  CHECK(!doc.can_redo());
+  CHECK(!doc.redo_last_action());
+
+  // n1 was edited (editing confirms it), so only n2 is still flagged for review.
+  CHECK(doc.pages[0].nodes[0].confirmed);
+  CHECK(!doc.pages[0].nodes[0].needs_review);
+  const int confirmed = doc.confirm_all_review_nodes("2026-01-01T00:00:00Z");
+  CHECK_EQ(confirmed, 1);
+  CHECK(!doc.pages[0].nodes[1].needs_review);
+  CHECK(doc.pages[0].nodes[1].confirmed);
+  CHECK_EQ(doc.confidence_info.review_count, 0);
+  // Undo of a batch confirm restores exactly one node.
+  CHECK(doc.undo_last_action());
+  CHECK(doc.pages[0].nodes[1].needs_review);
+}

@@ -15,6 +15,10 @@ object NativeBridge {
     external fun applyEdit(handle: Long, pageIndex: Int, nodeId: String, newText: String): Boolean
     external fun confirmNode(handle: Long, pageIndex: Int, nodeId: String): Boolean
     external fun undo(handle: Long): Boolean
+    external fun redo(handle: Long): Boolean
+
+    /** Confirms every node flagged for review; returns how many were confirmed. */
+    external fun confirmAllReview(handle: Long): Int
     external fun exportDocx(
         handle: Long,
         outputPath: String,

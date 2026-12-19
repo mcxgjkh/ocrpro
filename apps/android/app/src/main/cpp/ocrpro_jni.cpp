@@ -67,6 +67,16 @@ JNIEXPORT jboolean JNICALL Java_com_ocrpro_app_native_NativeBridge_undo(JNIEnv* 
   return ocrpro_document_undo(doc) ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT jboolean JNICALL Java_com_ocrpro_app_native_NativeBridge_redo(JNIEnv*, jobject,
+                                                                        jlong handle) {
+  return ocrpro_document_redo(reinterpret_cast<OcrproDocument*>(handle)) != 0;
+}
+
+JNIEXPORT jint JNICALL Java_com_ocrpro_app_native_NativeBridge_confirmAllReview(JNIEnv*, jobject,
+                                                                                jlong handle) {
+  return ocrpro_document_confirm_all_review(reinterpret_cast<OcrproDocument*>(handle));
+}
+
 JNIEXPORT jboolean JNICALL Java_com_ocrpro_app_native_NativeBridge_exportDocx(
     JNIEnv* env, jobject, jlong handle, jstring output_path, jboolean preserve_layout,
     jboolean include_review) {

@@ -13,10 +13,15 @@ namespace OCRPro.App;
 
 public sealed partial class MainWindow : Window
 {
+    private readonly DispatcherTimer _autosaveTimer;
     public MainViewModel ViewModel { get; } = new();
 
     public MainWindow()
     {
+        // Autosave every 30 s while there are unsaved edits (plan 10.2).
+        _autosaveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _autosaveTimer.Tick += OnAutosaveTick;
+        _autosaveTimer.Start();
         InitializeComponent();
         Title = "OCR Pro";
         ViewModel.PropertyChanged += (_, e) =>
@@ -194,6 +199,15 @@ public sealed partial class MainWindow : Window
     }
 
     private void OnSave(object sender, RoutedEventArgs e) => ViewModel.Save();
+
+    private void OnRedo(object sender, RoutedEventArgs e) => ViewModel.Redo();
+
+    private void OnConfirmAll(object sender, RoutedEventArgs e) => ViewModel.ConfirmAllReview();
+
+    private void OnAutosaveTick(object? sender, object e)
+    {
+        if (ViewModel.IsDirty) ViewModel.Save();
+    }
 
     private void OnUndo(object sender, RoutedEventArgs e)
     {

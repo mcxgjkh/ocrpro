@@ -32,6 +32,8 @@
                     <KeyboardAccelerator Key="S" Modifiers="Control" />
                 </AppBarButton.KeyboardAccelerators>
             </AppBarButton>
+            <AppBarButton Label="重做" Click="OnRedo" />
+            <AppBarButton Label="全部确认" Click="OnConfirmAll" />
             <AppBarButton Label="撤销" Click="OnUndo">
                 <AppBarButton.KeyboardAccelerators>
                     <KeyboardAccelerator Key="Z" Modifiers="Control" />

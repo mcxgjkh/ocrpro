@@ -75,6 +75,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (_service is null || item.Text == newText) return;
         if (_service.ApplyEdit(item.PageIndex, item.Id, newText))
         {
+            IsDirty = true;
             item.Text = newText;
             item.Confirmed = true;
             item.NeedsReview = false;
@@ -91,10 +92,47 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (_service is null) return;
         if (_service.Confirm(item.PageIndex, item.Id))
         {
+            IsDirty = true;
             item.Confirmed = true;
             item.NeedsReview = false;
             Status = "已确认";
         }
+    }
+
+    /// <summary>Refreshes the bound node list from the native document.</summary>
+    private void ReloadFromService()
+    {
+        if (_service is null) return;
+        var model = OdmJson.Parse(_service.ToJson());
+        var byId = model.Pages.SelectMany(p => p.OcrResults).ToDictionary(n => (n.PageIndex, n.Id));
+        foreach (var item in Nodes)
+        {
+            if (byId.TryGetValue((item.PageIndex, item.Id), out var node))
+            {
+                item.Text = node.Text;
+                item.NeedsReview = node.NeedsReview;
+                item.Confirmed = node.Confirmed;
+            }
+        }
+    }
+
+    public void Redo()
+    {
+        if (_service is null) return;
+        if (_service.Redo())
+        {
+            ReloadFromService();
+            Report("已重做");
+        }
+    }
+
+    /// <summary>Batch-confirms every low-confidence node (plan 10.2).</summary>
+    public void ConfirmAllReview()
+    {
+        if (_service is null) return;
+        var count = _service.ConfirmAllReview();
+        ReloadFromService();
+        Report($"已批量确认 {count} 处低置信度文字");
     }
 
     public void Undo()
@@ -122,6 +160,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>True when there are unsaved edits; the window runs a 30 s autosave timer.</summary>
+    public bool IsDirty { get; private set; }
+
+    public void MarkDirty() => IsDirty = true;
+
     public void Save()
     {
         if (_service is null) return;
@@ -129,6 +172,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _rawJson = json;
         var name = _currentDocumentPath is null ? Title : Path.GetFileName(_currentDocumentPath);
         _currentDocumentPath = _repository.SaveDocument(name, json);
+        IsDirty = false;
         RefreshDocuments();
         Status = "已保存: " + _currentDocumentPath;
     }

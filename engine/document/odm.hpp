@@ -184,6 +184,10 @@ struct Document {
   std::vector<EditRecord> edit_history;
   ExportSettings export_settings;
 
+  /// Runtime-only redo stack; never serialized.
+  std::vector<EditRecord> redo_stack_;
+
+
   std::vector<TextNode*> all_nodes();
   std::vector<const TextNode*> all_nodes() const;
   TextNode* find_node(int page_index, std::string_view node_id);
@@ -195,6 +199,12 @@ struct Document {
   bool confirm_node(int page_index, const std::string& node_id, std::string timestamp = {});
   /// Undo the most recent edit/confirm action, restoring the previous state.
   bool undo_last_action();
+  /// Redo the most recently undone action. Any new edit/confirm clears the redo stack.
+  bool redo_last_action();
+  bool can_redo() const { return !redo_stack_.empty(); }
+  /// Confirms every node that is currently flagged for review (batch review, plan 10.2).
+  /// Returns the number of nodes confirmed.
+  int confirm_all_review_nodes(const std::string& timestamp = {});
 
   /// Recompute ConfidenceInfo counters from the current pages.
   void refresh_confidence_info();

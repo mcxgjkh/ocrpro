@@ -4,6 +4,10 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (P6)
+
+- **编辑器**：ODM 重做栈与批量确认（核心 + C ABI + JNI + .NET）；Android/Windows 撤销、重做、全部确认、30 秒自动保存。
+
 ### Added (P5 部分)
 
 - **Android**：JNI provider 感知引擎创建、模型分级（Lite/Standard）、模型页分级展示与 v6 small 下载项。

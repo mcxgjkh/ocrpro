@@ -53,6 +53,19 @@ public sealed class OcrDocumentService : IDisposable
         return NativeMethods.ocrpro_document_confirm(_handle, pageIndex, nodeId) != 0;
     }
 
+    public bool Redo()
+    {
+        if (_handle == IntPtr.Zero) return false;
+        return NativeMethods.ocrpro_document_redo(_handle) != 0;
+    }
+
+    /// <summary>Confirms every node flagged for review; returns how many were confirmed.</summary>
+    public int ConfirmAllReview()
+    {
+        if (_handle == IntPtr.Zero) return 0;
+        return NativeMethods.ocrpro_document_confirm_all_review(_handle);
+    }
+
     public bool Undo()
     {
         EnsureNotDisposed();

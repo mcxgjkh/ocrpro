@@ -96,6 +96,12 @@ public static class NativeMethods
         [MarshalAs(UnmanagedType.LPUTF8Str)] string title);
 
     [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int ocrpro_document_redo(IntPtr doc);
+
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int ocrpro_document_confirm_all_review(IntPtr doc);
+
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr ocrpro_pdf_extract_text(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string pdfPath);
 
