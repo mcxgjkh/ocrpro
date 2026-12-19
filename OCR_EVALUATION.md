@@ -67,14 +67,33 @@
 - PP-OCRv4：4.09 s / 2 页（2.05 s/页），峰值 RSS 519 MiB，111 节点。
 数字仅代表该沙箱 CPU，不含 GPU/手机；节点数不表示准确率。
 
+## 0g. 真实 8 页样本 × 用户提供参考（迭代 46，非独立核实）
+
+**参考来源与状态**：用户上传 `识别结果.md`（`## Page 1..8` 分段，约 7,951 字符）。导入为本地 gitignored 参考（`testdata/real/user_mixed_01/references_provided/`），`reference_status = user_provided`、`verified = false`，因为文件来源（人工转写或其它模型输出）未独立核实。以下 CER/WER 属于**用户提供参考下的评估基线**，不得与 `verified_human` 统计混用；进入正式准确率前需用户确认该参考为人工核实（改为 `verified_human`）或提供修订版。
+
+**运行**：当前 C++ 原生引擎（迭代 42 默认：接缝拼接、低内存会话、长边 2048；ORT 1.18.1；Linux x64 CPU 沙箱），单进程每模型处理 8 页；逐页文本读取顺序拼接后计算 CER（Unicode NFKC 去空白）与拉丁词 WER。工具：`tools/import_provided_reference.py`、`tools/evaluate_real.py`。
+
+| 模型 | 节点(8页) | 8页耗时 | 峰值 RSS | CER | 拉丁 WER | 逐页 CER 范围 |
+| --- | --- | --- | --- | --- | --- | --- |
+| PP-OCRv6 small | 271 | 15.97 s | 584 MiB | **0.2222** | 0.3457 | 0.124–0.376 |
+| PP-OCRv6 medium | 286 | 42.44 s | 1023 MiB | 0.2283 | **0.3333** | 0.152–0.402 |
+| PP-OCRv5 server | 295 | 43.86 s | 1572 MiB | 0.2421 | 0.4295 | 0.136–0.391 |
+| PP-OCRv6 tiny | 254 | 8.03 s | 394 MiB | 0.2605 | 0.5944 | 0.189–0.351 |
+| PP-OCRv5 mobile | 314 | 16.98 s | 510 MiB | 0.2800 | 0.5035 | 0.216–0.406 |
+| PP-OCRv4 | 416 | 20.45 s | 562 MiB | 0.4751 | 0.9162 | 0.353–0.589 |
+
+- 结论：v6 small 综合最佳（CER 最低、耗时约 v6 medium 的 38%、内存约 57%）；v6 tiny 最快最省但拉丁词错误明显更高；v4 在该手写样本上明显落后。Windows 默认模型顺序已改为 v6 small → medium → v5 server → tiny → v5 mobile → v4；Android 保持 v6 tiny 优先（轻量）。
+- **未达成**规划 17.2 的「CER ≤ 5%」挑战目标（当前最好 22.2%，且参考未独立核实）；误差主要来自手写连笔/词级拆分与参考格式差异（参考含 Markdown 结构清洗）。**检测召回率仍需框级人工标注**，本报告不给出检测召回；`tools/benchmark_native.py` 记录耗时/RSS。
+- 手写专用模型与英文 Transformer 仍缺实测（未接入）。
+
 ## 1. 当前可用的评估结论
 
 | 评估项 | 结果 | 数据来源 | 可否代表真实手写 |
 | --- | --- | --- | --- |
 | 经典检测召回（IoU≥0.5） | 5 场景均 **1.000** | `testdata` 合成基线 8 页（`verified_synthetic`） | ❌ 否，合成渲染字体 |
 | 预处理+检测耗时 | 4.83 ms/页 | 同上 | ❌ 否，仅非 ML 阶段 |
-| 中文 CER / 英文 CER / 英文 WER | **未测量** | 无模型、无真实手写核实标注 | — |
-| 置信度提醒漏标率 / 误标率 | **未测量** | 无模型输出与人工核对 | — |
+| 中文 CER / 英文 CER / 英文 WER | 用户提供参考：v6 small CER 0.222 / 拉丁 WER 0.346（未独立核实） | 8 页真实样本 × `user_provided` 参考（0g） | ⚠️ 仅参考基线，非 verified |
+| 置信度提醒漏标率 / 误标率 | 真实样本（user_provided）：校准前查准 0.955/查全 0.151（22/271 标黄）；校准后阈值需重调 | 见第 5 节 | ⚠️ 参考未核实 |
 | 公式识别准确度 | **未测量** | 无公式模型 | — |
 
 > 规划 17.2 提出的「清晰可辨认手写中英文 CER ≤ 5%」是挑战目标，当前**未验证**，不得对外声称已达到。
@@ -102,17 +121,16 @@
 
 详见 `MODEL_REGISTRY.md`。已下载并核对 SHA-256、且已用 C++ 原生引擎实测兼容的模型：PP-OCRv4（RapidOCR 1.4.4）、PP-OCRv5 mobile/server、PP-OCRv6 tiny/small/medium（均 Apache-2.0）。仍为未验证候选：中文手写专用模型、英文 Transformer 手写模型、公式识别模型、版面分析模型、深度复核模型（`license_checked=false`，未下载）。
 
-## 5. 置信度校准现状（迭代 41）
+## 5. 置信度校准现状（迭代 41 / 46）
 
-- 算法与评测：`Calibrator::fit()`（Platt scaling，logit(raw) 上的逻辑回归，L2 向 identity 收缩）与 `expected_calibration_error`；支持 `model|kind` 独立参数与通配回退。
-- 拟合工具：`tools/fit_calibration.py` 仅接受 `reference_status` 以 `verified` 开头的参考（`verified_synthetic` 可用，临时标注被拒绝），逐节点按「规范化文本是否出现在参考文本中」判定正确性，输出与 C++ `Calibrator::from_json` 兼容的 JSON，并报告 ECE/Brier/黄色提醒查准查全。
-- 已提交参数（**仅合成验证页，不代表真实手写**）：`ml/models/calibration/ppocrv6-small-synthetic-platt.json`，模型 `ppocrv6-small-onnx`，数据为 8 张渲染合成页、28 节点、节点级准确率 0.679（9 个错误）。
-  - 全局参数：`a = 0.4928`, `b = -0.7513`（样本 28）。
-  - 全局：ECE 0.258 → 0.122，Brier 0.270 → 0.203。
-  - 黄色提醒（校准后 < 0.75 触发）：未校准时 0/28 被标、错误召回 0；校准后 19/28 被标，错误召回 0.778（7/9），查准 0.368（真实错误很少，误标较多）。
-  - 分组（n）：zh 8（ECE 0.395→0.273，Brier 0.351→0.099，提醒查准 0.80/查全 1.0）、en 14（ECE 0.250→0.210，提醒 0）、mixed 6（ECE 0.137，提醒 0）。样本过少，未写入分组参数（`--min-kind-samples 20`）。
-- 使用：`ocrpro_cli recognize ... --calibration ml/models/calibration/ppocrv6-small-synthetic-platt.json`（已实测写入 `calibrator_id` 与分级）。
-- 限制：参数来自渲染字体合成页，**不可直接当作真实手写置信度**；真实手写需在人工核实的 8 页样本上重新拟合（`provisional_eval.py apply-review` → 生成核实参考 → 收集节点正确性 → 拟合；流程尚未串接真实核实数据）。生产默认仍为 identity，直到有核实样本。
+- 算法：`Calibrator::fit()`（Platt scaling，logit(raw) 逻辑回归，L2 向 identity 收缩），支持 `model|kind` 与通配回退；CLI `--calibration` 加载。拟合工具 `tools/fit_calibration.py` 默认仅接受 `verified*` 参考，`--allow-status user_provided` 可显式接受用户提供参考并在报告中标注非核实。
+- 节点正确性定义：节点规范化文本与最相近参考行（或相邻两行拼接）的字符错误率 ≤ 0.20（`--node-cer-threshold`）。此定义与整页 CER 不同，仅用于校准采样。
+- **合成验证页基线（已提交，仅合成）**：`ml/models/calibration/ppocrv6-small-synthetic-platt.json`，8 页 28 节点、节点准确率 0.679；全局 a=0.493 b=-0.751，ECE 0.258→0.122，Brier 0.270→0.203；查全 0→0.778、查准 0.368（19/28 被标）。
+- **真实样本基线（用户提供参考，未独立核实，已提交为候选）**：`ml/models/calibration/ppocrv6-small-user-provided.json`，v6 small 8 页 271 节点、节点准确率 0.487（139 错误）：
+  - 参数：全局 `*` a=0.196 b=-0.533；`en` a=0.174 b=-1.415；`mixed` a=1.200 b=-2.169；`zh` a=0.05 b=-1.201（zh 命中 slope 下限，样本 24 偏少）。
+  - 全局 ECE 0.400→0.075，Brier 0.391→0.245（en 0.609→0.083/按分组 0.219；mixed 0.262→0.160/0.112；zh 0.630→0.323/0.047）。
+  - 提醒权衡（全局参数）：默认阈值 0.75 下校准后 269/271 被标黄（召回 0.986、查准 0.509，过度标记）；阈值 0.45 时 38/271 被标（查准 0.921、查全 0.252）；校准前原始阈值 0.75 为 22/271（查准 0.955、查全 0.151）。
+  - 结论：当前校准参数与默认分级阈值不匹配，**未设为生产默认**；若启用需配套重标定 `Thresholds`（约 0.45 档）并先确认参考为人工核实。生产仍为 identity。
 
 ## 6. 下一步评估计划
 

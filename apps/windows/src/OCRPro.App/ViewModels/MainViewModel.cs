@@ -162,11 +162,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Model search order mirrors Android: light PP-OCRv6 tiny -> small -> v5 mobile -> v4.</summary>
+    /// <summary>
+    /// Windows quality-first order based on the user-provided real-sample baseline
+    /// (v6 small CER 0.222, v6 medium 0.228, v5 server 0.242, v6 tiny 0.261, v5 mobile 0.280, v4 0.475).
+    /// </summary>
     private static readonly (string Id, string Version, string Det, string Rec)[] ModelCandidates =
     {
-        ("ppocrv6-tiny-onnx", "3.10.0", "PP-OCRv6_det_tiny.onnx", "PP-OCRv6_rec_tiny.onnx"),
         ("ppocrv6-small-onnx", "3.10.0", "PP-OCRv6_det_small.onnx", "PP-OCRv6_rec_small.onnx"),
+        ("ppocrv6-medium-onnx", "3.10.0", "PP-OCRv6_det_medium.onnx", "PP-OCRv6_rec_medium.onnx"),
+        ("ppocrv5-server-onnx", "3.10.0", "ch_PP-OCRv5_det_server.onnx", "ch_PP-OCRv5_rec_server.onnx"),
+        ("ppocrv6-tiny-onnx", "3.10.0", "PP-OCRv6_det_tiny.onnx", "PP-OCRv6_rec_tiny.onnx"),
         ("ppocrv5-mobile-onnx", "3.10.0", "ch_PP-OCRv5_det_mobile.onnx", "ch_PP-OCRv5_rec_mobile.onnx"),
         ("rapidocr-ppocrv4-onnx", "1.4.4", "ch_PP-OCRv4_det_infer.onnx", "ch_PP-OCRv4_rec_infer.onnx"),
     };

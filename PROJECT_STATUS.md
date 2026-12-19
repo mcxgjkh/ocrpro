@@ -15,7 +15,7 @@
 | Android 构建（CI） | ✅ 已验证 | assembleDebug 成功（含 onnxruntime-android 1.22、JNI 原生引擎、模型下载校验 UI）；未做真机下载/推理验证 |
 | ONNX Runtime 推理 | 🟢 双端已接入原生引擎 | C++ det+rec（PP-OCRv4/v5/v6 ONNX）+ CTC + 版面 + 校准 + 分块接缝拼接 + 低内存会话；C ABI/JNI/PInvoke 全链路；Android 直链/断点续传模型下载、Room/WorkManager；Windows 模型注册表加载/URL 下载与运行时打包 |
 | OCR 模型文件 | 🟢 7 个可下载清单 | PP-OCRv4、v5 mobile/server、v6 tiny/small/medium、RapidLaTeXOCR（Apache-2.0/MIT，SHA-256 全核对，不入库）；手写专用、版面、深度复核仍候选 |
-| 真实手写笔记样本 | 🟡 已有 1 份（仍无核实标注） | 8 页中英混合 PDF 本地 gitignored；6 模型实测耗时/内存与临时共识参考（非准确率）；核对表导出/回收/验证工具就绪 |
+| 真实手写笔记样本 | 🟡 已有 1 份 + 用户提供参考 | 8 页中英混合 PDF 本地 gitignored；`user_provided` 参考（未独立核实）下 6 模型 CER/WER：v6 small 0.222 最佳、v4 0.475 最差；仍无 `verified_human` 与框标注 |
 
 ## 2. 阶段进度（对应规划第十八章）
 
@@ -47,7 +47,7 @@
 
 ## 4. 未验证/未完成摘要
 
-- 无任何真实手写识别准确率（CER/WER）数据；`OCR_EVALUATION.md` 中 5% 目标是挑战目标，当前**未测量**。
+- 真实手写：仅有用户提供参考（`user_provided`，未独立核实）下的 CER/WER 基线（最佳 v6 small 0.222，远未达 5% 目标）；`verified_human` 准确率与检测召回（需框标注）仍缺。
 - CI 已构建出 Android debug APK 与 WinUI 3 应用（已编译），但尚未在真机/模拟器上做交互与性能验证。
 - 已完成推送：仓库采用 SHA-256 对象格式，本地仓库已重建为 SHA-256 并推送 21 个提交；描述/topics 已写入，License 被 GitHub 识别为 AGPL-3.0；Actions 首次运行排队中。
 

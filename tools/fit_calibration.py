@@ -121,8 +121,42 @@ def review_metrics(samples: list[tuple[float, bool]], a: float, b: float,
             "recall": round(recall, 4) if recall is not None else None}
 
 
-def load_samples(odm: dict, references_dir: Path) -> list[dict]:
-    """Match ODM pages to verified references and label each node correct/incorrect."""
+def _lev(a: str, b: str) -> int:
+    if len(a) < len(b):
+        a, b = b, a
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def _best_line_cer(text: str, ref_lines: list[str]) -> float:
+    """Fraction of characters wrong vs the closest reference line (or adjacent pair)."""
+    if not text or not ref_lines:
+        return 1.0
+    candidates = list(ref_lines) + [ref_lines[i] + ref_lines[i + 1] for i in range(len(ref_lines) - 1)]
+    best = 1.0
+    for cand in candidates:
+        if not cand:
+            continue
+        cer = _lev(text, cand) / max(len(text), len(cand))
+        if cer < best:
+            best = cer
+    return best
+
+
+def load_samples(odm: dict, references_dir: Path,
+                 accept_statuses: tuple[str, ...] = (),
+                 node_cer_threshold: float = 0.20) -> list[dict]:
+    """Match ODM pages to references and label each node correct/incorrect.
+
+    Verified references (`verified*`) are always accepted. Other provenance (e.g.
+    `user_provided`) must be explicitly passed in `accept_statuses` and must be
+    reported as non-verified statistics.
+    """
     samples: list[dict] = []
     for page in odm.get("pages", []):
         stem = Path(page.get("original_image", "")).stem
@@ -131,15 +165,18 @@ def load_samples(odm: dict, references_dir: Path) -> list[dict]:
             continue
         ref = json.loads(ref_path.read_text(encoding="utf-8"))
         status = str(ref.get("reference_status", ""))
-        if not status.startswith("verified"):
+        if not status.startswith("verified") and status not in accept_statuses:
             continue
-        page_text = normalize(ref.get("reference_text") or "\n".join(ref.get("reference_lines", [])))
+        raw_lines = ref.get("reference_lines") or (ref.get("reference_text") or "").splitlines()
+        ref_lines = [normalize(line) for line in raw_lines if normalize(line)]
         for node in page.get("ocr_results", []):
             text = normalize(node.get("text", ""))
-            correct = bool(text) and text in page_text
+            node_cer = _best_line_cer(text, ref_lines) if text else 1.0
+            correct = bool(text) and node_cer <= node_cer_threshold
             samples.append({
                 "sample": stem, "kind": node.get("kind", "other"),
                 "raw": float(node.get("confidence", 0.0)), "correct": correct,
+                "node_cer": round(node_cer, 4),
                 "text": text, "reference_status": status,
             })
     return samples
@@ -210,15 +247,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--report", default="")
     parser.add_argument("--min-kind-samples", type=int, default=6)
+    parser.add_argument("--node-cer-threshold", type=float, default=0.20)
+    parser.add_argument("--allow-status", action="append", default=[],
+                        help="additional non-verified reference status to accept (e.g. user_provided)")
     args = parser.parse_args(argv)
     odm = json.loads(Path(args.odm).read_text(encoding="utf-8"))
-    samples = load_samples(odm, Path(args.references))
+    samples = load_samples(odm, Path(args.references), tuple(args.allow_status),
+                           args.node_cer_threshold)
     calibration = build_calibration(samples, args.calibrator_id, args.model_id,
                                     args.min_kind_samples)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(calibration, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     report = summarize(samples, calibration)
-    report["dataset"] = "verified_synthetic only; not real handwriting"
+    report["dataset"] = "verified_synthetic only; not real handwriting" if not args.allow_status else (
+        "includes non-verified statuses: " + ",".join(args.allow_status))
     if args.report:
         Path(args.report).parent.mkdir(parents=True, exist_ok=True)
         Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

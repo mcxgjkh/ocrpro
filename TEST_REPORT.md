@@ -39,7 +39,7 @@ cmake --build build
 python3 -m unittest discover -s tools/tests -v
 ```
 
-结果：**40 tests, OK**（指标 6 + 导出校验 3 + PDF 导入 2 + ONNX 工具 3 + 模型获取/直链续传 6 + ODM 校验 3 + 临时标注评估 5 + 公式后端 5 + 校准拟合 4 + 基准工具 2 等）。
+结果：**45 tests, OK**（指标 6 + 导出校验 3 + PDF 导入 2 + ONNX 工具 3 + 模型获取/直链续传 6 + ODM 校验 3 + 临时标注评估 5 + 公式后端 5 + 校准拟合 4 + 基准工具 2 + 提供参考导入 2 + 真实评估 3 等）。
 
 ## 4. .NET 核心测试（Linux 上真实调用 libocrpro.so）
 
@@ -141,4 +141,4 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - 检测：接缝拼接 3 项新单测；合成基准召回 5 场景 1.00；真实 8 页 v6 small RSS 1180→655 MiB。
 - 校准：合成验证页 28 节点拟合全局参数，C++ 加载测试通过；ECE 0.258→0.122（非真实手写）。
 - PDF 原生文字层：自有导出（回退字体与嵌入子集）与 reportlab ASCII85+Flate 2 页 PDF 提取通过；真实扫描样本正确返回无文字层。
-- 最终本地命令：`./build/ocrpro_core_tests`（73 passed）、`python3 -m unittest discover -s tools/tests`（40 OK）、`dotnet run --project apps/windows/tests/OCRPro.Core.Tests`（8 组通过）。
+- 最终本地命令：`./build/ocrpro_core_tests`（73 passed）、`python3 -m unittest discover -s tools/tests`（45 OK）、`dotnet run --project apps/windows/tests/OCRPro.Core.Tests`（8 组通过）。

@@ -53,6 +53,11 @@ class FitCalibrationTest(unittest.TestCase):
             ref = {"reference_status": "provisional_consensus", "reference_text": "abc"}
             (Path(tmp) / "foo.json").write_text(json.dumps(ref), encoding="utf-8")
             self.assertEqual(load_samples(odm, Path(tmp)), [])
+            allowed = load_samples(odm, Path(tmp), ("user_provided",))
+            self.assertEqual(allowed, [])
+            ref["reference_status"] = "user_provided"
+            (Path(tmp) / "foo.json").write_text(json.dumps(ref), encoding="utf-8")
+            self.assertEqual(len(load_samples(odm, Path(tmp), ("user_provided",))), 1)
             ref["reference_status"] = "verified_synthetic"
             (Path(tmp) / "foo.json").write_text(json.dumps(ref), encoding="utf-8")
             samples = load_samples(odm, Path(tmp))

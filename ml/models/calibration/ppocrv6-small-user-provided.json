@@ -1,0 +1,41 @@
+{
+  "id": "ppocrv6-small-user-provided",
+  "params": [
+    {
+      "model_id": "ppocrv6-small-onnx",
+      "kind": "*",
+      "a": 0.195511,
+      "b": -0.533462,
+      "sample_count": 271,
+      "ece_before": 0.400445,
+      "ece_after": 0.075051
+    },
+    {
+      "model_id": "ppocrv6-small-onnx",
+      "kind": "en",
+      "a": 0.174091,
+      "b": -1.415459,
+      "sample_count": 76,
+      "ece_before": 0.609185,
+      "ece_after": 0.083349
+    },
+    {
+      "model_id": "ppocrv6-small-onnx",
+      "kind": "mixed",
+      "a": 1.19969,
+      "b": -2.16922,
+      "sample_count": 163,
+      "ece_before": 0.262061,
+      "ece_after": 0.112242
+    },
+    {
+      "model_id": "ppocrv6-small-onnx",
+      "kind": "zh",
+      "a": 0.05,
+      "b": -1.201272,
+      "sample_count": 24,
+      "ece_before": 0.629874,
+      "ece_after": 0.047396
+    }
+  ]
+}
