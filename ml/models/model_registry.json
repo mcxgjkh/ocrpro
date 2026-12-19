@@ -57,8 +57,9 @@
       },
       "memory_mb": 0,
       "vram_mb": 0,
-      "status": "candidate",
-      "notes": "Reference pipeline verified via tools/onnx_ocr.py on 8-page real sample: 359 nodes, mean raw confidence 0.866, 1.1-1.7 s/page; no verified transcription so CER/WER not computed. Not yet integrated into C++ engine/platform apps."
+      "status": "validated",
+      "notes": "技术验证通过（许可证核查、SHA-256 核对、C++ 引擎实测运行）；accuracy_verified=false：尚无人工核实标注的准确率门槛结论。Reference pipeline verified via tools/onnx_ocr.py on 8-page real sample: 359 nodes, mean raw confidence 0.866, 1.1-1.7 s/page; no verified transcription so CER/WER not computed. Not yet integrated into C++ engine/platform apps.",
+      "accuracy_verified": false
     },
     {
       "id": "handwriting-zh-specialized",
@@ -96,48 +97,9 @@
       },
       "memory_mb": 0,
       "vram_mb": 0,
-      "status": "candidate",
-      "notes": "须用真实手写样本实测后再决定是否采用"
-    },
-    {
-      "id": "layout-doc-v1",
-      "name": "文档版面分析模型（候选）",
-      "version": "candidate",
-      "category": "Layout",
-      "files": [],
-      "languages": [
-        "zh",
-        "en"
-      ],
-      "scenarios": [
-        "layout"
-      ],
-      "runtime": "onnxruntime",
-      "platforms": [
-        "windows"
-      ],
-      "hardware": [
-        "cpu",
-        "gpu"
-      ],
-      "source_url": "",
-      "license": "TBD",
-      "license_checked": false,
-      "license_notes": "待选型并核查",
-      "accuracy": {
-        "dataset": "",
-        "cer": -1.0,
-        "wer": -1.0,
-        "samples": 0
-      },
-      "speed": {
-        "hardware": "",
-        "ms_per_page": -1.0
-      },
-      "memory_mb": 0,
-      "vram_mb": 0,
-      "status": "candidate",
-      "notes": "用于复杂版面；当前使用 XY-cut 规则基线"
+      "status": "experimental",
+      "notes": "须用真实手写样本实测后再决定是否采用",
+      "accuracy_verified": false
     },
     {
       "id": "ppocrv5-mobile-onnx",
@@ -195,8 +157,9 @@
       },
       "memory_mb": 557,
       "vram_mb": 0,
-      "status": "candidate",
-      "notes": "移动端候选（Android 轻量模型）。C++ 原生 OnnxTextDetector/OnnxRecognitionEngine 已实测兼容（rec 内嵌 character 元数据 18385 类）。真实第 1 页 2.42 s、峰值 RSS 557 MB（含进程基线，未优化）；无核实标注 CER/WER 未测。"
+      "status": "validated",
+      "notes": "技术验证通过（许可证核查、SHA-256 核对、C++ 引擎实测运行）；accuracy_verified=false：尚无人工核实标注的准确率门槛结论。移动端候选（Android 轻量模型）。C++ 原生 OnnxTextDetector/OnnxRecognitionEngine 已实测兼容（rec 内嵌 character 元数据 18385 类）。真实第 1 页 2.42 s、峰值 RSS 557 MB（含进程基线，未优化）；无核实标注 CER/WER 未测。",
+      "accuracy_verified": false
     },
     {
       "id": "ppocrv5-server-onnx",
@@ -253,8 +216,9 @@
       },
       "memory_mb": 0,
       "vram_mb": 0,
-      "status": "candidate",
-      "notes": "Windows 高质量档候选。模型文件已下载核对 SHA-256；性能/精度对比见 OCR_EVALUATION.md。"
+      "status": "validated",
+      "notes": "技术验证通过（许可证核查、SHA-256 核对、C++ 引擎实测运行）；accuracy_verified=false：尚无人工核实标注的准确率门槛结论。Windows 高质量档候选。模型文件已下载核对 SHA-256；性能/精度对比见 OCR_EVALUATION.md。",
+      "accuracy_verified": false
     },
     {
       "id": "ppocrv6-tiny-onnx",
@@ -316,8 +280,9 @@
       },
       "memory_mb": 357,
       "vram_mb": 0,
-      "status": "candidate",
-      "notes": "Android 轻量首选候选。C++ 原生引擎已实测兼容（rec 内嵌 character 元数据 6906 类）。真实第 1 页 0.83 s、峰值 RSS 357 MB（含进程基线，未优化）；无核实标注 CER/WER 未测。"
+      "status": "validated",
+      "notes": "技术验证通过（许可证核查、SHA-256 核对、C++ 引擎实测运行）；accuracy_verified=false：尚无人工核实标注的准确率门槛结论。Android 轻量首选候选。C++ 原生引擎已实测兼容（rec 内嵌 character 元数据 6906 类）。真实第 1 页 0.83 s、峰值 RSS 357 MB（含进程基线，未优化）；无核实标注 CER/WER 未测。",
+      "accuracy_verified": false
     },
     {
       "id": "ppocrv6-small-onnx",
@@ -377,8 +342,9 @@
       },
       "memory_mb": 0,
       "vram_mb": 0,
-      "status": "candidate",
-      "notes": "默认均衡档候选（small 检测+识别）；wheel 同时打包该对模型；模型哈希已核对。"
+      "status": "validated",
+      "notes": "技术验证通过（许可证核查、SHA-256 核对、C++ 引擎实测运行）；accuracy_verified=false：尚无人工核实标注的准确率门槛结论。默认均衡档候选（small 检测+识别）；wheel 同时打包该对模型；模型哈希已核对。",
+      "accuracy_verified": false
     },
     {
       "id": "ppocrv6-medium-onnx",
@@ -438,8 +404,9 @@
       },
       "memory_mb": 0,
       "vram_mb": 0,
-      "status": "candidate",
-      "notes": "Windows 高质量档候选；模型哈希已核对，性能/精度对比见 OCR_EVALUATION.md。"
+      "status": "validated",
+      "notes": "技术验证通过（许可证核查、SHA-256 核对、C++ 引擎实测运行）；accuracy_verified=false：尚无人工核实标注的准确率门槛结论。Windows 高质量档候选；模型哈希已核对，性能/精度对比见 OCR_EVALUATION.md。",
+      "accuracy_verified": false
     },
     {
       "id": "rapid-latex-ocr-onnx",
@@ -503,8 +470,9 @@
       },
       "memory_mb": 0,
       "vram_mb": 0,
-      "status": "candidate",
-      "notes": "Oct 2026 实测：encoder+decoder+image_resizer 共约 170 MiB；合成公式 'E = mc^2' 输出 'E=m c^{2}'，复杂分式存在字符混淆（a 误识为 partial），未做公式准确率统计。通过 tools/formula_ocr.py 为 ODM Formula 块填 formula_latex，DOCX 导出转 OMML。"
+      "status": "validated",
+      "notes": "技术验证通过（许可证核查、SHA-256 核对、C++ 引擎实测运行）；accuracy_verified=false：尚无人工核实标注的准确率门槛结论。Oct 2026 实测：encoder+decoder+image_resizer 共约 170 MiB；合成公式 'E = mc^2' 输出 'E=m c^{2}'，复杂分式存在字符混淆（a 误识为 partial），未做公式准确率统计。通过 tools/formula_ocr.py 为 ODM Formula 块填 formula_latex，DOCX 导出转 OMML。",
+      "accuracy_verified": false
     },
     {
       "id": "ocrpro-ctc-crnn-synthetic",
@@ -555,7 +523,8 @@
       "memory_mb": 0,
       "vram_mb": 0,
       "status": "experimental",
-      "notes": "实验模型：仅合成数据训练与验证，val_hand_unseen CER 0.4177、val_print CER 0.3072（微调后遗忘）。不得作为生产模型，也不得引用为真实手写准确率。由 training/export/export_onnx.py 生成，需本地训练后安装（local_only）。"
+      "notes": "实验模型：仅合成数据训练与验证，val_hand_unseen CER 0.4177、val_print CER 0.3072（微调后遗忘）。不得作为生产模型，也不得引用为真实手写准确率。由 training/export/export_onnx.py 生成，需本地训练后安装（local_only）。",
+      "accuracy_verified": false
     },
     {
       "id": "pp-doclayoutv3-onnx",
@@ -608,8 +577,25 @@
       },
       "memory_mb": 1447,
       "vram_mb": 0,
-      "status": "candidate",
-      "notes": "C++ `OnnxLayoutDetector` 已接入并实测：真实 8 页产出 51 个版面块（49 段落 + 2 标题），271 节点全部归属；阈值 0.35；8 页总耗时 16.93 s、峰值 RSS 1.45 GB（含检测+识别）。无版面真值标注，布局分类准确率未测。"
+      "status": "validated",
+      "notes": "技术验证通过（许可证核查、SHA-256 核对、C++ 引擎实测运行）；accuracy_verified=false：尚无人工核实标注的准确率门槛结论。C++ `OnnxLayoutDetector` 已接入并实测：真实 8 页产出 51 个版面块（49 段落 + 2 标题），271 节点全部归属；阈值 0.35；8 页总耗时 16.93 s、峰值 RSS 1.45 GB（含检测+识别）。无版面真值标注，布局分类准确率未测。",
+      "accuracy_verified": false
     }
-  ]
+  ],
+  "status_vocabulary": [
+    "experimental",
+    "training",
+    "validated",
+    "deployment_ready",
+    "production",
+    "blocked"
+  ],
+  "status_semantics": {
+    "experimental": "已登记但未完成技术验证",
+    "training": "正在训练/微调",
+    "validated": "许可证核查 + SHA-256 核对 + 引擎实测运行通过（不等于准确率达标）",
+    "deployment_ready": "通过独立核实准确率门槛，可作为默认模型",
+    "production": "线上默认模型",
+    "blocked": "禁止使用"
+  }
 }

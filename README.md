@@ -88,3 +88,12 @@ OCRPro/
 ## 阶段性报告
 
 - 审核用阶段报告：[STAGE_REPORT.md](STAGE_REPORT.md)（规划总调度审核版，含 P0/P1 完成度、实测数据、未验证项与复现命令）。
+
+
+## 第二阶段（神经网络与深度学习主线）
+
+- 现状审计：`STAGE2_AUDIT.md`；神经网络策略：`NEURAL_NETWORK_STRATEGY.md`。
+- 训练工程：`training/`（说明见 `DEEP_LEARNING_TRAINING.md`，实验记录见 `MODEL_EXPERIMENT_LOG.md`）。
+- Windows GPU 后端与验证步骤：`WINDOWS_GPU_BACKENDS.md`、`scripts/run_windows_benchmark.ps1`。
+- 自主迭代：`scripts/run_regression.sh`（样本回归）、`scripts/rollback.sh`（显式回滚）、`SOFTWARE_REGRESSION_LOG.md`。
+- 发布准备：`LICENSES.md`（第三方许可证清单）、`scripts/package_windows.ps1`（Windows 打包）、Android 签名由环境变量驱动（见 `apps/android/app/build.gradle.kts`）。

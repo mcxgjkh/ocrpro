@@ -32,10 +32,28 @@ android {
         }
     }
 
+    // Release signing is driven by environment variables so no keystore or secret ever
+    // enters the repository. Without them the release build stays unsigned and the
+    // APK is not publishable (plan P8).
+    signingConfigs {
+        create("release") {
+            val storePath = System.getenv("OCRPRO_KEYSTORE")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = System.getenv("OCRPRO_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("OCRPRO_KEY_ALIAS")
+                keyPassword = System.getenv("OCRPRO_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            val storePath = System.getenv("OCRPRO_KEYSTORE")
+            if (!storePath.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {

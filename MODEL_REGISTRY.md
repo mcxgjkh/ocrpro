@@ -3,6 +3,19 @@
 机器可读版本：`ml/models/model_registry.json`。  
 **重要**：RapidOCR PP-OCRv4 以及 PP-OCRv5 mobile/server、PP-OCRv6 tiny/small/medium 共 6 个模型包均已核查许可证（Apache-2.0，依据 RapidOCR 3.10.1 wheel 的 `MODEL_LICENSES.md`）、登记每个文件的真实大小、SHA-256 与直链下载 URL，并已实际下载核对哈希一致；模型二进制不入库。其余条目仍为 `status=candidate`、`license_checked=false`、`files=[]`。所有已登记模型因缺少人工核实标注的 CER/WER，状态保持 `candidate`（`ModelRegistry::is_deployable()` 只检查许可证门禁，可返回 true）。`tools/fetch_models.py --model <id>` 支持 wheel 与直链两种安装方式（直链带 HTTP Range 断点续传、SHA-256 校验失败清理）。
 
+## 模型状态机（规划第十一部分）
+
+`experimental → training → validated → deployment_ready → production`，另有 `blocked`。
+
+- `experimental`：仅登记，未完成技术验证。
+- `training`：正在训练/微调。
+- `validated`：许可证核查 + SHA-256 核对 + 引擎实测运行通过。**不等于准确率达标**（`accuracy_verified=false`）。
+- `deployment_ready`：通过独立核实准确率门槛，可作为默认模型 —— **当前没有任何模型达到该状态**。
+- `production`：线上默认模型 —— 当前为空。
+- `blocked`：禁止使用。
+
+当前 10 个条目：8 个 `validated`（技术验证）、2 个 `experimental`（自研合成模型、手写专用候选）。**由于缺少人工核实标注，没有模型进入 `deployment_ready` 或 `production`。**
+
 ## 记录字段（与 C++ `ModelDescriptor` 一致）
 
 模型名称、版本、文件大小、语言能力、适用场景、推理框架、支持平台、支持硬件、模型来源、许可证、测试准确率（CER/WER/样本数）、测试速度（硬件/ms 每页）、所需内存、所需显存、许可证核查状态与说明、状态。

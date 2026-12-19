@@ -30,9 +30,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ninja-build
       - name: Build debug APK
         run: gradle -p apps/android assembleDebug --no-daemon --stacktrace
-      - name: Upload APK
+      - name: Build unsigned release APK (signing needs secrets, so it stays unsigned here)
+        run: gradle -p apps/android assembleRelease --no-daemon --stacktrace
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: ocrpro-debug-apk
-          path: apps/android/app/build/outputs/apk/debug/*.apk
+          name: ocrpro-apk
+          path: apps/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
