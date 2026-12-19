@@ -13,6 +13,7 @@
 #include "image/image.hpp"
 #include "confidence/calibration.hpp"
 #include "pipeline/pipeline.hpp"
+#include "pdf_text/pdf_text_extractor.hpp"
 #include "recognition/onnx_recognition_engine.hpp"
 #include "recognition/onnx_text_detector.hpp"
 
@@ -259,6 +260,22 @@ OcrproDocument* ocrpro_engine_process_images(OcrproEngine* engine, const char* c
     return wrapper;
   } catch (const std::exception& e) {
     set_error(e.what());
+    return nullptr;
+  }
+}
+
+char* ocrpro_pdf_extract_text(const char* pdf_path) {
+  if (!pdf_path) return nullptr;
+  try {
+    const auto layer = ocrpro::pdf::extract_text_layer_from_file(pdf_path);
+    if (!layer.ok) return nullptr;
+    const std::string joined = layer.joined();
+    char* out = static_cast<char*>(std::malloc(joined.size() + 1));
+    if (!out) return nullptr;
+    std::memcpy(out, joined.data(), joined.size());
+    out[joined.size()] = '\0';
+    return out;
+  } catch (...) {
     return nullptr;
   }
 }

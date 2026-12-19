@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import com.ocrpro.app.native.NativeBridge
 import java.io.File
 import java.io.FileOutputStream
 
@@ -17,6 +18,35 @@ import java.io.FileOutputStream
  */
 object PdfImporter {
     private const val TARGET_LONG_SIDE_PX = 1600
+
+    /** Either a native text layer (fast route for digital PDFs) or rendered page images. */
+    class SmartResult(val nativeText: String?, val pageImages: List<File>) {
+        val hasTextLayer: Boolean get() = !nativeText.isNullOrBlank()
+    }
+
+    /**
+     * Tries the native PDF text-layer parser first; only scanned PDFs (or parse failures)
+     * are rendered to PNG for OCR. Nothing leaves the device.
+     */
+    fun importSmart(context: Context, uri: Uri, maxPages: Int = 80): SmartResult {
+        val temp = File(context.cacheDir, "import_${System.currentTimeMillis()}.pdf")
+        try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                temp.outputStream().use { output -> input.copyTo(output) }
+            } ?: error("无法读取 PDF")
+            val native = runCatching { NativeBridge.pdfExtractText(temp.absolutePath) }.getOrNull()
+            if (!native.isNullOrBlank()) {
+                val pages = native.split('\u000c').filter { it.isNotBlank() }
+                if (pages.isNotEmpty()) {
+                    val limited = pages.take(maxPages).joinToString("\u000c")
+                    return SmartResult(limited, emptyList())
+                }
+            }
+            return SmartResult(null, importPdf(context, uri, maxPages))
+        } finally {
+            temp.delete()
+        }
+    }
 
     fun importPdf(context: Context, uri: Uri, maxPages: Int = 80): List<File> {
         val imagesDir = File(context.filesDir, "images").apply { mkdirs() }

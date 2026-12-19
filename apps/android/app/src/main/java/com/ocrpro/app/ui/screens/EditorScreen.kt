@@ -32,6 +32,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -43,10 +44,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ocrpro.app.data.DocumentStore
+import com.ocrpro.app.data.LibraryRepository
 import com.ocrpro.app.data.OcrNode
 import com.ocrpro.app.data.OcrPage
 import com.ocrpro.app.data.OdmParser
 import com.ocrpro.app.native.NativeBridge
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,6 +61,8 @@ fun EditorScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember { LibraryRepository(context) }
     var json by remember { mutableStateOf(store.read(file)) }
     val handle = remember { NativeBridge.documentFromJson(json) }
     var parsed by remember { mutableStateOf(runCatching { OdmParser.parse(json) }.getOrNull()) }
@@ -91,7 +97,8 @@ fun EditorScreen(
                     TextButton(onClick = {
                         val docJson = if (handle != 0L) NativeBridge.documentToJson(handle, 2) else json
                         store.write(file, docJson)
-                        status = "已保存"
+                        scope.launch(Dispatchers.IO) { repository.indexDocument(file, docJson) }
+                        status = "已保存（已更新 Room 索引）"
                     }) { Text("保存") }
                 },
             )

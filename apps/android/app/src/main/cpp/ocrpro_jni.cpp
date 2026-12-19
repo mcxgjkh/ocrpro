@@ -137,4 +137,14 @@ JNIEXPORT jlong JNICALL Java_com_ocrpro_app_native_NativeBridge_engineProcessIma
   return reinterpret_cast<jlong>(doc);
 }
 
+JNIEXPORT jstring JNICALL Java_com_ocrpro_app_native_NativeBridge_pdfExtractText(
+    JNIEnv* env, jobject, jstring pdf_path) {
+  const std::string path = to_string(env, pdf_path);
+  char* text = ocrpro_pdf_extract_text(path.c_str());
+  if (!text) return nullptr;
+  std::string result(text);
+  ocrpro_free(text);
+  return to_jstring(env, result);
+}
+
 }  // extern "C"

@@ -34,4 +34,7 @@ object NativeBridge {
     external fun engineCreateOnnx(detModelPath: String, recModelPath: String, threads: Int): Long
     external fun engineDestroy(engine: Long)
     external fun engineProcessImages(engine: Long, imagePaths: Array<String>, title: String): Long
+
+    /** Extracts a PDF native text layer (pages separated by '\f'); null if scanned/unsupported. */
+    external fun pdfExtractText(pdfPath: String): String?
 }

@@ -28,9 +28,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.material3.OutlinedTextField
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.ocrpro.app.data.DocumentStore
+import com.ocrpro.app.data.LibraryRepository
+import com.ocrpro.app.data.NodeEntity
 import com.ocrpro.app.data.PdfImporter
-import com.ocrpro.app.data.RecognitionService
+import com.ocrpro.app.data.RecognitionWorker
+import com.ocrpro.app.data.TextLayerDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,31 +53,55 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val repository = remember { LibraryRepository(context) }
     var message by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
     var documents by remember { mutableStateOf(store.documents()) }
+    var lastOpenedWorkPath by remember { mutableStateOf<String?>(null) }
+    var searchQuery by remember { mutableStateOf(TextFieldValue("")) }
+    var searchResults by remember { mutableStateOf<List<NodeEntity>>(emptyList()) }
 
-    fun recognizeAndOpen(images: List<File>, title: String) {
-        scope.launch {
-            busy = true
-            message = "正在本地识别 ${images.size} 页…"
-            val result = withContext(Dispatchers.IO) {
-                RecognitionService.recognizeImages(context, images, title)
-            }
-            result.fold(
-                onSuccess = { json ->
-                    val docFile = store.newDocumentFile("note")
-                    store.write(docFile, json)
+    val workManager = remember { WorkManager.getInstance(context) }
+    val workInfos by workManager.getWorkInfosForUniqueWorkFlow(RecognitionWorker.WORK_NAME)
+        .collectAsState(initial = emptyList())
+    val activeInfo = workInfos.lastOrNull()
+    val busy = activeInfo?.state == WorkInfo.State.RUNNING || activeInfo?.state == WorkInfo.State.ENQUEUED
+
+    LaunchedEffect(activeInfo) {
+        val info = activeInfo ?: return@LaunchedEffect
+        when (info.state) {
+            WorkInfo.State.SUCCEEDED -> {
+                val path = info.outputData.getString(RecognitionWorker.KEY_DOC_PATH)
+                if (path != null && path != lastOpenedWorkPath) {
+                    lastOpenedWorkPath = path
                     documents = store.documents()
-                    busy = false
                     message = null
-                    onOpenDocument(docFile)
-                },
-                onFailure = { error ->
-                    busy = false
-                    message = "已保存原图 ${images.size} 页，但识别暂不可用：${error.message}"
-                },
-            )
+                    onOpenDocument(File(path))
+                }
+            }
+            WorkInfo.State.FAILED -> {
+                val err = info.outputData.getString(RecognitionWorker.KEY_ERROR) ?: "未知错误"
+                message = "后台识别失败：$err（原图已保存在本地）"
+            }
+            else -> Unit
+        }
+    }
+
+    fun enqueueRecognition(images: List<File>, title: String) {
+        message = "已加入后台识别队列（${images.size} 页），可切到后台运行…"
+        RecognitionWorker.enqueue(context, images, title)
+    }
+
+    fun recognizeTextLayer(nativeText: String, title: String, sourceName: String) {
+        scope.launch {
+            val json = withContext(Dispatchers.Default) {
+                TextLayerDocument.build(title, nativeText, sourceName)
+            }
+            val docFile = store.newDocumentFile("pdf_text")
+            store.write(docFile, json)
+            withContext(Dispatchers.IO) { repository.indexDocument(docFile, json) }
+            documents = store.documents()
+            message = null
+            onOpenDocument(docFile)
         }
     }
 
@@ -79,7 +112,7 @@ fun HomeScreen(
             runCatching {
                 store.importImage(uri, uri.lastPathSegment)
             }.fold(
-                onSuccess = { file -> recognizeAndOpen(listOf(file), "OCR Pro") },
+                onSuccess = { file -> enqueueRecognition(listOf(file), "OCR Pro") },
                 onFailure = { message = "导入失败：${it.message}" },
             )
         }
@@ -90,18 +123,19 @@ fun HomeScreen(
     ) { uri: Uri? ->
         if (uri != null && !busy) {
             scope.launch {
-                busy = true
-                message = "正在渲染 PDF 页面到本地…"
+                message = "正在读取 PDF…"
                 val imported = withContext(Dispatchers.IO) {
-                    runCatching { PdfImporter.importPdf(context, uri) }
+                    runCatching { PdfImporter.importSmart(context, uri) }
                 }
                 imported.fold(
-                    onSuccess = { pages ->
-                        busy = false
-                        recognizeAndOpen(pages, "OCR Pro PDF")
+                    onSuccess = { smart ->
+                        if (smart.hasTextLayer) {
+                            recognizeTextLayer(smart.nativeText ?: "", "OCR Pro PDF", uri.lastPathSegment ?: "document.pdf")
+                        } else {
+                            enqueueRecognition(smart.pageImages, "OCR Pro PDF")
+                        }
                     },
                     onFailure = { error ->
-                        busy = false
                         message = "PDF 导入失败：${error.message}"
                     },
                 )
@@ -131,6 +165,29 @@ fun HomeScreen(
         if (busy) {
             Spacer(Modifier.height(12.dp))
             LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { value ->
+                searchQuery = value
+                scope.launch {
+                    searchResults = withContext(Dispatchers.IO) { repository.search(value.text) }
+                }
+            },
+            label = { Text("搜索文档文字（Room）") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
+        if (searchResults.isNotEmpty()) {
+            Card(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Column(Modifier.padding(12.dp)) {
+                    searchResults.take(5).forEach { hit ->
+                        val title = hit.text.take(30).replace("\n", " ")
+                        Text("第 ${hit.pageIndex + 1} 页 · $title", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
         }
 
         message?.let {

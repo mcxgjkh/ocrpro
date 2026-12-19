@@ -1,4 +1,5 @@
 #include "pdf/pdf_exporter.hpp"
+#include "pdf_text/pdf_text_extractor.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -187,4 +188,34 @@ OCRPRO_TEST(pdf_embeds_truetype_subset_when_font_available) {
   bad.font_path = ::ocrpro::test::repo_path("testdata/fonts/does_not_exist.ttf");
   const auto fallback = build_pdf(doc, bad);
   CHECK(std::string(fallback.begin(), fallback.end()).find("/STSong-Light") != std::string::npos);
+}
+
+OCRPRO_TEST(pdf_text_layer_extractor_reads_own_exports) {
+  Document doc = build_pdf_document();
+  // Fallback STSong PDF (ToUnicode maps CIDs directly to Unicode).
+  const auto plain = build_pdf(doc, {});
+  const std::string plain_path = ::ocrpro::test::temp_path("ocrpro_test_pdftext.pdf");
+  {
+    std::ofstream out(plain_path, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(plain.data()), static_cast<std::streamsize>(plain.size()));
+  }
+  const auto layer = pdf::extract_text_layer_from_file(plain_path);
+  CHECK(layer.ok);
+  CHECK(!layer.pages.empty());
+  const std::string text = layer.joined();
+  CHECK(text.find("\u725b\u987f\u8fd0\u52a8\u5b9a\u5f8b") != std::string::npos);
+  CHECK(text.find("F = ma") != std::string::npos);
+
+  // Embedded TrueType subset PDF: hex codes are glyph IDs mapped back Via ToUnicode.
+  PdfExportOptions embedded;
+  embedded.font_path = ::ocrpro::test::repo_path("testdata/fonts/wqy_microhei_subset.ttf");
+  const auto ebytes = build_pdf(doc, embedded);
+  const auto elayer = pdf::extract_text_layer(std::string(ebytes.begin(), ebytes.end()));
+  CHECK(elayer.ok);
+  const std::string etext = elayer.joined();
+  CHECK(etext.find("\u725b\u987f\u8fd0\u52a8\u5b9a\u5f8b") != std::string::npos);
+  CHECK(etext.find("F = ma") != std::string::npos);
+
+  // Not a PDF / binary garbage => no text layer (caller falls back to rendering).
+  CHECK(!pdf::extract_text_layer("not a pdf").ok);
 }

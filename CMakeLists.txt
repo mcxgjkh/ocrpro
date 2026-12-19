@@ -33,6 +33,7 @@ add_library(ocrpro_core STATIC
   engine/detection/detector.cpp
   engine/layout/layout_analyzer.cpp
   engine/pipeline/pipeline.cpp
+  engine/pdf_text/pdf_text_extractor.cpp
   exporter/zip_writer.cpp
   exporter/docx/docx_exporter.cpp
   exporter/formula/latex_omml.cpp

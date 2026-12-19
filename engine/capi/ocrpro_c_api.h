@@ -81,6 +81,13 @@ OCRPRO_API OcrproDocument* ocrpro_engine_process_images(OcrproEngine* engine,
                                                         const char* const* image_paths,
                                                         int image_count, const char* title_utf8);
 
+/*
+ * Extract a PDF's native text layer (no rendering, no OCR). Returns a malloc'd UTF-8
+ * string with pages separated by '\f' (free with ocrpro_free), or NULL when the PDF
+ * has no usable text layer (scanned PDFs) or cannot be parsed.
+ */
+OCRPRO_API char* ocrpro_pdf_extract_text(const char* pdf_path);
+
 #ifdef __cplusplus
 }
 #endif

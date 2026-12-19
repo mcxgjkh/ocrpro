@@ -12,6 +12,7 @@
 #include "image/image.hpp"
 #include "layout/layout_analyzer.hpp"
 #include "pipeline/pipeline.hpp"
+#include "pdf_text/pdf_text_extractor.hpp"
 #include "recognition/onnx_recognition_engine.hpp"
 #include "recognition/onnx_text_detector.hpp"
 
@@ -37,6 +38,7 @@ int usage() {
   std::cout << "usage:\n"
                "  ocrpro_cli info <doc.json>\n"
                "  ocrpro_cli layout <in.json> <out.json>\n"
+               "  ocrpro_cli pdf-text <in.pdf>\n"
                "  ocrpro_cli export <doc.json> <out.docx|out.pdf> [--preserve-layout] [--fidelity img...] [--font font.ttf]\n"
                "  ocrpro_cli recognize <out.json> --det <det.onnx> --rec <rec.onnx> [--title t] [--calibration cal.json] <images...>\n";
   return 2;
@@ -59,6 +61,16 @@ int main(int argc, char** argv) {
       std::cout << "title: " << doc.metadata.title << "\n"
                 << "pages: " << doc.pages.size() << " nodes: " << nodes
                 << " blocks: " << blocks << " reviews: " << reviews << "\n";
+      return 0;
+    }
+    if (cmd == "pdf-text" && argc >= 3) {
+      const auto layer = pdf::extract_text_layer_from_file(argv[2]);
+      if (!layer.ok) {
+        std::cout << "no usable native text layer\n";
+        return 1;
+      }
+      std::cout << "pages=" << layer.pages.size() << " chars=" << layer.char_count << "\n";
+      std::cout << layer.joined() << "\n";
       return 0;
     }
     if (cmd == "layout" && argc >= 4) {
