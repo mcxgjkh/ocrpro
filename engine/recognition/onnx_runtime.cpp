@@ -199,7 +199,17 @@ std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path, 
     api->ReleaseStatus(s);
   }
   OrtSession* session = nullptr;
+#if defined(_WIN32)
+  // The C API maps CreateSession to CreateSessionW (wide chars) on Windows.
+  const int wide_len = MultiByteToWideChar(CP_UTF8, 0, model_path.c_str(), -1, nullptr, 0);
+  std::wstring wide_path(static_cast<size_t>(wide_len > 0 ? wide_len : 0), L'\0');
+  if (wide_len > 0) {
+    MultiByteToWideChar(CP_UTF8, 0, model_path.c_str(), -1, wide_path.data(), wide_len);
+  }
+  st = api->CreateSession(lib.env(), wide_path.c_str(), options, &session);
+#else
   st = api->CreateSession(lib.env(), model_path.c_str(), options, &session);
+#endif
   api->ReleaseSessionOptions(options);
   if (st) {
     if (error) *error = ort_error_text(api, st);
