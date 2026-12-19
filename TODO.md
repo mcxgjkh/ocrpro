@@ -23,6 +23,7 @@
 - [x] `preserve_layout` DOCX 使用真实页面像素尺寸映射到 A4 可打印区域并限幅（迭代 38）。
 - [x] 检测分块边界裁断文本行的接缝拼接（跨块同行/同列片段合并，3 项单测）与低内存会话（迭代 42）。
 - [ ] 端到端模型推理基准（Windows CPU/GPU、Android 真机）与显存/内存采样。
+  - 已完成 Linux x64 CPU 原生基准与 `tools/benchmark_native.py`（迭代 42/45）；GPU/真机未测。
   - 已有 Linux x64 CPU 原生 6 模型 8 页耗时/RSS 数据与迭代 42 优化对比；Windows/Android 真机仍缺。
 
 ## P2

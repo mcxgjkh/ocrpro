@@ -57,6 +57,16 @@
 - 结论：后端可运行且输出可被 OMML 转换/Word XML 校验；**公式识别准确度未测量**（无人工核实公式标注），复杂公式不可靠，需保留原图提示复核。
 - 端到端：公式块裁剪 → LaTeX → DOCX `<m:oMathPara>`，`validate_exports.py` 与 python-docx 打开校验通过。
 
+## 0f. 端到端原生基准（迭代 45）
+
+工具：`tools/benchmark_native.py --models ppocrv6-tiny-onnx ppocrv6-small-onnx rapidocr-ppocrv4-onnx --images page-1.png page-2.png`。按共享注册表定位已安装模型，单进程加载后识别，记录墙钟时间、峰值 RSS 与节点数。
+
+真实样本前 2 页（Linux x64 CPU，ORT 1.18.1，迭代 42 低内存默认开启）：
+- PP-OCRv6 tiny：1.36 s / 2 页（0.68 s/页），峰值 RSS 345 MiB，68 节点；
+- PP-OCRv6 small：3.39 s / 2 页（1.70 s/页），峰值 RSS 528 MiB，73 节点；
+- PP-OCRv4：4.09 s / 2 页（2.05 s/页），峰值 RSS 519 MiB，111 节点。
+数字仅代表该沙箱 CPU，不含 GPU/手机；节点数不表示准确率。
+
 ## 1. 当前可用的评估结论
 
 | 评估项 | 结果 | 数据来源 | 可否代表真实手写 |

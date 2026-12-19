@@ -1,6 +1,6 @@
 # 测试报告（TEST_REPORT）
 
-执行时间：2026-12-18（UTC+8）  
+执行时间：2026-12-19（UTC+8，迭代 45 汇总）  
 环境：Ubuntu 24.04 x86_64，g++ 13.3，CMake 3.28 / Ninja，Python 3.11（Pillow、pypdf 6.21、python-docx 1.2），.NET SDK 6.0.301
 
 ## 1. 构建
@@ -18,7 +18,7 @@ cmake --build build
 ./build/ocrpro_core_tests
 ```
 
-结果：**69 tests, 0 failed, 0 checks failed**。
+结果：**73 tests, 0 failed, 0 checks failed**。
 
 | 模块 | 测试数 | 覆盖要点 |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ cmake --build build
 python3 -m unittest discover -s tools/tests -v
 ```
 
-结果：**21 tests, OK**（指标 6 + 导出校验 3 + PDF 导入 2 + ONNX 工具 3 + 模型获取 3 + ODM 校验 3 + 合成等）。
+结果：**40 tests, OK**（指标 6 + 导出校验 3 + PDF 导入 2 + ONNX 工具 3 + 模型获取/直链续传 6 + ODM 校验 3 + 临时标注评估 5 + 公式后端 5 + 校准拟合 4 + 基准工具 2 等）。
 
 ## 4. .NET 核心测试（Linux 上真实调用 libocrpro.so）
 
@@ -47,12 +47,15 @@ python3 -m unittest discover -s tools/tests -v
 OCRPRO_LIBRARY_PATH=$PWD/build/libocrpro.so dotnet run --project apps/windows/tests/OCRPro.Core.Tests
 ```
 
-结果：**6 组全部通过**（可选真实模型组需设置 OCRPRO_TEST_* 环境变量）：
+结果：**8 组全部通过**（可选真实模型组需设置 OCRPRO_TEST_* 环境变量）：
 1. 原生库版本与文档编辑/确认/撤销；
 2. 原生导出 DOCX/PDF 文件头检查；
 3. ODM 模型 JSON 往返；
 4. 文档仓库原子保存/备份/清缓存不删文档；
-5. 模型下载、SHA-256 校验、Range 断点续传、错误哈希拒绝、回滚。
+5. 模型下载、SHA-256 校验、Range 断点续传、错误哈希拒绝、回滚；
+6. 共享模型注册表加载（仅 license_checked，直链解析，候选排除）；
+7. 逐文件 URL 模型下载；
+8. 原生 ONNX 引擎 P/Invoke 端到端（env 可选）。
 
 ## 5. 导出集成校验
 
@@ -78,10 +81,10 @@ python3 tools/validate_exports.py --pdf /tmp/ocrpro_test_fidelity.pdf --fidelity
 
 | 指标 | 数值 |
 | --- | --- |
-| 平均耗时/页 | 4.83 ms（预处理 1.99 ms + 检测 2.84 ms） |
+| 平均耗时/页 | 4.85 ms（迭代 42 复测，预处理+检测） |
 | 峰值常驻内存 | 14.0 MB |
 | 检测召回（IoU≥0.5） | chinese 1.00 / english 1.00 / mixed 1.00 / formula 1.00 / complex_layout 1.00 |
-| 模型推理耗时 | 未测量（无模型） |
+| 模型推理耗时 | 见 6f/6g（真实 ONNX 模型另有数据） |
 
 说明：这是经典检测算法在**合成渲染样本**上的结果，不代表真实手写识别准确率。
 
@@ -108,10 +111,7 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 
 ## 6d. GitHub Actions 结果
 
-- Core Engine CI：success（CMake + 61 C++ tests + 14 Python tests + 导出校验）
-- Android CI：success（Gradle assembleDebug，JNI/Kotlin/Compose 编译通过，APK artifact 上传）
-- Windows CI：success（vcpkg zlib + MSVC 构建 + 61 C++ tests + .NET 核心测试 + WinUI App 构建）
-- Python Tools CI：success（14 tests + 合成数据集重建校验）
+迭代 22 曾四条全部 success；迭代 40-44 期间修复了 Core ctest 工作目录（字体/校准 fixture 用编译期源码根路径，Windows 反斜杠转正斜杠）、Windows WinUI x:Bind 转换器/ColorHelper、Android SnapshotStateMap/Room 编译器插件等问题。当前计数：C++ 73、Python 40、.NET 8 组；**最终以最新提交的 Actions 实跑结果为准**（Android APK/WinUI 仅 CI 构建，未真机/桌面运行）。
 
 ## 6e. ODM 校验（迭代 27）
 
@@ -131,3 +131,14 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - Android Gradle/APK 构建、模拟器/真机测试：**未执行**（无 Android SDK/设备）。
 - Windows WinUI 3 构建、Windows 原生 `ocrpro.dll`、安装包：**未执行**（无 Windows 主机）。
 - 真实模型推理准确率（CER/WER）、置信度漏标/误标率、GPU/显存测试：**未执行**（无模型、无真实标注数据）。
+
+## 6g. 迭代 35-45 增量测试摘要
+
+- 模型清单：10 个 v5/v6 模型文件与公式模型 4 个文件实际下载，SHA-256 与 RapidOCR/Release 清单逐一一致；`fetch_models.py` 直链断点续传 + 错误哈希清理有单测与真实安装验证。
+- 评估工具：`provisional_eval.py` 5 项单测（共识/分歧/核实流程/CER）；真实 8 页生成 570 行临时参考（272 共识/298 分歧，非核实），6 模型临时 CER 0.269–0.369。
+- DOCX：图片块裁剪内嵌（python-docx 读出 1 个 inline shape 120px→1,143,000 EMU）、`preserve_layout` 坐标校准单测、LaTeX→OMML 单测（分数/根/上下标/希腊字母/失败回退）。
+- PDF 字体：TrueType 子集单测 + 真实 8 页完整 TTC 导出（0.03 s、1239 字形 143 KB、pypdf 提取 8291 字符、fontTools 解析通过）；缺字体回退 STSong 单测。
+- 检测：接缝拼接 3 项新单测；合成基准召回 5 场景 1.00；真实 8 页 v6 small RSS 1180→655 MiB。
+- 校准：合成验证页 28 节点拟合全局参数，C++ 加载测试通过；ECE 0.258→0.122（非真实手写）。
+- PDF 原生文字层：自有导出（回退字体与嵌入子集）与 reportlab ASCII85+Flate 2 页 PDF 提取通过；真实扫描样本正确返回无文字层。
+- 最终本地命令：`./build/ocrpro_core_tests`（73 passed）、`python3 -m unittest discover -s tools/tests`（40 OK）、`dotnet run --project apps/windows/tests/OCRPro.Core.Tests`（8 组通过）。

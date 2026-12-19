@@ -1,21 +1,21 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-19 · 版本：0.2.0-dev（已推送；Core/Android/Python CI 绿，Windows CI 修复验证中）
+更新时间：2026-12-19 · 版本：0.2.0-dev（迭代 45；Core/Python CI 绿，Android/Windows 最新提交以 Actions 实跑为准）
 
 ## 1. 开发环境实测
 
 | 工具/能力 | 状态 | 说明 |
 | --- | --- | --- |
 | Linux 终端 / 文件读写 / Git | ✅ 可用 | Ubuntu 24.04，Git 2.43 |
-| C++20（g++ 13.3 / clang++）+ CMake 3.28 + Ninja + zlib | ✅ 可用 | 核心库、共享库、基准、54 项单测均实际构建并运行 |
-| Python 3.11 + Pillow + pypdf + python-docx | ✅ 可用 | 评估/样本生成/导出校验工具与 9 项单测 |
+| C++20（g++ 13.3 / clang++）+ CMake 3.28 + Ninja + zlib | ✅ 可用 | 核心库、共享库、基准、73 项单测均实际构建并运行 |
+| Python 3.11 + Pillow + pypdf + python-docx + onnxruntime + rapid_latex_ocr | ✅ 可用 | 评估/样本生成/导出校验/拟合/公式/基准工具与 40 项单测 |
 | .NET SDK 6.0.301 | ✅ 可用 | `OCRPro.Core` 与其测试在 Linux 上实际构建运行（5 组测试通过） |
-| GitHub 推送与 CI | ✅ 可用 | 全部提交已推送；Core / Android / Windows / Python Tools 四条 Actions **全部 success** |
+| GitHub 推送与 CI | ✅ 可用 | 全部提交已推送；四条 Actions 历次修复后曾全绿，最终状态以最新提交实跑为准（无本地 Android SDK/Windows 主机） |
 | Windows 构建（CI） | 🟡 构建曾通过，ONNX 改造后修复中 | 修复 ONNX Runtime `CreateSessionW` 宽字符路径后重新验证；未做交互/真机测试 |
 | Android 构建（CI） | ✅ 已验证 | assembleDebug 成功（含 onnxruntime-android 1.22、JNI 原生引擎、模型下载校验 UI）；未做真机下载/推理验证 |
-| ONNX Runtime 推理 | 🟢 双端已接入原生引擎 | C++ det+rec（PP-OCRv4 ONNX）+ CTC + 版面 + 校准；C ABI/JNI/PInvoke 全链路；Android 已打包 ORT 1.22 并实现模型下载校验；Windows 需放置 onnxruntime.dll 与模型 |
-| OCR 模型文件 | 🟡 有 1 个可用 | RapidOCR PP-OCRv4 ONNX（Apache-2.0，SHA-256 登记，不入库）；PP-OCRv5/v6、手写专用、公式模型仍为候选未验证 |
-| 真实手写笔记样本 | 🟡 已有 1 份 | 用户提供 8 页中英混合扫描 PDF（本地 gitignored，无核实标注）；合成样本 8 张 + 1 PDF 仍作为回归基线 |
+| ONNX Runtime 推理 | 🟢 双端已接入原生引擎 | C++ det+rec（PP-OCRv4/v5/v6 ONNX）+ CTC + 版面 + 校准 + 分块接缝拼接 + 低内存会话；C ABI/JNI/PInvoke 全链路；Android 直链/断点续传模型下载、Room/WorkManager；Windows 模型注册表加载/URL 下载与运行时打包 |
+| OCR 模型文件 | 🟢 7 个可下载清单 | PP-OCRv4、v5 mobile/server、v6 tiny/small/medium、RapidLaTeXOCR（Apache-2.0/MIT，SHA-256 全核对，不入库）；手写专用、版面、深度复核仍候选 |
+| 真实手写笔记样本 | 🟡 已有 1 份（仍无核实标注） | 8 页中英混合 PDF 本地 gitignored；6 模型实测耗时/内存与临时共识参考（非准确率）；核对表导出/回收/验证工具就绪 |
 
 ## 2. 阶段进度（对应规划第十八章）
 
@@ -23,14 +23,14 @@
 | --- | --- | --- | --- |
 | 一 项目环境与架构 | 🟡 基本完成 | Monorepo、CMake、C++ 核心、ODM、插件接口、测试与日志体系 | CI 尚未在 GitHub 实跑（缺 token） |
 | 二 双平台最小流程 | 🟡 部分 | 导入→预处理→检测→版面→ODM→导出 核心链路；平台桥接与编辑/保存 | 无真实识别模型；Android PDF 导入/识别未接入；Windows 图像导入仅提示 |
-| 三 手写识别系统 | 🔴 未开始（缺模型/数据） | 置信度校准/提醒/阈值、语言分类、公式块识别结构 | 中文/英文/混合/公式模型均未接入与评估 |
-| 四 Windows 高性能引擎 | 🟡 部分 | CPU 预处理+检测基准、分块检测、级联接口、模型存储/校验/回滚、运行时探测 | ONNX/Paddle 后端、GPU 后端、显存管理、批量并行管线 |
-| 五 Android 优化 | 🔴 未验证 | 推理运行时探测概念、低内存策略设计、按需加载接口 | 无 SDK/设备/模型；后台任务、PDF 分页、节流未实现 |
-| 六 版面与文档结构 | 🟢 核心完成 | XY-cut、标题/列表/公式/段落、缩进、ODM 坐标映射、编辑历史/撤销 | 表格检测、下划线/删除线/颜色识别、批注识别 |
-| 七 编辑器 | 🟡 部分 | Android/Windows 编辑器骨架：黄色提醒、编辑/确认/撤销/保存/导出 | 原图-文字并排联动、多窗口、批量确认、自动保存定时器 |
-| 八 导出模块 | 🟢 核心完成 | 可编辑 DOCX（含布局模式）、文字版 PDF、保真 PDF 可搜索层 | 公式 OMML/真对象、DOCX 内嵌图片、CJK 字体嵌入子集化 |
+| 三 手写识别系统 | 🟡 部分 | 多模型（v4/v5/v6/公式）原生实测、置信度校准合成基线、公式 LaTeX 后端与 OMML | 缺人工核实真实标注 → 正式 CER/WER/公式准确率；手写专用/英文 Transformer 模型未接入 |
+| 四 Windows 高性能引擎 | 🟡 部分 | 原生 ONNX det+rec、分块检测+接缝拼接、低内存会话、模型存储/校验/回滚/直链下载、运行时打包 | GPU 后端、显存管理、批量并行管线；桌面运行未验证 |
+| 五 Android 优化 | 🟡 代码完成待真机 | 模型直链下载/续传、PdfRenderer+原生文字层、Room 文档库/搜索、WorkManager 后台识别/重试、原图叠加预览 | 真机性能/崩溃/恢复未验证 |
+| 六 版面与文档结构 | 🟢 核心完成 | XY-cut、标题/列表/公式/段落、缩进、ODM 坐标映射、编辑历史/撤销、公式 LaTeX→OMML | 表格检测、下划线/删除线/颜色、批注识别 |
+| 七 编辑器 | 🟡 部分 | 双端黄色提醒、编辑/确认/撤销/保存/导出、原图预览+框高亮+定位、Windows 多窗口/快捷键 | 自动保存、批量确认、重做（redo）、Android 多页手势 |
+| 八 导出模块 | 🟢 核心完成 | 可编辑 DOCX（布局校准+内嵌裁剪图片+OMML）、文字版/保真 PDF、TrueType CJK 子集嵌入+ToUnicode、导出校验 | PDF 图片块仍占位、复杂公式 LaTeX→OMML 子集有限 |
 | 九 AI 自主持续优化 | 🟡 部分 | 合成样本回归、基准、指标与回归比较脚本、迭代日志 | 真实模型迭代闭环依赖模型与真实样本 |
-| 十 发布准备 | 🔴 未开始 | 模型管理方案、文档、许可证 | APK / Windows 安装包 / 真实性能报告 |
+| 十 发布准备 | 🟡 部分 | 模型注册表/许可证/部署脚本/文档/基准工具 | APK 签名、Windows 安装包、真机性能报告、人工核实准确率报告 |
 
 ## 3. 已验证的测试与数据
 
