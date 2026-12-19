@@ -16,5 +16,5 @@
     "medium": 0.45,
     "low": 0.35
   },
-  "notes": "Fitted on user_provided (unverified) reference; per-kind params removed (n=24/76/163 overfit and caused 118/271 flags at 0.45). Global-only + thresholds.medium=0.45 flags 38/271 (precision 0.921, recall 0.252). Candidate only, not production default."
+  "notes": "Fitted on user_provided (unverified) reference using pre-tuning outputs (271 nodes, node acc 0.487 at node-CER<=0.2). Global-only param + thresholds high 0.52/medium 0.45/low 0.35. Applied to box-expanded (0.28) tuned outputs: 24/271 flagged, precision 0.917, recall 0.168 (tuned node acc 0.517). Candidate only, not production default."
 }

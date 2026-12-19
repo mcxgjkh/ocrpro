@@ -153,10 +153,10 @@
 - 算法：`Calibrator::fit()`（Platt scaling，logit(raw) 逻辑回归，L2 向 identity 收缩），支持 `model|kind` 与通配回退；CLI `--calibration` 加载。拟合工具 `tools/fit_calibration.py` 默认仅接受 `verified*` 参考，`--allow-status user_provided` 可显式接受用户提供参考并在报告中标注非核实。
 - 节点正确性定义：节点规范化文本与最相近参考行（或相邻两行拼接）的字符错误率 ≤ 0.20（`--node-cer-threshold`）。此定义与整页 CER 不同，仅用于校准采样。
 - **合成验证页基线（已提交，仅合成）**：`ml/models/calibration/ppocrv6-small-synthetic-platt.json`，8 页 28 节点、节点准确率 0.679；全局 a=0.493 b=-0.751，ECE 0.258→0.122，Brier 0.270→0.203；查全 0→0.778、查准 0.368（19/28 被标）。
-- **真实样本基线（用户提供参考，未独立核实，已提交为候选）**：`ml/models/calibration/ppocrv6-small-user-provided.json`，v6 small 8 页 271 节点、节点准确率 0.487（139 错误）：
+- **真实样本基线（用户提供参考，未独立核实，已提交为候选）**：`ml/models/calibration/ppocrv6-small-user-provided.json`，基于调优前输出拟合（v6 small 8 页 271 节点、节点准确率 0.487，139 错误）；检测框扩张调至 0.28 后节点准确率升至 0.517（130 错误）：
   - 参数：仅全局 `*` a=0.196 b=-0.533（按类参数样本 24/76/163 过拟合，迭代 48 移除）；配套阈值 `high=0.52 / medium=0.45 / low=0.35` 写入同一 profile。
   - 全局 ECE 0.400→0.075，Brier 0.391→0.245。
-  - 使用：`ocrpro_cli recognize out.json --det ... --rec ... --model-id ppocrv6-small-onnx --calibration ml/models/calibration/ppocrv6-small-user-provided.json images...`。真实 8 页端到端实测：High 57 / Medium 176 / Low 32 / VeryLow 6，复核 **38/271**，查准 **0.921**、查全 **0.252**（校准前 22/271 查准 0.955/查全 0.151）。
+  - 使用：`ocrpro_cli recognize out.json --det ... --rec ... --model-id ppocrv6-small-onnx --calibration ml/models/calibration/ppocrv6-small-user-provided.json images...`。真实 8 页端到端实测（调优前输出）：High 57 / Medium 176 / Low 32 / VeryLow 6，复核 **38/271**，查准 **0.921**、查全 **0.252**（校准前 22/271 查准 0.955/查全 0.151）；在框扩张 0.28 的调优后输出上同一 profile 复核 **24/271**（High 96 / Medium 151 / Low 21 / VeryLow 3），查准 **0.917**、查全 **0.168**（用调优后数据重新拟合会使 Platt 斜率触底 0.05、区分度不足，故保留原参数）。
   - 修复记录：CLI 末尾曾用默认阈值重复 `apply()` 覆盖校准分级（导致 269/271 被标黄）；已改为传入 profile 阈值。`--model-id` 必须与 profile 的 `model_id` 一致，否则按设计回退 identity。
   - 结论：profile 与阈值有效但样本仅一份且参考未独立核实、查全偏低；**未设为生产默认**，待参考核实/扩充后重拟合与阈值标定。
 
