@@ -24,7 +24,11 @@ std::unique_ptr<OnnxTextDetector> OnnxTextDetector::create(const OnnxDetectorCon
     return nullptr;
   }
   std::string err;
-  auto session = OnnxSession::create(config.model_path, config.intra_op_threads, &err);
+  OnnxSessionConfig session_config;
+  session_config.threads = config.intra_op_threads;
+  session_config.disable_cpu_mem_arena = config.low_memory;
+  session_config.disable_mem_pattern = config.low_memory;
+  auto session = OnnxSession::create(config.model_path, session_config, &err);
   if (!session) {
     if (error) *error = err;
     return nullptr;
@@ -57,8 +61,18 @@ std::vector<detection::DetectedRegion> OnnxTextDetector::detect(
   if (min_side < config_.limit_side_len && min_side > 0) {
     ratio = static_cast<double>(config_.limit_side_len) / static_cast<double>(min_side);
   }
-  const int model_w = std::min(4096, round_to_multiple_of_32(orig_w * ratio));
-  const int model_h = std::min(4096, round_to_multiple_of_32(orig_h * ratio));
+  double desired_w = orig_w * ratio;
+  double desired_h = orig_h * ratio;
+  if (config_.max_side_len > 0) {
+    const double longest = std::max(desired_w, desired_h);
+    if (longest > config_.max_side_len) {
+      const double shrink = config_.max_side_len / longest;
+      desired_w *= shrink;
+      desired_h *= shrink;
+    }
+  }
+  const int model_w = std::min(4096, round_to_multiple_of_32(desired_w));
+  const int model_h = std::min(4096, round_to_multiple_of_32(desired_h));
 
   image::Image rgb = image;
   if (rgb.channels == 1) {

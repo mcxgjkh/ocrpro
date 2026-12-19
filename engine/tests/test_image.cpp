@@ -318,3 +318,55 @@ OCRPRO_TEST(preprocess_pipeline_never_mutates_source) {
   CHECK_EQ(res.image.pixel(30, 20)[0], 0);
   CHECK_EQ(res.image.pixel(2, 2)[0], 255);
 }
+
+OCRPRO_TEST(image_merge_tile_boxes_stitches_line_across_seams) {
+  const auto tiles = plan_tiles(3000, 600, 1280, 64);
+  REQUIRE(tiles.size() == 3);
+  std::vector<std::vector<ScoredBox>> boxes(tiles.size());
+  // A single text line from x=200..2900 cut by both vertical tile seams.
+  for (size_t i = 0; i < tiles.size(); ++i) {
+    const double tx = tiles[i].rect.x;
+    const double x0 = std::max(200.0, tx);
+    const double x1 = std::min(2900.0, tx + tiles[i].rect.w);
+    boxes[i].push_back({{x0 - tx, 100.0, x1 - x0, 40.0}, 0.9});
+    // A second aligned line below must stay a separate region.
+    boxes[i].push_back({{x0 - tx, 200.0, x1 - x0, 40.0}, 0.9});
+  }
+  const auto merged = merge_tile_boxes(tiles, boxes, 0.5);
+  REQUIRE(merged.size() == 2);
+  CHECK(std::abs(merged[0].x - 200.0) < 1e-6);
+  CHECK(std::abs(merged[0].w - 2700.0) < 1e-6);
+  CHECK(std::abs(merged[0].y - 100.0) < 1e-6);
+  CHECK(std::abs(merged[1].y - 200.0) < 1e-6);
+  CHECK(std::abs(merged[1].w - 2700.0) < 1e-6);
+}
+
+OCRPRO_TEST(image_merge_tile_boxes_keeps_same_tile_words_separate) {
+  const auto tiles = plan_tiles(3000, 600, 1280, 64);
+  REQUIRE(tiles.size() == 3);
+  std::vector<std::vector<ScoredBox>> boxes(tiles.size());
+  // Two words inside one tile (gap 80px) must not be merged.
+  boxes[0].push_back({{100.0, 100.0, 200.0, 40.0}, 0.9});
+  boxes[0].push_back({{380.0, 100.0, 200.0, 40.0}, 0.9});
+  // Same column band across a seam but different rows must not be merged either.
+  boxes[0].push_back({{1000.0, 300.0, 280.0, 40.0}, 0.9});
+  boxes[1].push_back({{100.0, 420.0, 400.0, 40.0}, 0.9});
+  const auto merged = merge_tile_boxes(tiles, boxes, 0.5);
+  CHECK_EQ(merged.size(), static_cast<size_t>(4));
+}
+
+OCRPRO_TEST(image_merge_tile_boxes_merges_vertical_seam_fragments) {
+  const auto tiles = plan_tiles(600, 3000, 1280, 64);
+  REQUIRE(tiles.size() == 3);
+  std::vector<std::vector<ScoredBox>> boxes(tiles.size());
+  for (size_t i = 0; i < tiles.size(); ++i) {
+    const double ty = tiles[i].rect.y;
+    const double y0 = std::max(150.0, ty);
+    const double y1 = std::min(2850.0, ty + tiles[i].rect.h);
+    boxes[i].push_back({{80.0, y0 - ty, 300.0, y1 - y0}, 0.8});
+  }
+  const auto merged = merge_tile_boxes(tiles, boxes, 0.5);
+  REQUIRE(merged.size() == 1);
+  CHECK(std::abs(merged[0].y - 150.0) < 1e-6);
+  CHECK(std::abs(merged[0].h - 2700.0) < 1e-6);
+}

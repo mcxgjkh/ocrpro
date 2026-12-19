@@ -78,6 +78,8 @@ int main(int argc, char** argv) {
     if (cmd == "recognize" && argc >= 5) {
       const std::string out_path = argv[2];
       std::string det_path, rec_path, title, calibration_path;
+      int det_max_side = 2048;
+      bool det_low_memory = true;
       std::vector<std::string> images;
       for (int i = 3; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -85,12 +87,16 @@ int main(int argc, char** argv) {
         else if (arg == "--rec" && i + 1 < argc) rec_path = argv[++i];
         else if (arg == "--title" && i + 1 < argc) title = argv[++i];
         else if (arg == "--calibration" && i + 1 < argc) calibration_path = argv[++i];
+        else if (arg == "--det-max-side" && i + 1 < argc) det_max_side = std::stoi(argv[++i]);
+        else if (arg == "--det-low-memory" && i + 1 < argc) det_low_memory = std::stoi(argv[++i]) != 0;
         else images.push_back(arg);
       }
       if (det_path.empty() || rec_path.empty() || images.empty()) return usage();
       std::string error;
       recognition::OnnxDetectorConfig det_config;
       det_config.model_path = det_path;
+      det_config.max_side_len = det_max_side;
+      det_config.low_memory = det_low_memory;
       auto detector = recognition::OnnxTextDetector::create(det_config, &error);
       if (!detector) {
         std::cerr << "detector init failed: " << error << "\n";

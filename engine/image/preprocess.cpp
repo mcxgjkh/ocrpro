@@ -490,31 +490,117 @@ std::vector<Rect> merge_tile_boxes(const std::vector<Tile>& tiles,
   if (tiles.size() != tile_boxes.size()) {
     throw std::invalid_argument("tile_boxes must align with tiles");
   }
-  std::vector<ScoredBox> all;
+  struct BoxRef {
+    ScoredBox box;
+    std::vector<size_t> tiles;
+  };
+  std::vector<BoxRef> all;
   for (size_t i = 0; i < tiles.size(); ++i) {
     for (const auto& b : tile_boxes[i]) {
-      ScoredBox shifted;
-      shifted.rect = {b.rect.x + tiles[i].rect.x, b.rect.y + tiles[i].rect.y, b.rect.w, b.rect.h};
-      shifted.score = b.score;
-      all.push_back(shifted);
+      BoxRef ref;
+      ref.box.rect = {b.rect.x + tiles[i].rect.x, b.rect.y + tiles[i].rect.y, b.rect.w, b.rect.h};
+      ref.box.score = b.score;
+      ref.tiles.push_back(i);
+      all.push_back(std::move(ref));
     }
   }
+  // 1. Cross-tile duplicates (same box found in overlapping tiles): keep best IoU match.
   std::stable_sort(all.begin(), all.end(),
-                   [](const ScoredBox& a, const ScoredBox& b) { return a.score > b.score; });
-  std::vector<ScoredBox> kept;
-  for (const auto& candidate : all) {
+                   [](const BoxRef& a, const BoxRef& b) { return a.box.score > b.box.score; });
+  std::vector<BoxRef> kept;
+  for (auto& candidate : all) {
     bool duplicate = false;
     for (const auto& k : kept) {
-      if (candidate.rect.iou(k.rect) >= iou_threshold) {
+      if (candidate.box.rect.iou(k.box.rect) >= iou_threshold) {
         duplicate = true;
         break;
       }
     }
-    if (!duplicate) kept.push_back(candidate);
+    if (!duplicate) kept.push_back(std::move(candidate));
   }
+
+  // 2. Stitch fragments of a line cut by a tile boundary. Only boxes coming from
+  //    adjacent tiles and touching opposite sides of their shared seam are merged,
+  //    so separate words inside one tile are never joined.
+  auto mergeable = [&](const BoxRef& a, const BoxRef& b) -> bool {
+    const Rect& ar = a.box.rect;
+    const Rect& br = b.box.rect;
+    const bool a_left = ar.x <= br.x;
+    const Rect& left = a_left ? ar : br;
+    const Rect& right = a_left ? br : ar;
+    const auto& left_tiles = a_left ? a.tiles : b.tiles;
+    const auto& right_tiles = a_left ? b.tiles : a.tiles;
+    for (size_t ti : left_tiles) {
+      for (size_t tj : right_tiles) {
+        if (ti == tj) continue;
+        const Rect& ra = tiles[ti].rect;
+        const Rect& rb = tiles[tj].rect;
+        const double seam_x0 = std::max(ra.x, rb.x);
+        const double seam_x1 = std::min(ra.x + ra.w, rb.x + rb.w);
+        const double seam_y0 = std::max(ra.y, rb.y);
+        const double seam_y1 = std::min(ra.y + ra.h, rb.y + rb.h);
+        const bool horiz_neighbors = ra.x != rb.x && seam_x1 > seam_x0;
+        const bool vert_neighbors = ra.y != rb.y && seam_y1 > seam_y0;
+        // Horizontal seam: left fragment must end at the left tile's right edge and
+        // right fragment must start at the right tile's left edge, sharing the row.
+        if (horiz_neighbors) {
+          const double y_overlap = std::min(left.y + left.h, right.y + right.h) - std::max(left.y, right.y);
+          const double min_h = std::min(left.h, right.h);
+          const double max_h = std::max(left.h, right.h);
+          const double tol = std::max(4.0, std::min(0.25 * min_h, 12.0));
+          if (min_h >= 4.0 && y_overlap >= 0.6 * min_h && max_h <= 2.2 * min_h &&
+              std::abs((left.x + left.w) - seam_x1) <= tol && std::abs(right.x - seam_x0) <= tol &&
+              right.x - (left.x + left.w) <= tol) {
+            return true;
+          }
+        }
+        // Vertical seam: top fragment ends at the top tile's bottom edge and bottom
+        // fragment starts at the bottom tile's top edge, sharing the column.
+        if (vert_neighbors) {
+          const Rect& top = ra.y <= rb.y ? left : right;
+          const Rect& bottom = ra.y <= rb.y ? right : left;
+          const double top_edge = ra.y <= rb.y ? (ra.y + ra.h) : (rb.y + rb.h);
+          const double bottom_edge = ra.y <= rb.y ? rb.y : ra.y;
+          const double x_overlap = std::min(top.x + top.w, bottom.x + bottom.w) - std::max(top.x, bottom.x);
+          const double min_w = std::min(top.w, bottom.w);
+          const double max_w = std::max(top.w, bottom.w);
+          const double tol = std::max(4.0, std::min(0.25 * min_w, 12.0));
+          if (min_w >= 4.0 && x_overlap >= 0.6 * min_w && max_w <= 2.2 * min_w &&
+              std::abs(seam_y1 - top_edge) <= tol && std::abs(seam_y0 - bottom_edge) <= tol &&
+              std::abs((top.y + top.h) - top_edge) <= tol && std::abs(bottom.y - bottom_edge) <= tol) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  };
+
+  bool changed = true;
+  while (changed) {
+    changed = false;
+    for (size_t i = 0; i < kept.size() && !changed; ++i) {
+      for (size_t j = i + 1; j < kept.size(); ++j) {
+        if (!mergeable(kept[i], kept[j])) continue;
+        const Rect& a = kept[i].box.rect;
+        const Rect& b = kept[j].box.rect;
+        const double x0 = std::min(a.x, b.x);
+        const double y0 = std::min(a.y, b.y);
+        const double x1 = std::max(a.x + a.w, b.x + b.w);
+        const double y1 = std::max(a.y + a.h, b.y + b.h);
+        kept[i].box.rect = {x0, y0, x1 - x0, y1 - y0};
+        kept[i].box.score = std::max(kept[i].box.score, kept[j].box.score);
+        kept[i].tiles.insert(kept[i].tiles.end(), kept[j].tiles.begin(), kept[j].tiles.end());
+        kept.erase(kept.begin() + static_cast<long>(j));
+        changed = true;
+        break;
+      }
+    }
+  }
+
   std::vector<Rect> out;
   out.reserve(kept.size());
-  for (const auto& k : kept) out.push_back(k.rect);
+  for (const auto& k : kept) out.push_back(k.box.rect);
   std::sort(out.begin(), out.end(), [](const Rect& a, const Rect& b) {
     if (std::abs(a.y - b.y) > 4.0) return a.y < b.y;
     return a.x < b.x;

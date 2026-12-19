@@ -30,6 +30,19 @@
 
 > **以上 CER/WER 不是真实手写准确率**：参考由 6 个模型输出按几何重叠聚类后取文本中位数生成（`tools/provisional_eval.py`），8 页共 570 行中仅 272 行为高一致共识、298 行为分歧行，且 `reference_status` 全部为 `provisional_*`（未被人工核实）。数值仅用于模型横向排序与回归监测，`OCR_EVALUATION.md` 第 1 节与任何对外口径不得将其表述为真实 CER/WER。`evaluate` 输出中的 `verified_reference` 为 `false`。
 
+## 0c-2. 分块边界拼接与低内存优化（迭代 42，同机复测）
+
+变更：① `merge_tile_boxes` 从仅 IoU 去重升级为「跨块接缝拼接」：仅当两框来自相邻分块、分别贴住共享接缝两侧、同行/同列（重叠≥60%、高度/宽度比≤2.2）且容差 ≤12px 时合并，同块内不同词与不同行不合并；② `OnnxTextDetector` 增加长边上限（默认 2048，`--det-max-side`）与低内存会话（禁用 ORT CPU arena/memory pattern，`--det-low-memory 0` 可关闭）；③ CLI 新增 `--det-max-side`、`--det-low-memory`。
+
+| 模型 | 迭代36 8页耗时 / RSS / 节点 | 迭代42 8页耗时 / RSS / 节点 | 变化 |
+| --- | --- | --- | --- |
+| PP-OCRv6 small | 12.94 s / 1180 MiB / 296 | 12.81 s / 655 MiB / 271 | RSS −44%；节点减少来自接缝片段合并（第1页 40→39） |
+| PP-OCRv6 tiny | 6.12 s / 679 MiB / 258 | 5.42 s / 392 MiB / 254 | RSS −42%，耗时 −11% |
+| PP-OCRv5 mobile | 12.93 s / 1142 MiB / 354 | 16.18 s / 521 MiB / 314 | RSS −54%，耗时 +25%（低内存会话重复分配开销；可用 `--det-low-memory 0` 换速度） |
+
+- 合成验证页基准无回归：检测召回 5 场景均 1.00，平均 4.85 ms/页（仅预处理+经典检测）。
+- 注意：真实样本节点数为无核实标注的工程观察，不能当作召回率；低内存默认值对 v5 server/v4 也生效，v5 server 的大内存问题预计同比例缓解但未重测。
+
 ## 0d. 人工核实闭环（工具已就绪）
 
 1. `python3 tools/provisional_eval.py build --inputs name=odm.json ... --out provisional_reference.json` 生成临时参考（本地，gitignored）。

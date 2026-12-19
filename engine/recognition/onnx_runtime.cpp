@@ -180,6 +180,12 @@ OnnxSession::~OnnxSession() {
 
 std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path, int threads,
                                                  std::string* error) {
+  return create(model_path, OnnxSessionConfig{threads, false, false}, error);
+}
+
+std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path,
+                                                 const OnnxSessionConfig& config,
+                                                 std::string* error) {
   auto& lib = OnnxRuntimeLibrary::shared();
   if (!lib.ensure_loaded()) {
     if (error) *error = lib.error();
@@ -192,11 +198,17 @@ std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path, 
     if (error) *error = ort_error_text(api, st);
     return nullptr;
   }
-  if (threads > 0) {
-    if (OrtStatus* s = api->SetIntraOpNumThreads(options, threads)) api->ReleaseStatus(s);
+  if (config.threads > 0) {
+    if (OrtStatus* s = api->SetIntraOpNumThreads(options, config.threads)) api->ReleaseStatus(s);
   }
   if (OrtStatus* s = api->SetSessionGraphOptimizationLevel(options, ORT_ENABLE_ALL)) {
     api->ReleaseStatus(s);
+  }
+  if (config.disable_mem_pattern) {
+    if (OrtStatus* s = api->DisableMemPattern(options)) api->ReleaseStatus(s);
+  }
+  if (config.disable_cpu_mem_arena) {
+    if (OrtStatus* s = api->DisableCpuMemArena(options)) api->ReleaseStatus(s);
   }
   OrtSession* session = nullptr;
 #if defined(_WIN32)

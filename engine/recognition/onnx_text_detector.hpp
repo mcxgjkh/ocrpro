@@ -16,6 +16,11 @@ struct OnnxDetectorConfig {
   double box_thresh = 0.5;    // minimum mean probability inside a box
   double box_expand = 0.08;   // expand each side by this fraction of box height
   int limit_side_len = 736;   // upscale so the shorter side reaches this (limit_type=min)
+  /// Downscale the detector input so its longer side does not exceed this value
+  /// (0 = only the 4096 hard cap). Cuts DBNet activation memory on large pages.
+  int max_side_len = 2048;
+  /// Disable ORT CPU arena / memory pattern for lower retained peak RSS.
+  bool low_memory = true;
   std::string model_id = "ppocrv4-onnx-det";
 };
 

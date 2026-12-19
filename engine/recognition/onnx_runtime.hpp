@@ -48,6 +48,15 @@ class OnnxRuntimeLibrary {
 
 /// Thin RAII wrapper around one OrtSession supporting metadata lookup and a single
 /// float-input/single-float-output Run (enough for PP-OCR rec/det/cls models).
+/// Session creation tuning. `disable_cpu_mem_arena` / `disable_mem_pattern` trade a
+/// little per-run allocation overhead for a much lower retained peak memory (useful for
+/// large DBNet detection graphs on 1600px+ pages and on mobile/desktop clients).
+struct OnnxSessionConfig {
+  int threads = 0;
+  bool disable_cpu_mem_arena = false;
+  bool disable_mem_pattern = false;
+};
+
 class OnnxSession {
  public:
   ~OnnxSession();
@@ -56,6 +65,9 @@ class OnnxSession {
 
   /// Returns nullptr and fills `error` when the runtime or model cannot be loaded.
   static std::unique_ptr<OnnxSession> create(const std::string& model_path, int threads = 0,
+                                             std::string* error = nullptr);
+  static std::unique_ptr<OnnxSession> create(const std::string& model_path,
+                                             const OnnxSessionConfig& config,
                                              std::string* error = nullptr);
 
   std::vector<OnnxIoInfo> inputs() const;
