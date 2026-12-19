@@ -74,6 +74,28 @@ ocrpro_document_destroy(doc);
 - **Android**：可导入图片到应用私有目录、查看文档列表、编辑/确认 ODM 节点、导出 DOCX/PDF；识别与 PDF 导入暂未接入（会提示原因）。需要 Android SDK 构建，当前未验证。
 - **Windows**：WinUI 3 应用可打开 ODM 文档、编辑/确认/撤销、保存（原子写入+备份）、导出 DOCX/PDF；导入图片仅提示识别后端未接入。`OCRPro.Core` 与测试已在 Linux .NET 6 运行通过，WinUI 界面尚未在 Windows 构建。
 
+## 6b. 部署真实模型与 ONNX Runtime
+
+仓库不提交模型与推理运行时二进制，需按以下步骤部署后平台应用才能识别：
+
+```bash
+# 1) 下载并校验模型（RapidOCR PP-OCRv4，Apache-2.0）到 OCRProData/Models
+python3 tools/fetch_models.py --model rapidocr-ppocrv4-onnx --out OCRProData/Models
+# 2) 获取 ONNX Runtime 1.18.1 动态库（Windows / Linux / macOS）
+powershell -File scripts/fetch_onnxruntime.ps1     # Windows: OCRProData/Runtime/onnxruntime.dll
+bash scripts/fetch_onnxruntime.sh                  # Linux/macOS
+# 3) 运行原生 CLI（任选环境变量指向动态库）
+OCRPRO_ONNXRUNTIME_LIB=OCRProData/Runtime/libonnxruntime.so \
+  ./build/ocrpro_cli recognize out.json \
+  --det OCRProData/Models/General/rapidocr-ppocrv4-onnx/1.4.4/ch_PP-OCRv4_det_infer.onnx \
+  --rec OCRProData/Models/General/rapidocr-ppocrv4-onnx/1.4.4/ch_PP-OCRv4_rec_infer.onnx \
+  page1.png page2.png
+```
+
+- Windows App：`onnxruntime.dll` 放到 `OCRPro.App.exe` 同目录或设置 `OCRPRO_ONNXRUNTIME_LIB`；模型放到 `%LOCALAPPDATA%\OCRProData\Models\General\rapidocr-ppocrv4-onnx\1.4.4\`，导入图片即可识别。
+- Android：`onnxruntime-android:1.22.0` 已随 APK 打包 `libonnxruntime.so`；在「模型」页点击「下载并校验模型」（从 PyPI 下载 wheel 并逐文件 SHA-256 校验）。
+- 若运行时或模型缺失，应用会明确提示，不会输出假结果。
+
 ## 7. 常见问题
 
 - **为什么导入图片后没有文字？** 当前未接入 OCR 模型，原图会保存但不生成结果；接入模型后才会产生 ODM 节点。
