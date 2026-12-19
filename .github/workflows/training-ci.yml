@@ -23,7 +23,7 @@ jobs:
       - name: Install training dependencies (CPU torch)
         run: |
           pip install --index-url https://download.pytorch.org/whl/cpu torch
-          pip install pillow numpy onnx onnxruntime
+          pip install pillow numpy onnx onnxruntime onnxscript
       - name: Unit tests
         run: python -m unittest discover -s training/tests -v
       - name: Fetch training fonts (SHA-256 verified)
