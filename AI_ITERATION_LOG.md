@@ -54,3 +54,4 @@
 - CI 首跑失败逐项修复：poppler-utils/reportlab/fonts-noto-cjk 缺失、Windows 测试硬编码 `/tmp`、`setup-android@v3` 失效 → v4、NDK 拒绝多字节字符字面量、JNI 未链接 `ocrpro_c_api.cpp`、Kotlin label 模板语法。
 - 真实 OCR：以 Apache-2.0 的 RapidOCR PP-OCRv4 ONNX 验证参考链路（模型不入库，SHA-256 入注册表），真实样本仅本地处理未上传。
 | 24 | 本次 | 公式误报修复：真实词汇笔记中的同义词等号（despair = hopelessness）被判为公式；新增短 token/数学符号判据并排除含 CJK 的等号行；真实样本公式块 31→13，段落块 279→292 | C++ 56 项通过 |
+| 25 | 本次 | Android PDF 导入：`PdfImporter` 用 PdfRenderer 逐页渲染 PNG 到应用私有目录并接入首页「导入 PDF」；文档更新 | 由 Android CI 编译验证（本地无 SDK）；待真机验证 |

@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ocrpro.app.data.DocumentStore
+import com.ocrpro.app.data.PdfImporter
 import com.ocrpro.app.data.RecognitionService
 import java.io.File
 
@@ -62,6 +63,20 @@ fun HomeScreen(
         }
     }
 
+    val pickPdf = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                val pages = PdfImporter.importPdf(context, uri)
+                message = "已导入 PDF 共 ${pages.size} 页到本地 images 目录（原文件不上传）。" +
+                    "识别后端接入后可直接对这些页面运行 OCR。"
+            }.onFailure { error ->
+                message = "PDF 导入失败：${error.message}"
+            }
+        }
+    }
+
     Column(modifier.fillMaxSize().padding(16.dp)) {
         Text("OCR Pro", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(4.dp))
@@ -74,7 +89,7 @@ fun HomeScreen(
             Text("导入图片")
         }
         Button(
-            onClick = { message = "PDF 导入将在后续迭代接入（先判断原生文字层，再按页渲染）。" },
+            onClick = { pickPdf.launch("application/pdf") },
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         ) { Text("导入 PDF") }
 
