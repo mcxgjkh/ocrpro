@@ -19,6 +19,7 @@ struct OnnxRecognitionConfig {
   bool allow_cpu_fallback = true;
   /// Run one dummy inference after session creation (first-page latency).
   bool warmup = true;
+  int warmup_width = 320;
   std::string model_id = "ppocrv4-onnx-rec";
 };
 

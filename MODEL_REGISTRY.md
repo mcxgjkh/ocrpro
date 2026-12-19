@@ -19,7 +19,7 @@
 | ppocrv6-medium-onnx | 通用（高质量） | zh, en, chinese_cht, japan | onnxruntime | Windows, Linux | det 59.24 MiB + rec 73.08 MiB（直链） | candidate（C++ 实测兼容） | 是（Apache-2.0） |
 | handwriting-zh-specialized | 中文手写专用 | zh | onnxruntime | Windows | — | candidate | 否 |
 | rapid-latex-ocr-onnx | 公式（LaTeX） | latex | onnxruntime | Windows, Android, Linux | 4 文件（约 170 MiB，直链） | candidate（合成样例可推理） | 是（MIT，PyPI 元数据标 Apache-2.0 已注明） |
-| layout-doc-v1 | 版面分析 | zh, en | onnxruntime | Windows | — | candidate | 否 |
+| pp-doclayoutv3-onnx | 版面分析（DETR，25 类） | zh, en, multilingual | onnxruntime | Windows, Linux | inference.onnx 124.5 MiB（直链） | candidate（C++ 实测接入） | 是（Apache-2.0） |
 
 ## 分层规划（对应规划 4.2 / 4.3）
 

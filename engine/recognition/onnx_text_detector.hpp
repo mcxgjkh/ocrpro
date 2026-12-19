@@ -25,8 +25,10 @@ struct OnnxDetectorConfig {
   ExecutionProvider provider = ExecutionProvider::Cpu;
   /// When false, creation fails instead of falling back to CPU.
   bool allow_cpu_fallback = true;
-  /// Run one dummy inference after session creation (first-page latency).
+  /// Run one dummy inference after session creation (first-page latency). The shape
+  /// must satisfy the model's minimum input size (640x640 verified for PP-OCRv6 det).
   bool warmup = true;
+  int warmup_side = 640;
   std::string model_id = "ppocrv4-onnx-det";
 };
 

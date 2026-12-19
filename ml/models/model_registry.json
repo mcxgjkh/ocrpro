@@ -556,6 +556,60 @@
       "vram_mb": 0,
       "status": "experimental",
       "notes": "实验模型：仅合成数据训练与验证，val_hand_unseen CER 0.4177、val_print CER 0.3072（微调后遗忘）。不得作为生产模型，也不得引用为真实手写准确率。由 training/export/export_onnx.py 生成，需本地训练后安装（local_only）。"
+    },
+    {
+      "id": "pp-doclayoutv3-onnx",
+      "name": "PP-DocLayoutV3 ONNX（文档版面分析，DETR）",
+      "version": "1.0.0",
+      "category": "Layout",
+      "files": [
+        {
+          "name": "inference.onnx",
+          "url": "https://www.modelscope.cn/models/PaddlePaddle/PP-DocLayoutV3_onnx/resolve/master/inference.onnx",
+          "size_bytes": 130502049,
+          "sha256": "45bf71750b00739a41fc209f132eb104a4d6b5bb29483c9078164d8b87cf28ba"
+        }
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "multilingual"
+      ],
+      "scenarios": [
+        "layout",
+        "handwriting",
+        "print",
+        "skewed"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "hardware": [
+        "cpu",
+        "gpu"
+      ],
+      "source_url": "https://www.modelscope.cn/models/PaddlePaddle/PP-DocLayoutV3_onnx",
+      "license": "Apache-2.0",
+      "license_checked": true,
+      "license_notes": "ModelScope 仓库 PaddlePaddle/PP-DocLayoutV3_onnx 标注 License: apache-2.0（上游 PaddleOCR/PP-DocLayoutV3）。文件已下载并核对 SHA-256；二进制不入库。",
+      "input_format": "image [N,3,800,800] float32（0..1），im_shape [N,2] 原始高宽，scale_factor [N,2] = 800/原始高宽",
+      "output_format": "boxes [N,7] = (label_id, score, x1, y1, x2, y2, query_index)，25 类版面标签",
+      "accuracy": {
+        "dataset": "",
+        "cer": -1.0,
+        "wer": -1.0,
+        "samples": 0
+      },
+      "speed": {
+        "hardware": "linux x64 CPU (sandbox)",
+        "ms_per_page": 800
+      },
+      "memory_mb": 1447,
+      "vram_mb": 0,
+      "status": "candidate",
+      "notes": "C++ `OnnxLayoutDetector` 已接入并实测：真实 8 页产出 51 个版面块（49 段落 + 2 标题），271 节点全部归属；阈值 0.35；8 页总耗时 16.93 s、峰值 RSS 1.45 GB（含检测+识别）。无版面真值标注，布局分类准确率未测。"
     }
   ]
 }

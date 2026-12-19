@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -69,8 +70,11 @@ struct OnnxSessionConfig {
   /// When false, session creation fails instead of silently running on CPU.
   bool allow_cpu_fallback = true;
   /// Run one dummy inference right after session creation so the first real page does
-  /// not pay kernel/allocator warmup cost (plan 6.3).
+  /// not pay kernel/allocator warmup cost (plan 6.3). Only used together with
+  /// `warmup_shape`; an empty shape disables warmup because a guessed shape can break
+  /// models with minimum-size constraints.
   bool warmup = true;
+  std::vector<int64_t> warmup_shape;
 };
 
 class OnnxSession {
@@ -93,6 +97,12 @@ class OnnxSession {
 
   bool run(const std::string& input_name, const OnnxTensor& input,
            const std::string& output_name, OnnxTensor* output, std::string* error = nullptr) const;
+
+  /// Runs a model with several float inputs (e.g. image + im_shape + scale_factor).
+  std::vector<std::string> multi_input_names() const;
+  bool run_multi(const std::vector<std::pair<std::string, OnnxTensor>>& inputs,
+                 const std::string& output_name, OnnxTensor* output,
+                 std::string* error = nullptr) const;
 
   std::string input_name(size_t index = 0) const;
   std::string output_name(size_t index = 0) const;

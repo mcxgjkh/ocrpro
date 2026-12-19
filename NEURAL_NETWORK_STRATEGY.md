@@ -12,7 +12,7 @@
 | 语言路由 | `engine/language/language_router` | 无模型（脚本统计），可挂语言专用识别模型 | 代码完成，专用模型未接入 |
 | 置信度 | Platt 校准 + 阈值分级 | 无模型 | 候选参数，未设默认 |
 | 公式 | `tools/formula_ocr.py`（RapidLaTeXOCR ONNX） | encoder/decoder/image_resizer | Python 工具链，未进 App 运行时 |
-| 版面理解 | 几何 XY-cut | **无神经网络** | 规划 4.1 未完成 |
+| 版面理解 | `OnnxLayoutDetector`（PP-DocLayoutV3）+ 几何回退 | PP-DocLayoutV3 ONNX | 已接入并实测（8 页 51 块）；分类准确率无真值 |
 
 ## 2. 模型候选与评估结论
 

@@ -136,6 +136,17 @@ class UrlInstallTest(unittest.TestCase):
             self.assertFalse((root / "General" / "u2" / "1.0" / "m.onnx").exists())
             self.assertFalse((root / "General" / "u2" / "1.0" / "m.onnx.part").exists())
 
+    def test_layout_model_registered_with_direct_url(self):
+        reg = load_registry()
+        model = next(m for m in reg["models"] if m["id"] == "pp-doclayoutv3-onnx")
+        self.assertTrue(model["license_checked"])
+        self.assertEqual(model["category"], "Layout")
+        self.assertEqual(len(model["files"]), 1)
+        spec = model["files"][0]
+        self.assertEqual(len(spec["sha256"]), 64)
+        self.assertTrue(spec["url"].startswith("https://"))
+        self.assertGreater(spec["size_bytes"], 100_000_000)
+
     def test_local_only_model_is_registered_but_not_downloadable(self):
         reg = load_registry()
         model = next(m for m in reg["models"] if m["id"] == "ocrpro-ctc-crnn-synthetic")

@@ -32,6 +32,8 @@ add_library(ocrpro_core STATIC
   engine/image/preprocess.cpp
   engine/detection/detector.cpp
   engine/layout/layout_analyzer.cpp
+  engine/layout/onnx_layout_detector.cpp
+  engine/layout/neural_layout.cpp
   engine/pipeline/pipeline.cpp
   engine/language/language_router.cpp
   engine/pdf_text/pdf_text_extractor.cpp

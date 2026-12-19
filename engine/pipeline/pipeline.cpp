@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "core/time_utils.hpp"
+#include "layout/neural_layout.hpp"
 
 namespace ocrpro::pipeline {
 
@@ -274,7 +275,15 @@ odm::Page OcrPipeline::process_page(const image::Image& original, int page_index
     node.needs_review = !node.confirmed && confidence::is_review_level(node.confidence_level);
   }
 
-  if (config_.run_layout) {
+  if (config_.layout_detector) {
+    // Neural layout understanding (plan 4.1); geometry only fills the gaps.
+    const auto regions = config_.layout_detector->detect(original);
+    if (!regions.empty()) {
+      layout::apply_neural_layout(page, regions);
+    } else if (config_.run_layout) {
+      layout::apply_layout(page, config_.layout);
+    }
+  } else if (config_.run_layout) {
     layout::apply_layout(page, config_.layout);
   } else {
     for (size_t i = 0; i < page.nodes.size(); ++i) {

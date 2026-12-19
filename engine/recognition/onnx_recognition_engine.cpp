@@ -84,6 +84,9 @@ std::unique_ptr<OnnxRecognitionEngine> OnnxRecognitionEngine::create(
   session_config.provider = config.provider;
   session_config.allow_cpu_fallback = config.allow_cpu_fallback;
   session_config.warmup = config.warmup;
+  if (config.warmup && config.warmup_width > 0) {
+    session_config.warmup_shape = {1, 3, 48, config.warmup_width};
+  }
   auto session = OnnxSession::create(config.model_path, session_config, &err);
   if (!session) {
     if (error) *error = err;

@@ -4,6 +4,11 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (P4)
+
+- **神经版面分析**：`OnnxLayoutDetector`（PP-DocLayoutV3 ONNX）+ `apply_neural_layout`；管线 `--layout`/`--layout-threshold`；`OnnxSession::run_multi` 多输入推理；注册表新增 `pp-doclayoutv3-onnx`。
+- **预热修正**：预热改为显式形状（检测 640x640、识别 48x320），多输入模型不预热。
+
 ### Added (P3 部分)
 
 - **批量识别**：`recognize_batch` 接口与 ONNX 实现，管线两阶段（先批量识别再级联/语言路由），CLI `--batch-size`（默认 1）。

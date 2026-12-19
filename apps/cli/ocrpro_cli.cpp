@@ -183,6 +183,8 @@ int main(int argc, char** argv) {
       std::string det_path, rec_path, title, calibration_path, model_id, provider_name = "cpu";
       std::string rec_zh_path, rec_en_path, rec_mixed_path;
       int rec_batch_size = 1;
+      std::string layout_path;
+      double layout_threshold = 0.35;
       bool allow_cpu_fallback = true;
       int det_max_side = 2048;
       bool det_low_memory = true;
@@ -197,6 +199,8 @@ int main(int argc, char** argv) {
         else if (arg == "--model-id" && i + 1 < argc) model_id = argv[++i];
         else if (arg == "--provider" && i + 1 < argc) provider_name = argv[++i];
         else if (arg == "--batch-size" && i + 1 < argc) rec_batch_size = std::stoi(argv[++i]);
+        else if (arg == "--layout" && i + 1 < argc) layout_path = argv[++i];
+        else if (arg == "--layout-threshold" && i + 1 < argc) layout_threshold = std::stod(argv[++i]);
         else if (arg == "--rec-zh" && i + 1 < argc) rec_zh_path = argv[++i];
         else if (arg == "--rec-en" && i + 1 < argc) rec_en_path = argv[++i];
         else if (arg == "--rec-mixed" && i + 1 < argc) rec_mixed_path = argv[++i];
@@ -241,7 +245,22 @@ int main(int argc, char** argv) {
         std::cerr << "recognizer init failed: " << error << "\n";
         return 1;
       }
+      std::shared_ptr<layout::OnnxLayoutDetector> layout_detector;
+      if (!layout_path.empty()) {
+        layout::OnnxLayoutConfig layout_config;
+        layout_config.model_path = layout_path;
+        layout_config.provider = provider;
+        layout_config.allow_cpu_fallback = allow_cpu_fallback;
+        layout_config.score_threshold = layout_threshold;
+        std::string layout_error;
+        layout_detector = layout::OnnxLayoutDetector::create(layout_config, &layout_error);
+        if (!layout_detector) {
+          std::cerr << "layout model init failed: " << layout_error << "\n";
+          return 1;
+        }
+      }
       pipeline::PipelineConfig pipeline_config;
+      pipeline_config.layout_detector = layout_detector;
       pipeline_config.recognition_batch_size = std::max(1, rec_batch_size);
       pipeline_config.calibrator = confidence::Calibrator("identity");
       if (!calibration_path.empty()) {
@@ -284,7 +303,8 @@ int main(int argc, char** argv) {
       std::shared_ptr<detection::ITextDetector> shared_detector(std::move(detector));
       pipeline::OcrPipeline pipeline(pipeline_config, models, shared_detector);
       std::cout << "detector=" << pipeline.detector_id() << " provider=" << det_provider
-                << " recognizer_backend=" << rec_backend << "\n";
+                << " recognizer_backend=" << rec_backend
+                << " layout=" << (layout_detector ? layout_detector->id() : "geometric") << "\n";
       odm::Document doc;
       doc.metadata.title = title.empty() ? "OCR Pro note" : title;
       doc.metadata.created_at = "1970-01-01T00:00:00Z";

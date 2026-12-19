@@ -1,3 +1,6 @@
+#include <cstdlib>
+
+#include "image/image.hpp"
 #include "layout/layout_analyzer.hpp"
 
 #include "test_framework.hpp"
@@ -167,4 +170,83 @@ OCRPRO_TEST(layout_synonym_notes_are_not_formulas) {
   const auto f3 = classify_line("E = mc^2", TextKind::English, 100, 800);
   CHECK(f3.block_type == BlockType::Formula);
   CHECK(classify_line("x + y", TextKind::Formula, 80, 800).block_type == BlockType::Formula);
+}
+
+#include "layout/neural_layout.hpp"
+#include "layout/onnx_layout_detector.hpp"
+
+OCRPRO_TEST(neural_layout_assigns_nodes_to_regions) {
+  using namespace ocrpro::layout;
+  odm::Page page;
+  page.index = 0;
+  auto add_node = [&](const std::string& text, double x, double y) {
+    odm::TextNode node;
+    node.text = text;
+    node.original_text = text;
+    node.bbox = {x, y, 100, 20};
+    page.nodes.push_back(node);
+  };
+  add_node("标题", 100, 100);
+  add_node("正文一", 100, 300);
+  add_node("正文二", 100, 340);
+  add_node("页脚", 100, 900);
+
+  std::vector<LayoutRegion> regions;
+  regions.push_back({"doc_title", 0.9, {90, 90, 400, 40}});
+  regions.push_back({"text", 0.8, {90, 290, 400, 90}});
+  regions.push_back({"footer", 0.7, {90, 890, 400, 40}});
+
+  apply_neural_layout(page, regions);
+  REQUIRE(page.blocks.size() == 3);
+  CHECK(page.blocks[0].type == odm::BlockType::Heading);
+  CHECK(page.blocks[1].type == odm::BlockType::Paragraph);
+  CHECK(page.blocks[2].type == odm::BlockType::Paragraph);
+  CHECK_EQ(page.blocks[0].node_ids.size(), static_cast<size_t>(1));
+  CHECK_EQ(page.blocks[1].node_ids.size(), static_cast<size_t>(2));
+  // Reading order follows the regions and nodes keep their block reference.
+  CHECK_EQ(page.nodes[0].text, std::string("标题"));
+  CHECK_EQ(page.nodes[1].text, std::string("正文一"));
+  CHECK_EQ(page.nodes[3].text, std::string("页脚"));
+  for (const auto& node : page.nodes) CHECK(!node.block_id.empty());
+
+  // Unassigned nodes fall back to a paragraph block instead of being dropped.
+  odm::Page sparse;
+  sparse.index = 1;
+  odm::TextNode orphan;
+  orphan.text = "孤立";
+  orphan.bbox = {10, 10, 50, 20};
+  sparse.nodes.push_back(orphan);
+  apply_neural_layout(sparse, regions);
+  REQUIRE(sparse.blocks.size() == 1);
+  CHECK(sparse.blocks[0].type == odm::BlockType::Paragraph);
+  CHECK_EQ(sparse.blocks[0].node_ids.size(), static_cast<size_t>(1));
+}
+
+OCRPRO_TEST(layout_label_mapping_covers_model_classes) {
+  using namespace ocrpro::layout;
+  CHECK_EQ(OnnxLayoutDetector::block_type_for_label("doc_title"), std::string("heading"));
+  CHECK_EQ(OnnxLayoutDetector::block_type_for_label("paragraph_title"), std::string("heading"));
+  CHECK_EQ(OnnxLayoutDetector::block_type_for_label("display_formula"), std::string("formula"));
+  CHECK_EQ(OnnxLayoutDetector::block_type_for_label("table"), std::string("table"));
+  CHECK_EQ(OnnxLayoutDetector::block_type_for_label("image"), std::string("image"));
+  CHECK_EQ(OnnxLayoutDetector::block_type_for_label("footnote"), std::string("annotation"));
+  CHECK_EQ(OnnxLayoutDetector::block_type_for_label("text"), std::string("paragraph"));
+  CHECK_EQ(OnnxLayoutDetector::labels().size(), static_cast<size_t>(25));
+}
+
+OCRPRO_TEST(onnx_layout_detector_runs_when_model_available) {
+  const char* model = std::getenv("OCRPRO_TEST_LAYOUT_MODEL");
+  const char* image_path = std::getenv("OCRPRO_TEST_REAL_IMAGE");
+  if (!model || !image_path) return;  // env-gated: needs the layout model
+  std::string error;
+  OnnxLayoutConfig config;
+  config.model_path = model;
+  auto detector = OnnxLayoutDetector::create(config, &error);
+  REQUIRE(detector != nullptr);
+  const auto regions = detector->detect(image::load(image_path));
+  CHECK(!regions.empty());
+  for (const auto& region : regions) {
+    CHECK(region.score >= config.score_threshold);
+    CHECK(region.rect.w > 0 && region.rect.h > 0);
+  }
 }

@@ -12,6 +12,7 @@
 #include "interfaces/recognition.hpp"
 #include "language/language_router.hpp"
 #include "layout/layout_analyzer.hpp"
+#include "layout/onnx_layout_detector.hpp"
 
 namespace ocrpro::pipeline {
 
@@ -40,6 +41,9 @@ struct PipelineConfig {
   std::string language_hint;
   /// Re-run regions with a language-specialized model when one is bound.
   bool enable_language_routing = true;
+  /// Optional neural layout model. When set, block typing comes from the network and
+  /// the geometric analyzer is only used as a fallback for unassigned nodes.
+  std::shared_ptr<layout::OnnxLayoutDetector> layout_detector;
   /// Regions per recognition session call (1 = one call per region). Batching is only
   /// used when the backend reports supports_batch(). Default 1: on CPU batching is not
   /// faster and needs more memory (measured on the real sample), while on GPU it is the

@@ -306,12 +306,10 @@ std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path,
     // Best-effort warmup: a failure here must never break session creation.
     const auto in = wrapper->inputs();
     const auto out = wrapper->outputs();
-    if (!in.empty() && !out.empty() && in[0].shape.size() == 4) {
-      std::vector<int64_t> shape = in[0].shape;
-      shape[0] = 1;
-      shape[1] = 3;
-      shape[2] = shape[2] > 0 ? shape[2] : 48;
-      shape[3] = shape[3] > 0 ? shape[3] : 320;
+    // Warmup only for single-input models: multi-input graphs (e.g. layout models with
+    // image + im_shape + scale_factor) would be fed an incomplete input set.
+    if (in.size() == 1 && !out.empty() && config.warmup_shape.size() == 4) {
+      const std::vector<int64_t> shape = config.warmup_shape;
       OnnxTensor dummy;
       dummy.shape = shape;
       dummy.data.assign(static_cast<size_t>(shape[0] * shape[1] * shape[2] * shape[3]), 0.0f);
@@ -366,6 +364,87 @@ std::string OnnxSession::metadata(const std::string& key) const {
   }
   api->ReleaseModelMetadata(meta);
   return out;
+}
+
+std::vector<std::string> OnnxSession::multi_input_names() const {
+  std::vector<std::string> names;
+  for (const auto& info : inputs()) names.push_back(info.name);
+  return names;
+}
+
+bool OnnxSession::run_multi(const std::vector<std::pair<std::string, OnnxTensor>>& inputs,
+                            const std::string& output_name, OnnxTensor* output,
+                            std::string* error) const {
+  if (!output) {
+    if (error) *error = "output tensor is null";
+    return false;
+  }
+  if (inputs.empty()) {
+    if (error) *error = "no inputs";
+    return false;
+  }
+  const OrtApi* api = OnnxRuntimeLibrary::shared().api();
+  auto* session = static_cast<OrtSession*>(session_);
+  auto* mem_info = static_cast<OrtMemoryInfo*>(memory_info_);
+
+  // Input buffers must outlive the Run call, so keep the copies alive here.
+  std::vector<std::vector<float>> buffers;
+  buffers.reserve(inputs.size());
+  std::vector<OrtValue*> values(inputs.size(), nullptr);
+  std::vector<const char*> names;
+  names.reserve(inputs.size());
+  for (size_t i = 0; i < inputs.size(); ++i) {
+    buffers.push_back(inputs[i].second.data);
+    names.push_back(inputs[i].first.c_str());
+    OrtStatus* st = api->CreateTensorWithDataAsOrtValue(
+        mem_info, buffers.back().data(), buffers.back().size() * sizeof(float),
+        inputs[i].second.shape.data(), inputs[i].second.shape.size(),
+        ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &values[i]);
+    if (st) {
+      if (error) *error = ort_error_text(api, st);
+      for (size_t k = 0; k < i; ++k) api->ReleaseValue(values[k]);
+      return false;
+    }
+  }
+  const char* output_names[1] = {output_name.c_str()};
+  OrtValue* output_value = nullptr;
+  OrtStatus* st = api->Run(session, nullptr, names.data(), values.data(), values.size(),
+                           output_names, 1, &output_value);
+  for (OrtValue* value : values) api->ReleaseValue(value);
+  if (st) {
+    if (error) *error = ort_error_text(api, st);
+    return false;
+  }
+  OrtTensorTypeAndShapeInfo* info = nullptr;
+  st = api->GetTensorTypeAndShape(output_value, &info);
+  if (st) {
+    if (error) *error = ort_error_text(api, st);
+    api->ReleaseValue(output_value);
+    return false;
+  }
+  size_t rank = 0;
+  api->GetDimensionsCount(info, &rank);
+  output->shape.resize(rank);
+  if (rank > 0) api->GetDimensions(info, output->shape.data(), rank);
+  size_t count = 0;
+  if (OrtStatus* s = api->GetTensorShapeElementCount(info, &count)) {
+    api->ReleaseStatus(s);
+    api->ReleaseTensorTypeAndShapeInfo(info);
+    api->ReleaseValue(output_value);
+    if (error) *error = "cannot read output element count";
+    return false;
+  }
+  api->ReleaseTensorTypeAndShapeInfo(info);
+  float* data = nullptr;
+  st = api->GetTensorMutableData(output_value, reinterpret_cast<void**>(&data));
+  if (st) {
+    if (error) *error = ort_error_text(api, st);
+    api->ReleaseValue(output_value);
+    return false;
+  }
+  output->data.assign(data, data + count);
+  api->ReleaseValue(output_value);
+  return true;
 }
 
 bool OnnxSession::run(const std::string& input_name, const OnnxTensor& input,
