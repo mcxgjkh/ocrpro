@@ -1,0 +1,481 @@
+{
+  "generated_at": "2026-12-19T15:18:07+00:00",
+  "vocabulary": [
+    "artifact_verified",
+    "runtime_verified",
+    "benchmark_verified",
+    "deployment_ready",
+    "production",
+    "experimental"
+  ],
+  "deployment_conditions": [
+    "license_ok",
+    "artifacts_ok",
+    "runtime_ok",
+    "independent_eval_ok",
+    "cross_writer_ok",
+    "speed_ok",
+    "regression_ok"
+  ],
+  "summary": {
+    "total": 10,
+    "artifact_verified": 9,
+    "runtime_verified": 8,
+    "benchmark_verified": 0,
+    "deployment_ready": 0,
+    "production": 0,
+    "experimental": 2
+  },
+  "models": [
+    {
+      "id": "rapidocr-ppocrv4-onnx",
+      "status": "validated",
+      "license": "Apache-2.0",
+      "stages": {
+        "artifact_verified": true,
+        "runtime_verified": true,
+        "benchmark_verified": false,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": false
+      },
+      "conditions": {
+        "license_ok": true,
+        "artifacts_ok": true,
+        "runtime_ok": true,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "no verified_human benchmark reference",
+        "benchmark dataset missing",
+        "benchmark samples missing",
+        "benchmark metrics missing",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 3,
+        "local_files_checked": 3,
+        "local_files_matched": 3,
+        "problems": []
+      },
+      "evidence_present": true
+    },
+    {
+      "id": "handwriting-zh-specialized",
+      "status": "experimental",
+      "license": "TBD",
+      "stages": {
+        "artifact_verified": false,
+        "runtime_verified": false,
+        "benchmark_verified": false,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": true
+      },
+      "conditions": {
+        "license_ok": false,
+        "artifacts_ok": false,
+        "runtime_ok": false,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "license_ok",
+        "artifacts_ok",
+        "runtime_ok",
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "no verified_human benchmark reference",
+        "benchmark dataset missing",
+        "benchmark samples missing",
+        "benchmark metrics missing",
+        "license not verified",
+        "artifacts incomplete or hash mismatch",
+        "no runtime evidence",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 0,
+        "local_files_checked": 0,
+        "local_files_matched": 0,
+        "problems": [
+          "no files registered"
+        ]
+      },
+      "evidence_present": false
+    },
+    {
+      "id": "ppocrv5-mobile-onnx",
+      "status": "validated",
+      "license": "Apache-2.0",
+      "stages": {
+        "artifact_verified": true,
+        "runtime_verified": true,
+        "benchmark_verified": false,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": false
+      },
+      "conditions": {
+        "license_ok": true,
+        "artifacts_ok": true,
+        "runtime_ok": true,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "no verified_human benchmark reference",
+        "benchmark dataset missing",
+        "benchmark samples missing",
+        "benchmark metrics missing",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 2,
+        "local_files_checked": 2,
+        "local_files_matched": 2,
+        "problems": []
+      },
+      "evidence_present": true
+    },
+    {
+      "id": "ppocrv5-server-onnx",
+      "status": "validated",
+      "license": "Apache-2.0",
+      "stages": {
+        "artifact_verified": true,
+        "runtime_verified": true,
+        "benchmark_verified": false,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": false
+      },
+      "conditions": {
+        "license_ok": true,
+        "artifacts_ok": true,
+        "runtime_ok": true,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "no verified_human benchmark reference",
+        "benchmark dataset missing",
+        "benchmark samples missing",
+        "benchmark metrics missing",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 2,
+        "local_files_checked": 2,
+        "local_files_matched": 2,
+        "problems": []
+      },
+      "evidence_present": true
+    },
+    {
+      "id": "ppocrv6-tiny-onnx",
+      "status": "validated",
+      "license": "Apache-2.0",
+      "stages": {
+        "artifact_verified": true,
+        "runtime_verified": true,
+        "benchmark_verified": false,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": false
+      },
+      "conditions": {
+        "license_ok": true,
+        "artifacts_ok": true,
+        "runtime_ok": true,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "no verified_human benchmark reference",
+        "benchmark dataset missing",
+        "benchmark samples missing",
+        "benchmark metrics missing",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 2,
+        "local_files_checked": 2,
+        "local_files_matched": 2,
+        "problems": []
+      },
+      "evidence_present": true
+    },
+    {
+      "id": "ppocrv6-small-onnx",
+      "status": "validated",
+      "license": "Apache-2.0",
+      "stages": {
+        "artifact_verified": true,
+        "runtime_verified": true,
+        "benchmark_verified": false,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": false
+      },
+      "conditions": {
+        "license_ok": true,
+        "artifacts_ok": true,
+        "runtime_ok": true,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "no verified_human benchmark reference",
+        "benchmark dataset missing",
+        "benchmark samples missing",
+        "benchmark metrics missing",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 2,
+        "local_files_checked": 2,
+        "local_files_matched": 2,
+        "problems": []
+      },
+      "evidence_present": true
+    },
+    {
+      "id": "ppocrv6-medium-onnx",
+      "status": "validated",
+      "license": "Apache-2.0",
+      "stages": {
+        "artifact_verified": true,
+        "runtime_verified": true,
+        "benchmark_verified": false,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": false
+      },
+      "conditions": {
+        "license_ok": true,
+        "artifacts_ok": true,
+        "runtime_ok": true,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "no verified_human benchmark reference",
+        "benchmark dataset missing",
+        "benchmark samples missing",
+        "benchmark metrics missing",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 2,
+        "local_files_checked": 2,
+        "local_files_matched": 2,
+        "problems": []
+      },
+      "evidence_present": true
+    },
+    {
+      "id": "rapid-latex-ocr-onnx",
+      "status": "validated",
+      "license": "MIT",
+      "stages": {
+        "artifact_verified": true,
+        "runtime_verified": false,
+        "benchmark_verified": false,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": false
+      },
+      "conditions": {
+        "license_ok": true,
+        "artifacts_ok": true,
+        "runtime_ok": false,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "runtime_ok",
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "no verified_human benchmark reference",
+        "benchmark dataset missing",
+        "benchmark samples missing",
+        "benchmark metrics missing",
+        "no runtime evidence",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 4,
+        "local_files_checked": 4,
+        "local_files_matched": 4,
+        "problems": []
+      },
+      "evidence_present": true
+    },
+    {
+      "id": "ocrpro-ctc-crnn-synthetic",
+      "status": "experimental",
+      "license": "AGPL-3.0-only",
+      "stages": {
+        "artifact_verified": true,
+        "runtime_verified": true,
+        "benchmark_verified": false,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": true
+      },
+      "conditions": {
+        "license_ok": true,
+        "artifacts_ok": true,
+        "runtime_ok": true,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "no verified_human benchmark reference",
+        "benchmark dataset missing",
+        "benchmark samples missing",
+        "benchmark metrics missing",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 1,
+        "local_files_checked": 1,
+        "local_files_matched": 1,
+        "problems": []
+      },
+      "evidence_present": true
+    },
+    {
+      "id": "pp-doclayoutv3-onnx",
+      "status": "validated",
+      "license": "Apache-2.0",
+      "stages": {
+        "artifact_verified": true,
+        "runtime_verified": true,
+        "benchmark_verified": false,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": false
+      },
+      "conditions": {
+        "license_ok": true,
+        "artifacts_ok": true,
+        "runtime_ok": true,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "no verified_human benchmark reference",
+        "benchmark dataset missing",
+        "benchmark samples missing",
+        "benchmark metrics missing",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 1,
+        "local_files_checked": 1,
+        "local_files_matched": 1,
+        "problems": []
+      },
+      "evidence_present": true
+    }
+  ]
+}

@@ -55,7 +55,7 @@
 - [ ] 任务 1 真实手写数据与基准：预标注/临时参考/本地校对工具已具备；**`verified_human` 人工核实标注与框/版面/公式标注为阻塞项（需人工参与）**。
 - [ ] 任务 2 候选识别模型对比（中/英/混合/数字符号/长行）：PP-OCRv5/v6 与 CTC-CRNN 有合成集与 `user_provided` 参考对比；SVTR、Transformer+CTC、TrOCR 未接入；真实手写评估受标注阻塞。
 - [ ] 任务 3 真实数据训练和微调：合成预训练+微调/冻结对照已完成（基线）；真实手写数据微调为阻塞项（需真实标签）。
-- [ ] 任务 4 模型生产门禁：注册表 8 validated / 2 experimental（无 deployment_ready）；门禁检查工具待补。
+- [x] 任务 4 模型生产门禁：`tools/model_gate.py` + `ml/models/gate_evidence/*.json` + `MODEL_GATE_REPORT.md`（artifact_verified 9 / runtime_verified 8 / benchmark_verified 0 / deployment_ready 0 / production 0 / experimental 2）；补齐 `verified_human` 基准、跨书写者与速度/回归证据前不得进入 deployment_ready。
 - [ ] 任务 5 Windows GPU：外部实测已记录（CUDA 可运行但性能异常、DML 可用需 ≥1.15.4、TensorRT 缺运行时）；异步流水线/显存监控/OOM 降级/CUDA 性能诊断/WinML 实测仍缺。
 - [ ] 任务 6 Android 真机测试：阻塞（无真机）。
 - [ ] 任务 7 公式识别进入运行时：RapidLaTeXOCR 位于 Python 工具链；C++ `IFormulaRecognizer` 未实现。

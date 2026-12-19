@@ -1,0 +1,10 @@
+{
+  "model_id": "ppocrv6-tiny-onnx",
+  "runtime": {
+    "passed": true,
+    "engine": "ocrpro_core",
+    "hardware": "linux x64 CPU (ONNX Runtime 1.18.1)",
+    "reference": "AI_ITERATION_LOG.md 迭代 35/42/45：真实样本端到端运行",
+    "notes": "真实第 1 页 0.83 s；8 页基准运行通过"
+  }
+}

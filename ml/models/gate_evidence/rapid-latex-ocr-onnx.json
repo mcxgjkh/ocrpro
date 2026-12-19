@@ -1,0 +1,10 @@
+{
+  "model_id": "rapid-latex-ocr-onnx",
+  "runtime": {
+    "passed": false,
+    "engine": "python_toolchain",
+    "hardware": "linux x64 CPU (ONNX Runtime 1.18.1)",
+    "reference": "AI_ITERATION_LOG.md 迭代 39/49：tools/formula_ocr.py 实测",
+    "notes": "仅 Python 工具链推理通过；C++ 运行时（IFormulaRecognizer）尚未接入，不计 runtime_verified"
+  }
+}

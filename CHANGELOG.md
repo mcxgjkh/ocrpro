@@ -4,6 +4,12 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (第三阶段 · 迭代 64)
+
+- **模型生产门禁**：`tools/model_gate.py`（许可证/文件哈希门禁、`artifact_verified → runtime_verified → benchmark_verified → deployment_ready → production` 与 `experimental` 判定、7 项 deployment 条件、证据模板生成）；证据目录 `ml/models/gate_evidence/`；生成 `ml/models/model_gate_report.json` 与 `MODEL_GATE_REPORT.md`。
+- **证据约束**：`user_provided_unverified` / `pseudo_label` / `verified_synthetic` 不得计入 `benchmark_verified`；`handwriting-zh-specialized` 无文件/许可证；公式模型仅 Python 工具链验证不计 C++ runtime。
+- **当前门禁结果**：artifact 9 / runtime 8 / benchmark 0 / deployment_ready 0 / production 0 / experimental 2。
+
 ### Added (第三阶段 · 迭代 63)
 
 - **OOM 处理**：新增 `core::is_out_of_memory_error`（大小写不敏感匹配 ORT/CUDA/DirectML/`bad_alloc` 类错误）；`OnnxTextDetector::detect_checked` 在检测推理 OOM 时将长边上限减半重试一次（下限 1024），仍失败照常上抛错误；识别批次失败回退逐条重试的既有行为在文档中明确。

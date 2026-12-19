@@ -170,3 +170,9 @@ python3 tools/validate_exports.py --docx /tmp/real_note.docx --pdf /tmp/real_not
 - 新增 `oom_error_classifier_matches_provider_messages`：CUDA/DirectML/bad_alloc/分配失败消息识别为 OOM，空串、Gelu 形状错误、未知 provider、含 "room" 的普通文本不误判。
 - `OnnxTextDetector` 的 OOM 重试路径需真实 OOM 才能触发，未在本地构造（仅编译与正常路径回归）；正常路径真实第 1 页 v6 small：39 节点，文本与改动前逐节点一致。
 - 当前 C++ 单元测试 88 项通过。
+
+## 11. 第三阶段迭代 64（模型生产门禁）
+
+- `tools/model_gate.py` 在真实注册表与 `OCRProData/Models` 上运行：10 个模型中 9 个 `artifact_verified`（本地文件 SHA-256 全部复核匹配），8 个 `runtime_verified`，0 个 `benchmark_verified` / `deployment_ready` / `production`，2 个 `experimental`。
+- 新增 10 项单测：证据完整才可 `production`；`user_provided_unverified` 与 `verified_synthetic` 绝不计入 benchmark；独立测试集与 ≥2 书写者门槛；本地哈希不匹配判失败；缺失许可证/文件为 experimental；证据 `model_id` 不匹配抛错；模板初始化不覆盖。
+- Python 单元测试 68 项通过。

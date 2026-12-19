@@ -1,0 +1,10 @@
+{
+  "model_id": "ocrpro-ctc-crnn-synthetic",
+  "runtime": {
+    "passed": true,
+    "engine": "ocrpro_core",
+    "hardware": "linux x64 CPU (ONNX Runtime 1.18.1)",
+    "reference": "AI_ITERATION_LOG.md 迭代 54：导出的 rec.onnx 经 C++ 引擎推理与 Python 输出一致",
+    "notes": "Python↔ORT 最大差 1.3e-05，C++ 引擎输出一致；仅合成数据训练"
+  }
+}

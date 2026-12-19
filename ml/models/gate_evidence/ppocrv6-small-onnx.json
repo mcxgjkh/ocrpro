@@ -1,0 +1,10 @@
+{
+  "model_id": "ppocrv6-small-onnx",
+  "runtime": {
+    "passed": true,
+    "engine": "ocrpro_core",
+    "hardware": "linux x64 CPU + windows GPU（外部）",
+    "reference": "AI_ITERATION_LOG.md 迭代 42/45/52/55/61：真实 8 页端到端运行与基准",
+    "notes": "真实 8 页 10.54 s（单线程），271 节点；Windows 外部实测 CPU/CUDA/DirectML 运行"
+  }
+}

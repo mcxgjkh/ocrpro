@@ -64,3 +64,13 @@
   - PP-OCRv5 mobile：49 个区域/节点，2.42 s，峰值 RSS 557 MB；
   - PP-OCRv6 tiny：36 个区域/节点，0.83 s，峰值 RSS 357 MB。
   - 仅单页初步冒烟，不代表精度对比；完整多模型对比与置信度/校准见 `OCR_EVALUATION.md`（迭代 36+）。
+
+## 模型门禁与证据（第三阶段任务 4，迭代 64）
+
+`tools/model_gate.py` 将模型状态明确区分为 `artifact_verified / runtime_verified / benchmark_verified / deployment_ready / production / experimental`，输出 `ml/models/model_gate_report.json` 与 `MODEL_GATE_REPORT.md`。
+
+- 证据位置：`ml/models/gate_evidence/<model_id>.json`（`--init-evidence <id>` 生成模板）；缺失证据即对应门禁失败。
+- `deployment_ready` 必须同时满足 7 条：许可证、文件完整（存在本地文件时重算 SHA-256）、引擎运行时证据、独立测试集 `verified_human` 评估、跨书写者达到门槛、速度达标、无不可接受回归；`production` 还需人工批准。
+- `user_provided_unverified`、`pseudo_label`、`verified_synthetic` 参考**绝不能**计入 `benchmark_verified`（工具硬性拒绝）。
+- 当前结果：9 个 `artifact_verified`（9 个模型文件哈希在本地全部复核通过；`handwriting-zh-specialized` 无文件/无许可证）、8 个 `runtime_verified`（公式模型仅在 Python 工具链验证，未计）、0 个 `benchmark_verified`、0 个 `deployment_ready`、0 个 `production`、2 个 `experimental`（自研 CTC-CRNN 与手写专用候选）。
+

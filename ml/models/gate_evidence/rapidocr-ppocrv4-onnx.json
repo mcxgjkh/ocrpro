@@ -1,0 +1,10 @@
+{
+  "model_id": "rapidocr-ppocrv4-onnx",
+  "runtime": {
+    "passed": true,
+    "engine": "ocrpro_core",
+    "hardware": "linux x64 CPU (ONNX Runtime 1.18.1)",
+    "reference": "AI_ITERATION_LOG.md 迭代 30/42/45：C++ 原生 det+rec 在真实样本与 8 页基准端到端运行",
+    "notes": "真实第 1 页 2.07 s；6 模型 8 页基准实测通过"
+  }
+}
