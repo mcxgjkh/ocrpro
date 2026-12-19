@@ -63,6 +63,13 @@ int main(int argc, char** argv) {
                 << " blocks: " << blocks << " reviews: " << reviews << "\n";
       return 0;
     }
+    if (cmd == "backends") {
+      for (const auto& probe : recognition::GpuBackendManager::probe_all()) {
+        std::cout << recognition::to_string(probe.provider) << "\t"
+                  << (probe.available ? "available" : "unavailable") << "\t" << probe.detail << "\n";
+      }
+      return 0;
+    }
     if (cmd == "pdf-text" && argc >= 3) {
       const auto layer = pdf::extract_text_layer_from_file(argv[2]);
       if (!layer.ok) {
@@ -89,7 +96,8 @@ int main(int argc, char** argv) {
     }
     if (cmd == "recognize" && argc >= 5) {
       const std::string out_path = argv[2];
-      std::string det_path, rec_path, title, calibration_path, model_id;
+      std::string det_path, rec_path, title, calibration_path, model_id, provider_name = "cpu";
+      bool allow_cpu_fallback = true;
       int det_max_side = 2048;
       bool det_low_memory = true;
       double det_thresh = 0.3, det_box_thresh = 0.5, det_box_expand = 0.28;
@@ -101,6 +109,8 @@ int main(int argc, char** argv) {
         else if (arg == "--title" && i + 1 < argc) title = argv[++i];
         else if (arg == "--calibration" && i + 1 < argc) calibration_path = argv[++i];
         else if (arg == "--model-id" && i + 1 < argc) model_id = argv[++i];
+        else if (arg == "--provider" && i + 1 < argc) provider_name = argv[++i];
+        else if (arg == "--no-cpu-fallback") allow_cpu_fallback = false;
         else if (arg == "--det-max-side" && i + 1 < argc) det_max_side = std::stoi(argv[++i]);
         else if (arg == "--det-low-memory" && i + 1 < argc) det_low_memory = std::stoi(argv[++i]) != 0;
         else if (arg == "--det-thresh" && i + 1 < argc) det_thresh = std::stod(argv[++i]);
@@ -110,8 +120,17 @@ int main(int argc, char** argv) {
       }
       if (det_path.empty() || rec_path.empty() || images.empty()) return usage();
       std::string error;
+      bool provider_recognized = true;
+      const recognition::ExecutionProvider provider =
+          recognition::execution_provider_from_string(provider_name, &provider_recognized);
+      if (!provider_recognized) {
+        std::cerr << "unknown provider: " << provider_name << "\n";
+        return 2;
+      }
       recognition::OnnxDetectorConfig det_config;
       det_config.model_path = det_path;
+      det_config.provider = provider;
+      det_config.allow_cpu_fallback = allow_cpu_fallback;
       det_config.max_side_len = det_max_side;
       det_config.low_memory = det_low_memory;
       det_config.thresh = det_thresh;
@@ -124,6 +143,8 @@ int main(int argc, char** argv) {
       }
       recognition::OnnxRecognitionConfig rec_config;
       rec_config.model_path = rec_path;
+      rec_config.provider = provider;
+      rec_config.allow_cpu_fallback = allow_cpu_fallback;
       if (!model_id.empty()) rec_config.model_id = model_id;
       auto recognizer = recognition::OnnxRecognitionEngine::create(rec_config, &error);
       if (!recognizer) {
@@ -139,10 +160,16 @@ int main(int argc, char** argv) {
           pipeline_config.thresholds = pipeline_config.calibrator.thresholds();
         }
       }
+      const std::string rec_backend = recognizer->backend();
+      const std::string det_provider = recognition::to_string(detector->active_provider());
+      const std::string det_fallback = detector->provider_fallback_reason();
+      if (!det_fallback.empty()) std::cerr << "warning: " << det_fallback << "\n";
       pipeline::ModelBinding models;
       models.primary = std::shared_ptr<recognition::IRecognitionEngine>(std::move(recognizer));
       std::shared_ptr<detection::ITextDetector> shared_detector(std::move(detector));
       pipeline::OcrPipeline pipeline(pipeline_config, models, shared_detector);
+      std::cout << "detector=" << pipeline.detector_id() << " provider=" << det_provider
+                << " recognizer_backend=" << rec_backend << "\n";
       odm::Document doc;
       doc.metadata.title = title.empty() ? "OCR Pro note" : title;
       doc.metadata.created_at = "1970-01-01T00:00:00Z";
@@ -157,6 +184,8 @@ int main(int argc, char** argv) {
                   << " nodes=" << doc.pages.back().nodes.size() << "\n";
         ++page_index;
       }
+      pipeline.fill_engine_info(doc);
+      doc.engine_info.fallback_reason = det_fallback;
       pipeline_config.calibrator.apply(doc, pipeline_config.thresholds);
       write_text(out_path, doc.to_json(2));
       int nodes = 0;

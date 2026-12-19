@@ -21,6 +21,10 @@ struct OnnxDetectorConfig {
   int max_side_len = 2048;
   /// Disable ORT CPU arena / memory pattern for lower retained peak RSS.
   bool low_memory = true;
+  /// Requested execution provider; CPU is used (and reported) when unavailable.
+  ExecutionProvider provider = ExecutionProvider::Cpu;
+  /// When false, creation fails instead of falling back to CPU.
+  bool allow_cpu_fallback = true;
   std::string model_id = "ppocrv4-onnx-det";
 };
 
@@ -32,6 +36,9 @@ class OnnxTextDetector : public detection::ITextDetector {
                                                   std::string* error = nullptr);
 
   std::string id() const override { return model_id_; }
+  /// Provider actually used by the loaded session (never the requested one).
+  ExecutionProvider active_provider() const;
+  const std::string& provider_fallback_reason() const;
   std::vector<detection::DetectedRegion> detect(
       const image::Image& image, const detection::TextDetectorOptions& options) const override;
 
@@ -42,6 +49,8 @@ class OnnxTextDetector : public detection::ITextDetector {
   std::string output_name_;
   std::string model_id_;
   OnnxDetectorConfig config_;
+  ExecutionProvider active_provider_ = ExecutionProvider::Cpu;
+  std::string provider_fallback_reason_;
 };
 
 }  // namespace ocrpro::recognition

@@ -71,6 +71,18 @@ OCRPRO_API int ocrpro_export_pdf(const OcrproDocument* doc, const char* output_p
  * resolved dynamically (OCRPRO_ONNXRUNTIME_LIB or library search path).
  * Returns NULL on failure and sets last error.
  */
+/*
+ * Creates the neural OCR engine with an explicit execution provider request.
+ * `provider_name` is one of cpu|cuda|tensorrt|openvino|dml|xnnpack|nnapi.
+ * When the provider is unavailable and `allow_cpu_fallback` is non-zero the engine
+ * runs on CPU; the provider actually used is recorded in the ODM `engine_info`.
+ */
+OCRPRO_API OcrproEngine* ocrpro_engine_create_onnx_ex(const char* det_model_path,
+                                                      const char* rec_model_path,
+                                                      int intra_op_threads,
+                                                      const char* provider_name,
+                                                      int allow_cpu_fallback);
+
 OCRPRO_API OcrproEngine* ocrpro_engine_create_onnx(const char* det_model_path,
                                                    const char* rec_model_path,
                                                    int intra_op_threads);

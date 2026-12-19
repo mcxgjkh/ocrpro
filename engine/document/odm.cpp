@@ -354,6 +354,12 @@ std::string Document::to_json(int indent) const {
   }
   root["pages"] = pages_json;
 
+  root["engine_info"] = {{"detector_id", engine_info.detector_id},
+                         {"recognizer_id", engine_info.recognizer_id},
+                         {"backend", engine_info.backend},
+                         {"provider", engine_info.provider},
+                         {"fallback_reason", engine_info.fallback_reason}};
+
   root["confidence_info"] = {{"calibrated", confidence_info.calibrated},
                              {"calibrator_id", confidence_info.calibrator_id},
                              {"high_count", confidence_info.high_count},
@@ -415,7 +421,7 @@ Document Document::from_json(const std::string& json_text) {
     throw std::runtime_error("no migration path from ODM major version " +
                              std::to_string(major));
   }
-  // 1.0.x is the current line; normalized to the current version after migration.
+  // 1.x is the current line; older minors are migrated forward (optional fields only).
   doc.odm_version = kOdmVersion;
 
   if (root.contains("metadata")) {
@@ -426,6 +432,15 @@ Document Document::from_json(const std::string& json_text) {
     doc.metadata.app_version = m.value("app_version", "0.1.0");
     doc.metadata.source_type = m.value("source_type", "image");
     doc.metadata.source_name = m.value("source_name", "");
+  }
+
+  if (root.contains("engine_info") && root["engine_info"].is_object()) {
+    const auto& e = root["engine_info"];
+    doc.engine_info.detector_id = e.value("detector_id", "");
+    doc.engine_info.recognizer_id = e.value("recognizer_id", "");
+    doc.engine_info.backend = e.value("backend", "");
+    doc.engine_info.provider = e.value("provider", "");
+    doc.engine_info.fallback_reason = e.value("fallback_reason", "");
   }
 
   if (root.contains("pages") && root["pages"].is_array()) {

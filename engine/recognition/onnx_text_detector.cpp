@@ -28,6 +28,8 @@ std::unique_ptr<OnnxTextDetector> OnnxTextDetector::create(const OnnxDetectorCon
   session_config.threads = config.intra_op_threads;
   session_config.disable_cpu_mem_arena = config.low_memory;
   session_config.disable_mem_pattern = config.low_memory;
+  session_config.provider = config.provider;
+  session_config.allow_cpu_fallback = config.allow_cpu_fallback;
   auto session = OnnxSession::create(config.model_path, session_config, &err);
   if (!session) {
     if (error) *error = err;
@@ -40,12 +42,20 @@ std::unique_ptr<OnnxTextDetector> OnnxTextDetector::create(const OnnxDetectorCon
     return nullptr;
   }
   std::unique_ptr<OnnxTextDetector> detector(new OnnxTextDetector());
+  detector->active_provider_ = session->active_provider();
+  detector->provider_fallback_reason_ = session->provider_fallback_reason();
   detector->session_ = std::move(session);
   detector->input_name_ = inputs[0].name;
   detector->output_name_ = outputs[0].name;
   detector->model_id_ = config.model_id;
   detector->config_ = config;
   return detector;
+}
+
+ExecutionProvider OnnxTextDetector::active_provider() const { return active_provider_; }
+
+const std::string& OnnxTextDetector::provider_fallback_reason() const {
+  return provider_fallback_reason_;
 }
 
 std::vector<detection::DetectedRegion> OnnxTextDetector::detect(

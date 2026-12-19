@@ -23,6 +23,24 @@ FONTS = {
         "sha256": "e4bca8df123ce01b104780f576ea1a58b9a5ff1662a91124b6d3180cb6c88212",
         "license": "Apache-2.0",
     },
+    "longcang": {
+        "filename": "Training/LongCang-Regular.ttf",
+        "url": "https://github.com/google/fonts/raw/main/ofl/longcang/LongCang-Regular.ttf",
+        "sha256": "e5bf2c3f24ef2327c6f136d8f73e2f9dfdf44896fdbeb35a9515f44777bb91bc",
+        "license": "OFL-1.1",
+    },
+    "caveat": {
+        "filename": "Training/Caveat[wght].ttf",
+        "url": "https://github.com/google/fonts/raw/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+        "sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+        "license": "OFL-1.1",
+    },
+    "patrickhand": {
+        "filename": "Training/PatrickHand-Regular.ttf",
+        "url": "https://github.com/google/fonts/raw/main/ofl/patrickhand/PatrickHand-Regular.ttf",
+        "sha256": "0f173b3e6cb6d1af25babf7f0057c5ac4ee11f9992b0469bb817e967ef4ad0fc",
+        "license": "OFL-1.1",
+    },
 }
 
 
@@ -38,6 +56,7 @@ def install_font(name: str, out_dir: Path) -> Path:
     spec = FONTS[name]
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / spec["filename"]
+    target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists() and sha256_file(target) == spec["sha256"]:
         return target
     part = target.with_suffix(target.suffix + ".part")

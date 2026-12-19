@@ -13,6 +13,10 @@ namespace ocrpro::recognition {
 struct OnnxRecognitionConfig {
   std::string model_path;       // PP-OCRv4 rec ONNX (metadata contains "character")
   int intra_op_threads = 0;     // 0 = runtime default
+  /// Requested execution provider; CPU is used (and reported) when unavailable.
+  ExecutionProvider provider = ExecutionProvider::Cpu;
+  /// When false, creation fails instead of falling back to CPU.
+  bool allow_cpu_fallback = true;
   std::string model_id = "ppocrv4-onnx-rec";
 };
 
@@ -38,7 +42,10 @@ class OnnxRecognitionEngine : public IRecognitionEngine {
                                                        std::string* error = nullptr);
 
   std::string id() const override { return model_id_; }
-  std::string backend() const override { return "onnxruntime"; }
+  /// Backend string recorded in ODM nodes, e.g. "onnxruntime:cpu" / "onnxruntime:cuda".
+  std::string backend() const override;
+  ExecutionProvider active_provider() const;
+  const std::string& provider_fallback_reason() const;
   bool available() const override { return session_ != nullptr && !input_name_.empty(); }
   RecognitionResponse recognize(const RecognitionRequest& request) const override;
 
@@ -49,6 +56,8 @@ class OnnxRecognitionEngine : public IRecognitionEngine {
   std::string input_name_;
   std::string output_name_;
   std::string model_id_;
+  ExecutionProvider active_provider_ = ExecutionProvider::Cpu;
+  std::string provider_fallback_reason_;
 };
 
 }  // namespace ocrpro::recognition

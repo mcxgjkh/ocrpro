@@ -1,18 +1,19 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-19 · 版本：0.2.0-dev（迭代 51；阶段性审核报告见 `STAGE_REPORT.md`；最新相关提交 CI 全部 success，真机/桌面运行未验证）
+更新时间：2026-12-19 · 版本：0.3.0-dev（第二阶段迭代 52；P0 审计见 `STAGE2_AUDIT.md`；真机/桌面/GPU 实测未验证）
 
 ## 1. 开发环境实测
 
 | 工具/能力 | 状态 | 说明 |
 | --- | --- | --- |
 | Linux 终端 / 文件读写 / Git | ✅ 可用 | Ubuntu 24.04，Git 2.43 |
-| C++20（g++ 13.3 / clang++）+ CMake 3.28 + Ninja + zlib | ✅ 可用 | 核心库、共享库、基准、73 项单测均实际构建并运行 |
+| C++20（g++ 13.3 / clang++）+ CMake 3.28 + Ninja + zlib | ✅ 可用 | 核心库、共享库、基准、77 项单测均实际构建并运行 |
 | Python 3.11 + Pillow + pypdf + python-docx + onnxruntime + rapid_latex_ocr | ✅ 可用 | 评估/样本生成/导出校验/拟合/公式/基准工具与 40 项单测 |
 | .NET SDK 6.0.301 | ✅ 可用 | `OCRPro.Core` 与其测试在 Linux 上实际构建运行（5 组测试通过） |
 | GitHub 推送与 CI | ✅ 可用 | 全部提交已推送；四条 Actions 历次修复后曾全绿，最终状态以最新提交实跑为准（无本地 Android SDK/Windows 主机） |
 | Windows 构建（CI） | 🟡 构建曾通过，ONNX 改造后修复中 | 修复 ONNX Runtime `CreateSessionW` 宽字符路径后重新验证；未做交互/真机测试 |
 | Android 构建（CI） | ✅ 已验证 | assembleDebug 成功（含 onnxruntime-android 1.22、JNI 原生引擎、模型下载校验 UI）；未做真机下载/推理验证 |
+| GPU 执行提供程序 | 🔴 无实测硬件 | Backend Manager 已实现（探测/回退/记录）；本机 CPU-only，CUDA/TensorRT/OpenVINO/DML/XNNPACK/NNAPI 全部 unavailable |
 | ONNX Runtime 推理 | 🟢 双端已接入原生引擎 | C++ det+rec（PP-OCRv4/v5/v6 ONNX）+ CTC + 版面 + 校准 + 分块接缝拼接 + 低内存会话；C ABI/JNI/PInvoke 全链路；Android 直链/断点续传模型下载、Room/WorkManager；Windows 模型注册表加载/URL 下载与运行时打包 |
 | OCR 模型文件 | 🟢 7 个可下载清单 | PP-OCRv4、v5 mobile/server、v6 tiny/small/medium、RapidLaTeXOCR（Apache-2.0/MIT，SHA-256 全核对，不入库）；手写专用、版面、深度复核仍候选 |
 | 真实手写笔记样本 | 🟡 已有 1 份 + 用户提供参考 | 8 页中英混合 PDF 本地 gitignored；`user_provided` 参考（未独立核实）下 6 模型 CER/WER：v6 small 0.222 最佳、v4 0.475 最差；仍无 `verified_human` 与框标注 |

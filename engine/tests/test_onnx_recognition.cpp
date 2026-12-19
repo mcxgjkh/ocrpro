@@ -48,7 +48,8 @@ OCRPRO_TEST(onnx_recognition_engine_reads_printed_and_real_crops_when_available)
   auto engine = OnnxRecognitionEngine::create(config, &error);
   REQUIRE(engine != nullptr);
   CHECK(engine->available());
-  CHECK_EQ(engine->backend(), std::string("onnxruntime"));
+  // Backend string carries the real execution provider, e.g. "onnxruntime:cpu".
+  CHECK(engine->backend().rfind("onnxruntime", 0) == 0);
 
   // Printed English line from the synthetic baseline (local repo testdata exists).
   const image::Image page = image::load("testdata/original/english/en_notes_01.png");

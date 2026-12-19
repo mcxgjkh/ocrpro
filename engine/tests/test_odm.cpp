@@ -101,11 +101,12 @@ Document make_sample_document() {
 OCRPRO_TEST(odm_roundtrip_preserves_all_fields) {
   const Document doc = make_sample_document();
   const std::string json_text = doc.to_json(2);
-  CHECK(json_text.find("\"odm_version\": \"1.0.0\"") != std::string::npos);
+  CHECK(json_text.find("\"odm_version\": \"1.1.0\"") != std::string::npos);
+  CHECK(json_text.find("\"engine_info\"") != std::string::npos);
   CHECK(json_text.find("今天学习了") != std::string::npos);
 
   Document parsed = Document::from_json(json_text);
-  CHECK_EQ(parsed.odm_version, std::string("1.0.0"));
+  CHECK_EQ(parsed.odm_version, std::string("1.1.0"));
   CHECK_EQ(parsed.metadata.title, std::string("物理笔记 第一页"));
   REQUIRE(parsed.pages.size() == 1);
   const Page& p = parsed.pages[0];
@@ -191,8 +192,10 @@ OCRPRO_TEST(odm_rejects_unknown_major_version) {
 }
 
 OCRPRO_TEST(odm_minimal_json_gets_defaults) {
+  // 1.0.x documents migrate forward to the current version without losing data.
   Document doc = Document::from_json(R"({"odm_version":"1.0.0"})");
-  CHECK_EQ(doc.odm_version, std::string("1.0.0"));
+  CHECK_EQ(doc.odm_version, std::string("1.1.0"));
+  CHECK(doc.engine_info.detector_id.empty());
   CHECK(doc.pages.empty());
   CHECK(!doc.export_settings.include_review_highlights);
 }

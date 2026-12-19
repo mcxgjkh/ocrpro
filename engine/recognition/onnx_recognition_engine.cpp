@@ -79,7 +79,11 @@ std::unique_ptr<OnnxRecognitionEngine> OnnxRecognitionEngine::create(
     return nullptr;
   }
   std::string err;
-  auto session = OnnxSession::create(config.model_path, config.intra_op_threads, &err);
+  OnnxSessionConfig session_config;
+  session_config.threads = config.intra_op_threads;
+  session_config.provider = config.provider;
+  session_config.allow_cpu_fallback = config.allow_cpu_fallback;
+  auto session = OnnxSession::create(config.model_path, session_config, &err);
   if (!session) {
     if (error) *error = err;
     return nullptr;
@@ -105,12 +109,24 @@ std::unique_ptr<OnnxRecognitionEngine> OnnxRecognitionEngine::create(
     return nullptr;
   }
   std::unique_ptr<OnnxRecognitionEngine> engine(new OnnxRecognitionEngine());
+  engine->active_provider_ = session->active_provider();
+  engine->provider_fallback_reason_ = session->provider_fallback_reason();
   engine->session_ = std::move(session);
   engine->alphabet_ = std::move(alphabet);
   engine->input_name_ = inputs[0].name;
   engine->output_name_ = outputs[0].name;
   engine->model_id_ = config.model_id;
   return engine;
+}
+
+std::string OnnxRecognitionEngine::backend() const {
+  return std::string("onnxruntime:") + to_string(active_provider_);
+}
+
+ExecutionProvider OnnxRecognitionEngine::active_provider() const { return active_provider_; }
+
+const std::string& OnnxRecognitionEngine::provider_fallback_reason() const {
+  return provider_fallback_reason_;
 }
 
 namespace {

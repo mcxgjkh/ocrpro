@@ -115,6 +115,11 @@ bool OnnxRuntimeLibrary::ensure_loaded(const std::string& explicit_path) {
 
 std::string OnnxRuntimeLibrary::version_string() const { return version_; }
 
+void* OnnxRuntimeLibrary::symbol(const char* name) const {
+  if (!handle_ || !name) return nullptr;
+  return library_symbol(handle_, name);
+}
+
 namespace {
 
 std::vector<OnnxIoInfo> describe_io(const OrtApi* api, OrtSession* session, bool input) {
@@ -192,45 +197,102 @@ std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path,
     return nullptr;
   }
   const OrtApi* api = lib.api();
+
+  auto build_options = [&](ExecutionProvider provider, OrtSessionOptions** out,
+                          std::string* provider_error) -> bool {
+    OrtSessionOptions* options = nullptr;
+    OrtStatus* st = api->CreateSessionOptions(&options);
+    if (st) {
+      if (provider_error) *provider_error = ort_error_text(api, st);
+      return false;
+    }
+    if (config.threads > 0) {
+      if (OrtStatus* s = api->SetIntraOpNumThreads(options, config.threads)) api->ReleaseStatus(s);
+    }
+    if (OrtStatus* s = api->SetSessionGraphOptimizationLevel(options, ORT_ENABLE_ALL)) {
+      api->ReleaseStatus(s);
+    }
+    if (config.disable_mem_pattern) {
+      if (OrtStatus* s = api->DisableMemPattern(options)) api->ReleaseStatus(s);
+    }
+    if (config.disable_cpu_mem_arena) {
+      if (OrtStatus* s = api->DisableCpuMemArena(options)) api->ReleaseStatus(s);
+    }
+    if (provider != ExecutionProvider::Cpu) {
+      std::string append_error;
+      if (!GpuBackendManager::append(api, options, provider, &append_error)) {
+        api->ReleaseSessionOptions(options);
+        if (provider_error) *provider_error = append_error;
+        return false;
+      }
+    }
+    *out = options;
+    return true;
+  };
+
+  ExecutionProvider active = config.provider;
+  std::string fallback_reason;
   OrtSessionOptions* options = nullptr;
-  OrtStatus* st = api->CreateSessionOptions(&options);
-  if (st) {
-    if (error) *error = ort_error_text(api, st);
-    return nullptr;
+  if (!build_options(active, &options, &fallback_reason)) {
+    if (active == ExecutionProvider::Cpu || !config.allow_cpu_fallback) {
+      if (error) {
+        *error = active == ExecutionProvider::Cpu
+                     ? fallback_reason
+                     : ("provider " + std::string(to_string(active)) + " unavailable: " +
+                        fallback_reason);
+      }
+      return nullptr;
+    }
+    // Requested provider is not usable in this runtime build: fall back explicitly.
+    active = ExecutionProvider::Cpu;
+    fallback_reason = "requested provider " + std::string(to_string(config.provider)) +
+                      " unavailable: " + fallback_reason;
+    if (!build_options(active, &options, &fallback_reason)) {
+      if (error) *error = fallback_reason;
+      return nullptr;
+    }
   }
-  if (config.threads > 0) {
-    if (OrtStatus* s = api->SetIntraOpNumThreads(options, config.threads)) api->ReleaseStatus(s);
-  }
-  if (OrtStatus* s = api->SetSessionGraphOptimizationLevel(options, ORT_ENABLE_ALL)) {
-    api->ReleaseStatus(s);
-  }
-  if (config.disable_mem_pattern) {
-    if (OrtStatus* s = api->DisableMemPattern(options)) api->ReleaseStatus(s);
-  }
-  if (config.disable_cpu_mem_arena) {
-    if (OrtStatus* s = api->DisableCpuMemArena(options)) api->ReleaseStatus(s);
-  }
-  OrtSession* session = nullptr;
+  auto create_session = [&](OrtSessionOptions* opts, OrtSession** out) -> std::string {
 #if defined(_WIN32)
-  // The C API maps CreateSession to CreateSessionW (wide chars) on Windows.
-  const int wide_len = MultiByteToWideChar(CP_UTF8, 0, model_path.c_str(), -1, nullptr, 0);
-  std::wstring wide_path(static_cast<size_t>(wide_len > 0 ? wide_len : 0), L'\0');
-  if (wide_len > 0) {
-    MultiByteToWideChar(CP_UTF8, 0, model_path.c_str(), -1, wide_path.data(), wide_len);
-  }
-  st = api->CreateSession(lib.env(), wide_path.c_str(), options, &session);
+    // The C API maps CreateSession to CreateSessionW (wide chars) on Windows.
+    const int wide_len = MultiByteToWideChar(CP_UTF8, 0, model_path.c_str(), -1, nullptr, 0);
+    std::wstring wide_path(static_cast<size_t>(wide_len > 0 ? wide_len : 0), L'\0');
+    if (wide_len > 0) {
+      MultiByteToWideChar(CP_UTF8, 0, model_path.c_str(), -1, wide_path.data(), wide_len);
+    }
+    OrtStatus* status = api->CreateSession(lib.env(), wide_path.c_str(), opts, out);
 #else
-  st = api->CreateSession(lib.env(), model_path.c_str(), options, &session);
+    OrtStatus* status = api->CreateSession(lib.env(), model_path.c_str(), opts, out);
 #endif
+    return status ? ort_error_text(api, status) : std::string();
+  };
+
+  OrtSession* session = nullptr;
+  std::string session_error = create_session(options, &session);
   api->ReleaseSessionOptions(options);
-  if (st) {
-    if (error) *error = ort_error_text(api, st);
+  if (!session_error.empty() && active != ExecutionProvider::Cpu && config.allow_cpu_fallback) {
+    // The provider was appended but the session could not be created (missing driver,
+    // device or kernel): retry explicitly on CPU and report the real backend.
+    fallback_reason = "session creation failed on provider " + std::string(to_string(active)) +
+                      ": " + session_error;
+    active = ExecutionProvider::Cpu;
+    OrtSessionOptions* cpu_options = nullptr;
+    std::string cpu_error;
+    if (!build_options(active, &cpu_options, &cpu_error)) {
+      if (error) *error = cpu_error;
+      return nullptr;
+    }
+    session_error = create_session(cpu_options, &session);
+    api->ReleaseSessionOptions(cpu_options);
+  }
+  if (!session_error.empty()) {
+    if (error) *error = session_error;
     return nullptr;
   }
   OrtMemoryInfo* mem_info = nullptr;
-  st = api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &mem_info);
-  if (st) {
-    if (error) *error = ort_error_text(api, st);
+  OrtStatus* mem_status = api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &mem_info);
+  if (mem_status) {
+    if (error) *error = ort_error_text(api, mem_status);
     api->ReleaseSession(session);
     return nullptr;
   }
@@ -238,6 +300,8 @@ std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path,
   wrapper->model_path_ = model_path;
   wrapper->session_ = session;
   wrapper->memory_info_ = mem_info;
+  wrapper->active_provider_ = active;
+  wrapper->provider_fallback_reason_ = fallback_reason;
   return wrapper;
 }
 

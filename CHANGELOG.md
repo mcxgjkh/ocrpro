@@ -2,6 +2,18 @@
 
 遵循 [Keep a Changelog](https://keepachangelog.com/) 风格；本项目当前处于 0.1.x 预发布阶段。
 
+## [0.3.0-dev] - 2026-12-19
+
+### Added
+
+- **GPU Backend Manager**：`ExecutionProvider`（cpu/cuda/tensorrt/openvino/dml/xnnpack/nnapi）探测、追加、显式 CPU 回退与真实后端记录；`OnnxSession::active_provider()` / `provider_fallback_reason()`；CLI `ocrpro_cli backends`、`recognize --provider <p> [--no-cpu-fallback]`；C ABI `ocrpro_engine_create_onnx_ex`。
+- **ODM 1.1.0**：新增 `engine_info`（detector_id / recognizer_id / backend / provider / fallback_reason），1.0.x 文档读入自动迁移；识别节点 `backend` 记录 `onnxruntime:<provider>`。
+- **审计**：`STAGE2_AUDIT.md`（第二阶段 P0 真实调用路径与现状清单）。
+
+### Changed
+
+- **主线路径**：`OcrPipeline` 未获得神经网络检测器时抛异常，不再静默回退 `ClassicalTextDetector`；传统检测器仅在 `PipelineConfig::allow_classical_detector = true` 时可用。
+
 ## [0.2.0-dev] - 2026-12-19
 
 ### Added

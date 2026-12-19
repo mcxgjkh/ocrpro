@@ -9,7 +9,9 @@
 namespace ocrpro::odm {
 
 /// Current ODM schema version. Minor bumps add optional fields; major bumps are breaking.
-inline constexpr const char* kOdmVersion = "1.0.0";
+/// 1.1.0 adds the optional `engine_info` block recording the real detector/recognizer
+/// and execution provider that produced the page.
+inline constexpr const char* kOdmVersion = "1.1.0";
 inline constexpr int kOdmMajor = 1;
 
 enum class BlockType : int {
@@ -150,6 +152,18 @@ struct ConfidenceInfo {
   int review_count = 0;
 };
 
+/// Records which neural engines actually produced the document (plan 6.2 / 11).
+/// Never the requested backend: the pipeline fills it from the live objects.
+struct EngineInfo {
+  std::string detector_id;
+  std::string recognizer_id;
+  /// Backend string including the execution provider, e.g. "onnxruntime:cuda".
+  std::string backend;
+  std::string provider;
+  /// Non-empty when a requested provider was unavailable and CPU ran instead.
+  std::string fallback_reason;
+};
+
 struct ExportSettings {
   /// Default false: confidence highlights never leak into exported documents.
   bool include_review_highlights = false;
@@ -166,6 +180,7 @@ struct Document {
   Metadata metadata;
   std::vector<Page> pages;
   ConfidenceInfo confidence_info;
+  EngineInfo engine_info;
   std::vector<EditRecord> edit_history;
   ExportSettings export_settings;
 

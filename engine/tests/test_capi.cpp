@@ -107,3 +107,26 @@ OCRPRO_TEST(capi_onnx_engine_end_to_end_when_available) {
   CHECK(ocrpro_engine_create_onnx(nullptr, rec, 1) == nullptr);
   CHECK(std::strlen(ocrpro_last_error()) > 0);
 }
+
+OCRPRO_TEST(capi_engine_records_real_backend_and_rejects_unknown_provider) {
+  // Unknown provider names must fail loudly instead of silently running on CPU.
+  OcrproEngine* bad = ocrpro_engine_create_onnx_ex("det.onnx", "rec.onnx", 1, "not-a-provider", 1);
+  CHECK(bad == nullptr);
+  CHECK(std::string(ocrpro_last_error()).find("unknown execution provider") != std::string::npos);
+
+  const char* det = std::getenv("OCRPRO_TEST_DET_MODEL");
+  const char* rec = std::getenv("OCRPRO_TEST_REC_MODEL");
+  const char* img = std::getenv("OCRPRO_TEST_REAL_IMAGE");
+  if (!det || !rec || !img) return;  // env-gated: needs real models
+  OcrproEngine* engine = ocrpro_engine_create_onnx_ex(det, rec, 2, "cuda", 1);
+  REQUIRE(engine != nullptr);
+  const char* paths[1] = {img};
+  OcrproDocument* doc = ocrpro_engine_process_images(engine, paths, 1, "provider test");
+  REQUIRE(doc != nullptr);
+  const std::string json = ocrpro_document_to_json(doc, 0);
+  // The recorded provider must be the one that really ran (CPU here: no CUDA build).
+  CHECK(json.find("\"engine_info\"") != std::string::npos);
+  CHECK(json.find("\"provider\": \"cpu\"") != std::string::npos);
+  ocrpro_document_destroy(doc);
+  ocrpro_engine_destroy(engine);
+}

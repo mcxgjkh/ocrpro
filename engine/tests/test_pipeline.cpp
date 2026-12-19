@@ -1,6 +1,7 @@
 #include "pipeline/pipeline.hpp"
 
 #include <cmath>
+#include <stdexcept>
 
 #include "test_framework.hpp"
 
@@ -85,6 +86,7 @@ OCRPRO_TEST(pipeline_end_to_end_builds_odm) {
       {"→ 质量越大，加速度越小", 0.30, TextKind::Chinese},
   });
   PipelineConfig config;
+  config.allow_classical_detector = true;  // unit test uses the deterministic baseline detector
   config.calibrator = confidence::Calibrator("identity-test");
   Document doc = OcrPipeline(config, {primary, nullptr})
                      .process_image(make_lines(420, 300, 4, 0.55), "物理笔记", "page0.png",
@@ -142,6 +144,7 @@ OCRPRO_TEST(pipeline_cascade_and_fallback) {
                        },
       &secondary_calls);
   PipelineConfig config;
+  config.allow_classical_detector = true;
   config.cascade_trigger_confidence = 0.80;
   PipelineStats stats;
   OcrPipeline pipe(config, {primary, secondary});
@@ -195,6 +198,7 @@ OCRPRO_TEST(pipeline_maps_coordinates_after_rotation) {
                {"第三行", 0.9, TextKind::Chinese},
            });
   PipelineConfig config;
+  config.allow_classical_detector = true;
   config.preprocess.rotate_degrees = 180.0;
   OcrPipeline pipe(config, {primary, nullptr});
   const Image img = make_lines(360, 240, 3);
@@ -232,6 +236,7 @@ OCRPRO_TEST(pipeline_tiling_produces_bounded_regions) {
   auto primary = std::make_shared<SequenceBackend>(
       "m", std::vector<SequenceBackend::Spec>(20, {"分块识别", 0.9, TextKind::Chinese}));
   PipelineConfig config;
+  config.allow_classical_detector = true;
   config.enable_tiling = true;
   config.max_tile_side = 800;
   config.tile_overlap = 64;
@@ -246,4 +251,24 @@ OCRPRO_TEST(pipeline_tiling_produces_bounded_regions) {
     CHECK(n.bbox.right() <= 1801.0);
     CHECK(n.bbox.bottom() <= 401.0);
   }
+}
+
+
+OCRPRO_TEST(pipeline_refuses_silent_classical_detector_fallback) {
+  auto primary = std::make_shared<SequenceBackend>("primary-v1", std::vector<SequenceBackend::Spec>{
+      {"文本", 0.9, TextKind::Chinese},
+  });
+  PipelineConfig config;  // allow_classical_detector stays false
+  bool threw = false;
+  try {
+    OcrPipeline pipe(config, {primary, nullptr});
+  } catch (const std::invalid_argument&) {
+    threw = true;
+  }
+  CHECK(threw);
+
+  // Explicit opt-in still works and reports the detector actually used.
+  config.allow_classical_detector = true;
+  OcrPipeline pipe(config, {primary, nullptr});
+  CHECK_EQ(pipe.detector_id(), std::string("classical-cc-v1"));
 }

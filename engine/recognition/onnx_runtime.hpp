@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "recognition/gpu_backend.hpp"
+
 // Opaque ONNX Runtime C types (we only include the C API header in the .cpp file).
 struct OrtApi;
 struct OrtEnv;
@@ -36,6 +38,11 @@ class OnnxRuntimeLibrary {
   /// Opaque OrtApi pointer cast back in onnx_runtime.cpp.
   const OrtApi* api() const { return api_; }
   OrtEnv* env() const { return env_; }
+  /// Raw library handle (dlopen/LoadLibrary) used for optional extension symbols
+  /// such as the DirectML provider factory that is not part of the C API header.
+  void* handle() const { return handle_; }
+  /// Looks up an exported symbol in the loaded runtime library (nullptr if absent).
+  void* symbol(const char* name) const;
 
  private:
   OnnxRuntimeLibrary() = default;
@@ -55,6 +62,12 @@ struct OnnxSessionConfig {
   int threads = 0;
   bool disable_cpu_mem_arena = false;
   bool disable_mem_pattern = false;
+  /// Requested execution provider; falls back to CPU when unavailable and
+  /// `allow_cpu_fallback` is true (the provider actually used is reported by
+  /// OnnxSession::active_provider()).
+  ExecutionProvider provider = ExecutionProvider::Cpu;
+  /// When false, session creation fails instead of silently running on CPU.
+  bool allow_cpu_fallback = true;
 };
 
 class OnnxSession {
@@ -81,11 +94,18 @@ class OnnxSession {
   std::string input_name(size_t index = 0) const;
   std::string output_name(size_t index = 0) const;
 
+  /// Execution provider that actually runs this session (never a wish).
+  ExecutionProvider active_provider() const { return active_provider_; }
+  /// Non-empty when a requested provider was unavailable and CPU was used instead.
+  const std::string& provider_fallback_reason() const { return provider_fallback_reason_; }
+
  private:
   OnnxSession() = default;
   std::string model_path_;
   void* session_ = nullptr;  // OrtSession*
   void* memory_info_ = nullptr;  // OrtMemoryInfo*
+  ExecutionProvider active_provider_ = ExecutionProvider::Cpu;
+  std::string provider_fallback_reason_;
 };
 
 }  // namespace ocrpro::recognition

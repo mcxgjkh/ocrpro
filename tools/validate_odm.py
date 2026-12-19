@@ -14,8 +14,12 @@ VALID_BLOCK_TYPES = {"heading", "paragraph", "list", "formula", "table", "image"
 
 def validate_odm(doc: dict) -> list[str]:
     issues: list[str] = []
-    if doc.get("odm_version") != "1.0.0":
-        issues.append(f"unexpected odm_version: {doc.get('odm_version')}")
+    version = str(doc.get("odm_version", ""))
+    if not version.startswith("1."):
+        issues.append(f"unexpected odm_version: {version}")
+    engine = doc.get("engine_info")
+    if engine is not None and not isinstance(engine, dict):
+        issues.append("engine_info must be an object when present")
     pages = doc.get("pages")
     if not isinstance(pages, list):
         return issues + ["pages must be a list"]

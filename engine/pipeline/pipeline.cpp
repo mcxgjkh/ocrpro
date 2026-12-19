@@ -89,12 +89,32 @@ std::vector<detection::DetectedRegion> detect_regions(
 
 OcrPipeline::OcrPipeline(PipelineConfig config, ModelBinding models,
                          std::shared_ptr<detection::ITextDetector> detector)
-    : config_(std::move(config)),
-      models_(std::move(models)),
-      detector_(detector ? std::move(detector) : std::make_shared<detection::ClassicalTextDetector>()) {
+    : config_(std::move(config)), models_(std::move(models)) {
   if (!models_.primary) {
     throw std::invalid_argument("OcrPipeline requires a primary recognition engine");
   }
+  if (detector) {
+    detector_ = std::move(detector);
+  } else if (config_.allow_classical_detector) {
+    detector_ = std::make_shared<detection::ClassicalTextDetector>();
+  } else {
+    throw std::invalid_argument(
+        "OcrPipeline requires a neural text detector; the classical detector is only "
+        "available with PipelineConfig::allow_classical_detector = true");
+  }
+}
+
+std::string OcrPipeline::detector_id() const { return detector_ ? detector_->id() : "none"; }
+
+void OcrPipeline::fill_engine_info(odm::Document& doc) const {
+  doc.engine_info.detector_id = detector_id();
+  doc.engine_info.recognizer_id = models_.primary ? models_.primary->id() : "";
+  doc.engine_info.backend = models_.primary ? models_.primary->backend() : "";
+  // The provider suffix is part of the backend string for ONNX engines
+  // ("onnxruntime:<provider>"); keep it in the dedicated field as well.
+  const std::string& backend = doc.engine_info.backend;
+  const size_t colon = backend.rfind(':');
+  doc.engine_info.provider = colon == std::string::npos ? backend : backend.substr(colon + 1);
 }
 
 odm::Page OcrPipeline::process_page(const image::Image& original, int page_index,
@@ -209,6 +229,7 @@ odm::Document OcrPipeline::process_image(const image::Image& original, const std
   doc.metadata.source_type = "image";
   doc.metadata.source_name = original_image;
   doc.pages.push_back(process_page(original, 0, original_image, processed_image, stats));
+  fill_engine_info(doc);
   config_.calibrator.apply(doc, config_.thresholds);
   return doc;
 }

@@ -43,6 +43,7 @@ add_library(ocrpro_core STATIC
   engine/interfaces/recognition.cpp
   engine/recognition/replay_backend.cpp
   engine/recognition/onnx_runtime.cpp
+  engine/recognition/gpu_backend.cpp
   engine/recognition/onnx_recognition_engine.cpp
   engine/recognition/onnx_text_detector.cpp
   ml/model_manager/model_registry.cpp

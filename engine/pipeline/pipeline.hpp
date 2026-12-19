@@ -32,6 +32,9 @@ struct PipelineConfig {
   int tile_overlap = 64;
   bool run_layout = true;
   std::string language_hint;
+  /// Classical (non-neural) detection is an explicit opt-in for baselines, tests and
+  /// offline fallback. The pipeline never silently substitutes it for a neural detector.
+  bool allow_classical_detector = false;
 };
 
 struct PipelineStats {
@@ -45,6 +48,9 @@ struct PipelineStats {
 /// (with optional cascade) -> layout -> confidence calibration -> ODM page.
 class OcrPipeline {
  public:
+  /// `detector` must be a neural detector (e.g. OnnxTextDetector). Passing nullptr is
+  /// only allowed when `config.allow_classical_detector` is true; otherwise the
+  /// constructor throws instead of silently degrading to the classical detector.
   OcrPipeline(PipelineConfig config, ModelBinding models,
               std::shared_ptr<detection::ITextDetector> detector = nullptr);
 
@@ -68,6 +74,12 @@ class OcrPipeline {
   PipelineConfig config_;
   ModelBinding models_;
   std::shared_ptr<detection::ITextDetector> detector_;
+
+ public:
+  /// Id of the detector actually used for every page (recorded in ODM node metadata).
+  std::string detector_id() const;
+  /// Fills `doc.engine_info` with the engines that really ran (never the requested ones).
+  void fill_engine_info(odm::Document& doc) const;
 };
 
 }  // namespace ocrpro::pipeline

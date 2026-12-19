@@ -190,6 +190,12 @@ int ocrpro_export_pdf(const OcrproDocument* doc, const char* output_path, int fi
 
 OcrproEngine* ocrpro_engine_create_onnx(const char* det_model_path, const char* rec_model_path,
                                         int intra_op_threads) {
+  return ocrpro_engine_create_onnx_ex(det_model_path, rec_model_path, intra_op_threads, "cpu", 1);
+}
+
+OcrproEngine* ocrpro_engine_create_onnx_ex(const char* det_model_path, const char* rec_model_path,
+                                           int intra_op_threads, const char* provider_name,
+                                           int allow_cpu_fallback) {
   clear_error();
   if (!det_model_path || !rec_model_path) {
     set_error("model paths are null");
@@ -197,9 +203,18 @@ OcrproEngine* ocrpro_engine_create_onnx(const char* det_model_path, const char* 
   }
   try {
     std::string error;
+    bool recognized = true;
+    const auto provider = ocrpro::recognition::execution_provider_from_string(
+        provider_name ? provider_name : "cpu", &recognized);
+    if (!recognized) {
+      set_error(std::string("unknown execution provider: ") + (provider_name ? provider_name : ""));
+      return nullptr;
+    }
     ocrpro::recognition::OnnxDetectorConfig det_config;
     det_config.model_path = det_model_path;
     det_config.intra_op_threads = intra_op_threads;
+    det_config.provider = provider;
+    det_config.allow_cpu_fallback = allow_cpu_fallback != 0;
     auto detector = ocrpro::recognition::OnnxTextDetector::create(det_config, &error);
     if (!detector) {
       set_error("detector: " + error);
@@ -208,6 +223,8 @@ OcrproEngine* ocrpro_engine_create_onnx(const char* det_model_path, const char* 
     ocrpro::recognition::OnnxRecognitionConfig rec_config;
     rec_config.model_path = rec_model_path;
     rec_config.intra_op_threads = intra_op_threads;
+    rec_config.provider = provider;
+    rec_config.allow_cpu_fallback = allow_cpu_fallback != 0;
     auto recognizer = ocrpro::recognition::OnnxRecognitionEngine::create(rec_config, &error);
     if (!recognizer) {
       set_error("recognizer: " + error);
@@ -253,6 +270,7 @@ OcrproDocument* ocrpro_engine_process_images(OcrproEngine* engine, const char* c
       auto page = engine->pipeline->process_page(image, i, image_paths[i], "");
       doc.pages.push_back(std::move(page));
     }
+    engine->pipeline->fill_engine_info(doc);
     ocrpro::confidence::Calibrator identity("identity");
     identity.apply(doc);
     auto* wrapper = new OcrproDocument();
