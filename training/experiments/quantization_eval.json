@@ -1,0 +1,56 @@
+{
+  "models": {
+    "OCRProData/Models/General/ocrpro-ctc-crnn-synthetic/0.1.0/rec.onnx": {
+      "val_hand_seen": {
+        "split": "val_hand_seen",
+        "samples": 200,
+        "cer": 0.0663,
+        "line_exact_match": 0.725,
+        "seconds": 0.89,
+        "ms_per_line": 4.47
+      },
+      "val_hand_unseen": {
+        "split": "val_hand_unseen",
+        "samples": 240,
+        "cer": 0.4177,
+        "line_exact_match": 0.1042,
+        "seconds": 1.17,
+        "ms_per_line": 4.88
+      },
+      "val_print": {
+        "split": "val_print",
+        "samples": 200,
+        "cer": 0.3072,
+        "line_exact_match": 0.05,
+        "seconds": 1.16,
+        "ms_per_line": 5.81
+      }
+    },
+    "OCRProData/Models/General/ocrpro-ctc-crnn-synthetic/0.1.0/rec_int8.onnx": {
+      "val_hand_seen": {
+        "split": "val_hand_seen",
+        "samples": 200,
+        "cer": 0.0766,
+        "line_exact_match": 0.68,
+        "seconds": 2.8,
+        "ms_per_line": 13.99
+      },
+      "val_hand_unseen": {
+        "split": "val_hand_unseen",
+        "samples": 240,
+        "cer": 0.4143,
+        "line_exact_match": 0.1083,
+        "seconds": 3.39,
+        "ms_per_line": 14.12
+      },
+      "val_print": {
+        "split": "val_print",
+        "samples": 200,
+        "cer": 0.3049,
+        "line_exact_match": 0.055,
+        "seconds": 3.42,
+        "ms_per_line": 17.11
+      }
+    }
+  }
+}

@@ -1,0 +1,213 @@
+"""CTC training / finetuning loop with checkpointing, early stopping and JSONL logs.
+
+Implements the capabilities required by plan 5.4: initialization, pretrained weight
+loading, layer freezing, full finetuning, learning-rate scheduling, mixed precision
+(when a CUDA device is present), checkpoint saving, training logs, validation
+evaluation, early stopping and experiment comparison.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader
+
+from training.datasets.torch_dataset import NUM_CLASSES, LineDataset, collate
+from training.models.ctc_crnn import CtcCrnn, count_parameters
+
+
+@dataclass
+class TrainConfig:
+    experiment: str = "experiment"
+    data_root: str = "OCRProData/TrainingData/handwriting_v1"
+    train_split: str = "pretrain_train"
+    val_splits: list[str] = field(default_factory=lambda: ["val_print"])
+    epochs: int = 10
+    batch_size: int = 16
+    lr: float = 1e-3
+    weight_decay: float = 1e-4
+    hidden: int = 192
+    freeze_backbone: bool = False
+    init_checkpoint: str = ""
+    lr_schedule: str = "cosine"  # cosine | step | none
+    warmup_epochs: int = 0
+    early_stopping_patience: int = 4
+    grad_clip: float = 5.0
+    seed: int = 20261219
+    num_threads: int = 0
+    amp: bool = True  # only effective on CUDA
+    out_dir: str = "OCRProData/TrainingRuns"
+
+
+def greedy_decode(logits: torch.Tensor, index_to_char: list[str]) -> list[str]:
+    """CTC greedy decode of [N, T, C] logits (blank index 0)."""
+    best = logits.argmax(dim=2).cpu().numpy()
+    texts = []
+    for row in best:
+        chars = []
+        previous = 0
+        for idx in row:
+            if idx != 0 and idx != previous:
+                chars.append(index_to_char[idx] if idx < len(index_to_char) else "")
+            previous = idx
+        texts.append("".join(chars))
+    return texts
+
+
+def edit_distance(a: str, b: str) -> int:
+    if len(a) < len(b):
+        a, b = b, a
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def build_index_to_char() -> list[str]:
+    from training.datasets.synthetic_lines import CHARS
+    return [""] + list(CHARS) + [" "]
+
+
+@torch.no_grad()
+def evaluate(model: nn.Module, loader: DataLoader, device: torch.device,
+             index_to_char: list[str]) -> dict:
+    model.eval()
+    total_chars = total_edits = 0
+    exact = samples = 0
+    for images, targets, lengths, texts in loader:
+        logits = model(images.to(device))
+        preds = greedy_decode(logits, index_to_char)
+        for pred, ref in zip(preds, texts):
+            samples += 1
+            ref_n = ref.replace(" ", "")
+            pred_n = pred.replace(" ", "")
+            total_chars += len(ref_n)
+            total_edits += edit_distance(ref_n, pred_n)
+            if pred_n == ref_n:
+                exact += 1
+    return {
+        "samples": samples,
+        "cer": round(total_edits / total_chars, 4) if total_chars else None,
+        "line_exact_match": round(exact / samples, 4) if samples else None,
+        "ref_chars": total_chars,
+    }
+
+
+def run_training(config: TrainConfig) -> dict:
+    torch.manual_seed(config.seed)
+    if config.num_threads > 0:
+        torch.set_num_threads(config.num_threads)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    use_amp = bool(config.amp and device.type == "cuda")
+
+    root = Path(config.data_root)
+    train_ds = LineDataset(root, config.train_split)
+    train_loader = DataLoader(train_ds, batch_size=config.batch_size, shuffle=True,
+                              collate_fn=collate, num_workers=0, drop_last=False)
+    val_loaders = {split: DataLoader(LineDataset(root, split), batch_size=config.batch_size,
+                                     shuffle=False, collate_fn=collate)
+                   for split in config.val_splits}
+
+    model = CtcCrnn(NUM_CLASSES, hidden=config.hidden).to(device)
+    if config.init_checkpoint:
+        state = torch.load(config.init_checkpoint, map_location="cpu")
+        model.load_state_dict(state["model"])
+    if config.freeze_backbone:
+        model.freeze_backbone(True)
+
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(trainable, lr=config.lr, weight_decay=config.weight_decay)
+    if config.lr_schedule == "cosine":
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=config.epochs)
+    elif config.lr_schedule == "step":
+        scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=max(1, config.epochs // 3),
+                                                    gamma=0.3)
+    else:
+        scheduler = None
+    criterion = nn.CTCLoss(blank=0, zero_infinity=True)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
+    out_dir = Path(config.out_dir) / config.experiment
+    out_dir.mkdir(parents=True, exist_ok=True)
+    log_path = out_dir / "train_log.jsonl"
+    index_to_char = build_index_to_char()
+
+    history = []
+    best = {"cer": float("inf"), "epoch": -1}
+    patience = 0
+    started = time.time()
+    for epoch in range(config.epochs):
+        model.train()
+        epoch_loss = 0.0
+        batches = 0
+        epoch_start = time.time()
+        for images, targets, lengths, _ in train_loader:
+            images = images.to(device)
+            targets = targets.to(device)
+            optimizer.zero_grad(set_to_none=True)
+            with torch.amp.autocast("cuda", enabled=use_amp):
+                logits = model(images)
+                log_probs = logits.log_softmax(dim=2).permute(1, 0, 2)  # [T, N, C]
+                input_lengths = torch.full((images.shape[0],), logits.shape[1], dtype=torch.long)
+                loss = criterion(log_probs, targets, input_lengths, lengths)
+            scaler.scale(loss).backward()
+            if config.grad_clip > 0:
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(trainable, config.grad_clip)
+            scaler.step(optimizer)
+            scaler.update()
+            epoch_loss += float(loss.item())
+            batches += 1
+        if scheduler is not None:
+            scheduler.step()
+        metrics = {split: evaluate(model, loader, device, index_to_char)
+                   for split, loader in val_loaders.items()}
+        primary_split = config.val_splits[0]
+        primary_cer = metrics[primary_split]["cer"]
+        record = {
+            "epoch": epoch,
+            "loss": round(epoch_loss / max(1, batches), 5),
+            "lr": round(optimizer.param_groups[0]["lr"], 8),
+            "seconds": round(time.time() - epoch_start, 2),
+            "val": metrics,
+        }
+        history.append(record)
+        with open(log_path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        checkpoint = {"model": model.state_dict(), "config": asdict(config), "epoch": epoch,
+                      "num_classes": NUM_CLASSES}
+        torch.save(checkpoint, out_dir / "last.pt")
+        if primary_cer is not None and primary_cer < best["cer"]:
+            best = {"cer": primary_cer, "epoch": epoch}
+            torch.save(checkpoint, out_dir / "best.pt")
+            patience = 0
+        else:
+            patience += 1
+            if config.early_stopping_patience and patience >= config.early_stopping_patience:
+                break
+
+    summary = {
+        "experiment": config.experiment,
+        "device": str(device),
+        "amp": use_amp,
+        "parameters": count_parameters(model),
+        "trainable_parameters": sum(p.numel() for p in trainable),
+        "train_samples": len(train_ds),
+        "epochs_run": len(history),
+        "best": best,
+        "final": history[-1] if history else None,
+        "elapsed_s": round(time.time() - started, 2),
+        "config": asdict(config),
+        "history": history,
+    }
+    (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1),
+                                          encoding="utf-8")
+    return summary

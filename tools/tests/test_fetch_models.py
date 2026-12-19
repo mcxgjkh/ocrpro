@@ -12,8 +12,8 @@ import threading  # noqa: E402
 from http.server import BaseHTTPRequestHandler, HTTPServer  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from fetch_models import (install_from_urls, install_from_wheel, load_registry,  # noqa: E402
-                          sha256_file)
+from fetch_models import (has_direct_urls, install_from_urls, install_from_wheel,  # noqa: E402
+                          load_registry, sha256_file)
 
 
 class FetchModelsTest(unittest.TestCase):
@@ -135,6 +135,16 @@ class UrlInstallTest(unittest.TestCase):
                 install_from_urls(model, root)
             self.assertFalse((root / "General" / "u2" / "1.0" / "m.onnx").exists())
             self.assertFalse((root / "General" / "u2" / "1.0" / "m.onnx.part").exists())
+
+    def test_local_only_model_is_registered_but_not_downloadable(self):
+        reg = load_registry()
+        model = next(m for m in reg["models"] if m["id"] == "ocrpro-ctc-crnn-synthetic")
+        self.assertTrue(model["local_only"])
+        self.assertEqual(model["status"], "experimental")
+        self.assertEqual(len(model["files"]), 1)
+        self.assertEqual(len(model["files"][0]["sha256"]), 64)
+        self.assertNotIn("url", model["files"][0])
+        self.assertFalse(has_direct_urls(model))
 
     def test_registry_v5_v6_manifests_verified(self):
         reg = load_registry()

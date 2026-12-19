@@ -505,6 +505,57 @@
       "vram_mb": 0,
       "status": "candidate",
       "notes": "Oct 2026 实测：encoder+decoder+image_resizer 共约 170 MiB；合成公式 'E = mc^2' 输出 'E=m c^{2}'，复杂分式存在字符混淆（a 误识为 partial），未做公式准确率统计。通过 tools/formula_ocr.py 为 ODM Formula 块填 formula_latex，DOCX 导出转 OMML。"
+    },
+    {
+      "id": "ocrpro-ctc-crnn-synthetic",
+      "name": "OCR Pro 自研 CTC-CRNN 识别模型（合成数据训练）",
+      "version": "0.1.0",
+      "category": "ChineseHandwriting",
+      "files": [
+        {
+          "name": "rec.onnx",
+          "size_bytes": 9816774,
+          "sha256": "0255a99922e80ef35a72108221b778e8401c47d40c32cbf4eeef4f5a28d23d7b"
+        }
+      ],
+      "local_only": true,
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "scenarios": [
+        "handwriting_style_synthetic"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "windows",
+        "android",
+        "linux"
+      ],
+      "hardware": [
+        "cpu"
+      ],
+      "source_url": "training/export/export_onnx.py",
+      "license": "AGPL-3.0-only",
+      "license_checked": true,
+      "license_notes": "项目自研权重，随仓库以 AGPL-3.0-only 发布；训练数据由 OFL-1.1 字体渲染生成，字体本身不随模型分发。",
+      "training_data": "synthetic_handwriting_v1（印刷域 3000 行 + 手写风格域 3000 行；LongCang/Caveat/PatrickHand 训练，MaShanZheng/ZhiMangXing/Kalam 留出评估）",
+      "input_format": "NCHW float32 [N,3,48,W]，(v/127.5)-1 归一化，W 动态",
+      "output_format": "[N,T,C] logits，C=220（blank + 218 字符 + space），内嵌 character 元数据",
+      "accuracy": {
+        "dataset": "synthetic_handwriting_v1 val_hand_seen (verified_synthetic)",
+        "cer": 0.0663,
+        "wer": -1.0,
+        "samples": 200
+      },
+      "speed": {
+        "hardware": "linux x64 CPU (sandbox)",
+        "ms_per_page": -1.0
+      },
+      "memory_mb": 0,
+      "vram_mb": 0,
+      "status": "experimental",
+      "notes": "实验模型：仅合成数据训练与验证，val_hand_unseen CER 0.4177、val_print CER 0.3072（微调后遗忘）。不得作为生产模型，也不得引用为真实手写准确率。由 training/export/export_onnx.py 生成，需本地训练后安装（local_only）。"
     }
   ]
 }

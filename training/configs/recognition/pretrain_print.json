@@ -1,0 +1,18 @@
+{
+  "experiment": "pretrain_print_v1",
+  "data_root": "OCRProData/TrainingData/handwriting_v1",
+  "train_split": "pretrain_train",
+  "val_splits": [
+    "val_print"
+  ],
+  "epochs": 40,
+  "batch_size": 24,
+  "lr": 0.0015,
+  "weight_decay": 0.0001,
+  "hidden": 192,
+  "freeze_backbone": false,
+  "lr_schedule": "cosine",
+  "early_stopping_patience": 10,
+  "seed": 20261219,
+  "num_threads": 5
+}

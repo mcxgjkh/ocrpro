@@ -4,6 +4,13 @@
 
 ## [0.3.0-dev] - 2026-12-19
 
+### Added (P2)
+
+- **训练工程**：`training/`（合成数据集构建与按书写者隔离、CTC-CRNN 模型、训练/微调/评估/导出/量化脚本、预标注与人工复核工具、9 项单测）。
+- **真实微调实验**：印刷域预训练 → 手写风格域微调 → 冻结对照；导出 ONNX 并通过 Python/ORT/C++ 一致性验证；动态 INT8 量化评估（不采用）。
+- **模型注册表**：新增 `ocrpro-ctc-crnn-synthetic`（`status=experimental`、`local_only`）。
+- **文档**：`DEEP_LEARNING_TRAINING.md`、`MODEL_EXPERIMENT_LOG.md`、`NEURAL_NETWORK_STRATEGY.md`。
+
 ### Added (P1)
 
 - **语言路由**：`engine/language/language_router`（脚本统计与 zh/en/mixed 判定，提示不能推翻文本）；管线支持按语言绑定专用识别模型，模型分歧时降低置信度并保留原图区域。

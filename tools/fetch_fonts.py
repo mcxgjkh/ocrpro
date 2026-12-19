@@ -35,6 +35,24 @@ FONTS = {
         "sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
         "license": "OFL-1.1",
     },
+    "mashanzheng": {
+        "filename": "Training/MaShanZheng-Regular.ttf",
+        "url": "https://github.com/google/fonts/raw/main/ofl/mashanzheng/MaShanZheng-Regular.ttf",
+        "sha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+        "license": "OFL-1.1",
+    },
+    "zhimangxing": {
+        "filename": "Training/ZhiMangXing-Regular.ttf",
+        "url": "https://github.com/google/fonts/raw/main/ofl/zhimangxing/ZhiMangXing-Regular.ttf",
+        "sha256": "644e0cae9b40f0b10ab729a01bd32032e3973bac22be3dccae01bf6ae7fde969",
+        "license": "OFL-1.1",
+    },
+    "kalam": {
+        "filename": "Training/Kalam-Regular.ttf",
+        "url": "https://github.com/google/fonts/raw/main/ofl/kalam/Kalam-Regular.ttf",
+        "sha256": "57cecb63d4608019371954274ae1d8c397764debd5b19d4a33c1efa4dc923c0b",
+        "license": "OFL-1.1",
+    },
     "patrickhand": {
         "filename": "Training/PatrickHand-Regular.ttf",
         "url": "https://github.com/google/fonts/raw/main/ofl/patrickhand/PatrickHand-Regular.ttf",

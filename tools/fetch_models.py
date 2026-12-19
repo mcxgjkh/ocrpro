@@ -192,11 +192,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.model == "list":
         for m in registry.get("models", []):
             total = sum(int(f.get("size_bytes", 0)) for f in m.get("files", []))
-            kind = "url" if has_direct_urls(m) else ("wheel" if m.get("files") else "candidate")
+            kind = ("local" if m.get("local_only") else
+                    "url" if has_direct_urls(m) else ("wheel" if m.get("files") else "candidate"))
             print(f"{m.get('id'):26s} {m.get('version'):8s} {m.get('category'):18s} "
                   f"{total/1048576:7.1f} MiB  {kind:9s} license_checked={m.get('license_checked')}")
         return 0
     model = find_model(registry, args.model)
+    if model.get("local_only"):
+        print(f"{model['id']} is a locally trained artifact (local_only=true). "
+              f"Produce it with training/export/export_onnx.py; it is not downloadable.")
+        return 1
     try:
         if args.wheel:
             result = install_from_wheel(Path(args.wheel), model, Path(args.out))

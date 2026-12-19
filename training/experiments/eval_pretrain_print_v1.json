@@ -1,0 +1,23 @@
+{
+  "checkpoint": "OCRProData/TrainingRuns/pretrain_print_v1/best.pt",
+  "splits": {
+    "val_print": {
+      "samples": 200,
+      "cer": 0.0,
+      "line_exact_match": 1.0,
+      "ref_chars": 2158
+    },
+    "val_hand_seen": {
+      "samples": 200,
+      "cer": 0.9483,
+      "line_exact_match": 0.0,
+      "ref_chars": 2127
+    },
+    "val_hand_unseen": {
+      "samples": 240,
+      "cer": 0.9338,
+      "line_exact_match": 0.0,
+      "ref_chars": 2660
+    }
+  }
+}

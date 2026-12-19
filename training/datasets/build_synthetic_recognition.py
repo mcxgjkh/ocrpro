@@ -30,26 +30,39 @@ PRINT_FONT = "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc"
 NOTO_INDEX = 2  # Simplified Chinese face inside the TTC
 
 SPLIT_SPECS = [
-    # name, count, domain, modes, augment
-    ("pretrain_train", 700, "print", ("zh", "en", "mixed"), False),
-    ("finetune_train", 600, "handwriting", ("zh", "en", "mixed"), True),
-    ("val_print", 100, "print", ("zh", "en", "mixed"), False),
-    ("val_hand", 160, "handwriting", ("zh", "en", "mixed"), True),
+    # name, count, domain, modes, augment, writer_group
+    ("pretrain_train", 3000, "print", ("zh", "en", "mixed"), False, "print"),
+    ("finetune_train", 3000, "handwriting", ("zh", "en", "mixed"), True, "train_writers"),
+    ("val_print", 200, "print", ("zh", "en", "mixed"), False, "print"),
+    ("val_hand_seen", 200, "handwriting", ("zh", "en", "mixed"), True, "train_writers"),
+    # Held-out writers: never used for training, so this measures writer generalization.
+    ("val_hand_unseen", 240, "handwriting", ("zh", "en", "mixed"), True, "heldout_writers"),
 ]
 
 
 def font_specs(fonts_root: Path) -> dict[str, FontSpec]:
+    training = fonts_root / "Training"
     return {
         "print": FontSpec(PRINT_FONT, NOTO_INDEX, "NotoSerifCJK", False),
-        "longcang": FontSpec(str(fonts_root / "Training" / "LongCang-Regular.ttf"), 0, "LongCang", True),
-        "caveat": FontSpec(str(fonts_root / "Training" / "Caveat[wght].ttf"), 0, "Caveat", True),
-        "patrick": FontSpec(str(fonts_root / "Training" / "PatrickHand-Regular.ttf"), 0, "PatrickHand", True),
+        # training writers
+        "longcang": FontSpec(str(training / "LongCang-Regular.ttf"), 0, "LongCang", True),
+        "caveat": FontSpec(str(training / "Caveat[wght].ttf"), 0, "Caveat", True),
+        "patrick": FontSpec(str(training / "PatrickHand-Regular.ttf"), 0, "PatrickHand", True),
+        # held-out writers (evaluation only)
+        "mashanzheng": FontSpec(str(training / "MaShanZheng-Regular.ttf"), 0, "MaShanZheng", True),
+        "zhimangxing": FontSpec(str(training / "ZhiMangXing-Regular.ttf"), 0, "ZhiMangXing", True),
+        "kalam": FontSpec(str(training / "Kalam-Regular.ttf"), 0, "Kalam", True),
     }
 
 
-def pick_font(mode: str, domain: str, rng: np.random.Generator, specs: dict[str, FontSpec]) -> FontSpec:
+def pick_font(mode: str, domain: str, rng: np.random.Generator, specs: dict[str, FontSpec],
+              writer_group: str = "train_writers") -> FontSpec:
     if domain == "print":
         return specs["print"]
+    if writer_group == "heldout_writers":
+        if mode == "en":
+            return specs["kalam"]
+        return specs["mashanzheng"] if rng.random() < 0.5 else specs["zhimangxing"]
     if mode == "en":
         return specs["caveat"] if rng.random() < 0.5 else specs["patrick"]
     return specs["longcang"]
@@ -64,14 +77,14 @@ def detect_mode(text: str) -> str:
 def build(out_dir: Path, manifest_copy: Path | None, fonts_root: Path, seed: int) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     specs = font_specs(fonts_root)
-    for required in ("print", "longcang", "caveat", "patrick"):
+    for required in ("print", "longcang", "caveat", "patrick", "mashanzheng", "zhimangxing", "kalam"):
         if not Path(specs[required].path).is_file():
             raise FileNotFoundError(f"font missing: {specs[required].path}")
     rng = np.random.default_rng(seed)
     seen: set[str] = set()
     entries = []
     started = time.perf_counter()
-    for split, count, domain, modes, augment in SPLIT_SPECS:
+    for split, count, domain, modes, augment, writer_group in SPLIT_SPECS:
         # Keep drawing mode tags and text unique across all splits.
         split_rng = np.random.default_rng(seed + abs(hash(split)) % 100003)
         texts = unique_texts(split_rng, count, modes, seen)
@@ -79,7 +92,7 @@ def build(out_dir: Path, manifest_copy: Path | None, fonts_root: Path, seed: int
         img_dir.mkdir(parents=True, exist_ok=True)
         for i, text in enumerate(texts):
             mode = detect_mode(text)
-            font = pick_font(mode, domain, split_rng, specs)
+            font = pick_font(mode, domain, split_rng, specs, writer_group)
             image = render_line(text, font, split_rng, augment=augment)
             rel = f"images/{split}/{split}_{i:04d}.png"
             path = out_dir / rel
@@ -91,6 +104,7 @@ def build(out_dir: Path, manifest_copy: Path | None, fonts_root: Path, seed: int
                 "domain": domain,
                 "mode": mode,
                 "font": font.label,
+                "writer_group": writer_group,
                 "text": text,
                 "image": rel,
                 "width": image.width,
@@ -106,6 +120,13 @@ def build(out_dir: Path, manifest_copy: Path | None, fonts_root: Path, seed: int
         "character_metadata": metadata_character(),
         "images": len(entries),
         "splits": {split: sum(1 for e in entries if e["split"] == split) for split, *_ in SPLIT_SPECS},
+        "writer_groups": {
+            "train_writers": ["LongCang", "Caveat", "PatrickHand"],
+            "heldout_writers": ["MaShanZheng", "ZhiMangXing", "Kalam"],
+            "print": ["NotoSerifCJK"],
+        },
+        "leakage_policy": ("Texts are unique across splits; held-out writer fonts never appear in "
+                           "training splits, so val_hand_unseen measures writer generalization."),
         "elapsed_s": round(time.perf_counter() - started, 2),
         "samples": entries,
     }
