@@ -58,10 +58,10 @@ public sealed partial class MainWindow : Window
                 Height = Math.Max(1, node.Height),
                 StrokeThickness = selected ? 4 : 2,
                 Stroke = new SolidColorBrush(selected
-                    ? Windows.UI.ColorHelper.FromArgb(204, 21, 101, 192)
-                    : Windows.UI.ColorHelper.FromArgb(255, 230, 81, 0)),
+                    ? Microsoft.UI.ColorHelper.FromArgb(204, 21, 101, 192)
+                    : Microsoft.UI.ColorHelper.FromArgb(255, 230, 81, 0)),
                 Fill = selected
-                    ? new SolidColorBrush(Windows.UI.ColorHelper.FromArgb(40, 21, 101, 192))
+                    ? new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(40, 21, 101, 192))
                     : null,
             };
             Canvas.SetLeft(rect, node.X);

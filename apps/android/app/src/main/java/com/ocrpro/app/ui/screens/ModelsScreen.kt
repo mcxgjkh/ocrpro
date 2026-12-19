@@ -24,7 +24,7 @@ import com.ocrpro.app.data.ModelInstaller
 @Composable
 fun ModelsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    var statuses by remember {
+    val statuses = remember {
         mutableStateMapOf<String, String>().apply {
             ModelInstaller.options.forEach { option ->
                 put(
