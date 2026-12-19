@@ -21,7 +21,7 @@
 | H4 | PDF 使用非嵌入 CID 字体 STSong-Light（依赖阅读器 CJK 字体替换） | 部分无 CJK 字体的阅读器可能显示异常；文字提取已验证正常 | 未解决（计划嵌入 TrueType 并子集化） |
 | H5 | DOCX/PDF 中图片块仅为占位文本，未嵌入原图裁剪区域 | 图文混排页面丢失图片内容 | 未解决 |
 | H6 | Android 文档库使用 JSON 文件，未接入 Room/SQLite；无 WorkManager 后台任务 | 大数据量检索/后台续跑能力不足 | 未解决 |
-| H7 | Android 模型下载、进度、断点续传、SHA 校验 UI 未实现（仅 C++/C# 核心能力） | Android 端无法实际获取模型 | 未解决 |
+| H7 | Android 模型下载/校验 UI 仍未接入；桌面/脚本侧可用 `tools/fetch_models.py`（PyPI+注册表 SHA-256+原子安装）与 .NET `ModelDownloadService` | Android 端无法在应用内获取模型 | 部分解决 |
 | H8 | 置信度生产参数为 identity，未做真实模型拟合并验证黄色提醒查准/查全 | 黄色提醒阈值可能不合适 | 未解决 |
 
 ## 中（体验/质量）
