@@ -64,15 +64,18 @@ LD_LIBRARY_PATH=$PWD/build:/tmp/ort/lib dotnet run --project apps/windows/tests/
 
 ## 6. CI 验证（GitHub Actions）
 
-| 工作流 | 运行 | 结果 |
+| 工作流 | 最近运行 | 结果 |
 | --- | --- | --- |
-| Core Engine CI | #52 `fbb2793` | 见后续回填 |
-| Android CI | #52 `fbb2793` | 见后续回填 |
-| Windows CI | #50 `fbb2793`（修复 `M_PI`） | 见后续回填 |
+| Core Engine CI | #53 `4b1df82` | ✅ success |
+| Windows CI | #51 `4b1df82` | ✅ success（#44–#50 曾失败：`M_PI` 未定义 + `EnableProfiling` 需宽字符，均由 `fbb2793`/`4b1df82` 修复） |
+| Android CI | #53 `4b1df82` | ⏳ in_progress（#51/#52 已 success；本轮后续回填） |
 | Python Tools CI | #24 `4128789` | ✅ success（最近一次含 Python 改动的提交） |
 | Training CI | #3 `c5428e8` | ✅ success |
 
-> 回填说明：CI 需数十秒到数分钟完成；完成后的实际结论将追加到本节并在提交日志中记录，未完成前不写成通过。
+修复记录：
+- `fbb2793`：`formula_recognizer.cpp` 用 `M_PI`（MSVC 默认不定义）→ 改为本地 `constexpr double kPi` 并补 `<cstddef>`。
+- `4b1df82`：`onnx_runtime.cpp` 的 `EnableProfiling` 第二参数为 `ORTCHAR_T*`（Windows 下 `wchar_t*`），UTF-8 `c_str()` 编译失败 → 按 `CreateSession` 同样用 `MultiByteToWideChar` 转宽字符。
+- 说明：只修复 CI 暴露的 Windows 可编译性问题；Windows 原生 DLL/桌面运行验收仍按计划留到最终阶段。
 
 ## 7. 本轮结论
 
