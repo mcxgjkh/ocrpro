@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <fstream>
 #include <regex>
@@ -70,11 +71,12 @@ double kernel_value(ResampleKernel kernel, double x) {
     const double ax = x < 0 ? -x : x;
     return ax < 1.0 ? 1.0 - ax : 0.0;
   }
-  // Lanczos-3
+  // Lanczos-3 (own pi constant: M_PI is not defined by MSVC without _USE_MATH_DEFINES)
+  constexpr double kPi = 3.14159265358979323846;
   if (x < -3.0 || x >= 3.0) return 0.0;
   auto sinc = [](double v) {
     if (v == 0.0) return 1.0;
-    const double p = v * M_PI;
+    const double p = v * kPi;
     return std::sin(p) / p;
   };
   return sinc(x) * sinc(x / 3.0);
