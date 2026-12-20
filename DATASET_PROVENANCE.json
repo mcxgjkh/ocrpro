@@ -1,0 +1,71 @@
+{
+ "schema_version": 1,
+ "updated_at": "2026-12-20T12:31:10+00:00",
+ "datasets": {
+  "casia-hwdb1.1": {
+   "official_url": "https://nlpr.ia.ac.cn/databases/handwriting/Download.html",
+   "downloaded_at": "2026-12-20",
+   "license_id": "CASIA-HWDB-ACADEMIC",
+   "sha256_source": "datasets/registry/downloaded.yaml (computed on download)",
+   "converted": {
+    "manifest": "datasets/converted/casia-hwdb1.1/1.1/",
+    "samples": 1172907,
+    "converter": "tools/convert_casia.py gnt --lazy",
+    "splits": "datasets/converted/casia-hwdb1.1/1.1/splits/split_report.json"
+   }
+  },
+  "casia-hwdb2.0": {
+   "official_url": "https://nlpr.ia.ac.cn/databases/handwriting/Download.html",
+   "downloaded_at": "2026-12-20",
+   "license_id": "CASIA-HWDB-ACADEMIC",
+   "converted": {
+    "manifest": "datasets/converted/casia-hwdb2.0/2.0/",
+    "samples": 19161
+   }
+  },
+  "casia-hwdb2.1": {
+   "official_url": "https://nlpr.ia.ac.cn/databases/handwriting/Download.html",
+   "downloaded_at": "2026-12-20",
+   "license_id": "CASIA-HWDB-ACADEMIC",
+   "converted": {
+    "manifest": "datasets/converted/casia-hwdb2.1/2.1/",
+    "samples": 16982
+   }
+  },
+  "casia-hwdb2.2": {
+   "official_url": "https://nlpr.ia.ac.cn/databases/handwriting/Download.html",
+   "downloaded_at": "2026-12-20",
+   "license_id": "CASIA-HWDB-ACADEMIC",
+   "converted": {
+    "manifest": "datasets/converted/casia-hwdb2.2/2.2/",
+    "samples": 12767
+   }
+  },
+  "iam-line-teklia": {
+   "official_url": "https://huggingface.co/datasets/Teklia/IAM-line",
+   "actual_download": "hf-mirror.com (user-provided channel; official FKI unreachable)",
+   "downloaded_at": "2026-12-20T12:31:10+00:00",
+   "license_id": "IAM-ACADEMIC-VIA-TEKLIA",
+   "files_sha256": {
+    "train.parquet": "c9a8f3192f1ac13c54bd900b3e9dcfa9351060b852b0a95e4dff1cf7dd713c89",
+    "validation.parquet": "2d197f94c94fe27a8279a3c4e79e3f84cff7afdff2cf617110976595962f6fab",
+    "test.parquet": "589e05a7db328287d380f33ebc566ebba43baf9f879eb7e102b2706a4212f61b"
+   },
+   "converted": {
+    "manifest": "datasets/converted/iam-line-teklia/1.0/{split}/manifest.jsonl",
+    "samples": 10373,
+    "converter": "tools/convert_iam.py@stage5",
+    "charset_coverage": "100% (0 unknown chars vs classroom_notes@1.1)"
+   }
+  }
+ },
+ "duplication_audit": {
+  "cross_dataset": "HWDB writer-id namespaces (numeric prefixes) disjoint from IAM split-based ids; no shared pages possible (different corpora)",
+  "within_dataset": "each converted manifest dedupes by sample_id (merge_manifests rejects duplicates); HWDB2.0-2.2 writer overlap checked at merge time (audit ok)",
+  "synthetic_vs_real": "synthetic_handwriting_v1 never mixed into real manifests; reported separately"
+ },
+ "weight_release_policy": {
+  "CASIA-HWDB-ACADEMIC": "weights_not_cleared",
+  "IAM-ACADEMIC-VIA-TEKLIA": "weights_not_cleared"
+ }
+}

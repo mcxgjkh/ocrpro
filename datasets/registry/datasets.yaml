@@ -248,3 +248,43 @@ datasets:
   notes: 'BLOCKED: application form + publications; CC BY-NC-ND 4.0 (non-commercial,
     no derivative distribution). Online trajectories only; weights publication not
     permitted without explicit clearance.'
+- id: iam-line-teklia
+  name: IAM Handwriting line-level (Teklia/IAM-line republication)
+  version: '1.0'
+  modality: offline_image
+  sample_type: text_line
+  languages:
+  - en
+  official_page: https://huggingface.co/datasets/Teklia/IAM-line
+  license_id: IAM-ACADEMIC-VIA-TEKLIA
+  access_mode: mirror_direct_download
+  requires_application: false
+  stats:
+    lines: 10373
+    train: 6482
+    validation: 976
+    test: 2915
+    distinct_chars: 78
+  files:
+  - name: train.parquet
+    bytes: 167218165
+    split: train
+    sha256: c9a8f3192f1ac13c54bd900b3e9dcfa9351060b852b0a95e4dff1cf7dd713c89
+    url: https://hf-mirror.com/datasets/Teklia/IAM-line/resolve/main/data/train.parquet
+  - name: validation.parquet
+    bytes: 24747019
+    split: validation
+    sha256: 2d197f94c94fe27a8279a3c4e79e3f84cff7afdff2cf617110976595962f6fab
+    url: https://hf-mirror.com/datasets/Teklia/IAM-line/resolve/main/data/validation.parquet
+  - name: test.parquet
+    bytes: 73604748
+    split: test
+    sha256: 589e05a7db328287d380f33ebc566ebba43baf9f879eb7e102b2706a4212f61b
+    url: https://hf-mirror.com/datasets/Teklia/IAM-line/resolve/main/data/test.parquet
+  storage: datasets/download/iam-line
+  writer_id_policy: parquet contains no writer ids; relies on publisher-preserved
+    official writer-independent splits (recorded; per-writer metrics unavailable for
+    IAM)
+  notes: Converted via tools/convert_iam.py to unified JSONL; charset coverage 100%
+    (0 unknown chars vs classroom_notes@1.1); test split designated LOCKED evaluation
+    set for English.

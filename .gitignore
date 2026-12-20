@@ -92,3 +92,9 @@ datasets/manifests/*
 !datasets/manifests/.gitkeep
 datasets/reports/*
 !datasets/reports/.gitkeep
+
+# Stage 5: user private notes never enter the repository
+private_data/*
+!private_data/user_notes/.gitkeep
+!private_data/private_eval/.gitkeep
+!private_data/private_annotations/.gitkeep

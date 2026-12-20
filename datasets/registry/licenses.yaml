@@ -102,3 +102,27 @@ licenses:
     notes: Online trajectories are NOT offline page images; CC BY-NC-ND 4.0 NoDerivatives
       restriction means derived model weights must not be assumed publishable. Blocked
       on manual application; not downloaded.
+  IAM-ACADEMIC-VIA-TEKLIA:
+    name: IAM Handwriting Database (line-level) via Teklia/IAM-line republication
+    copyright_holder: IAM data (c) FKI / University of Bern; packaging by Teklia (France)
+    source_url: https://huggingface.co/datasets/Teklia/IAM-line
+    actual_download_url: https://hf-mirror.com/datasets/Teklia/IAM-line/resolve/main/data/{train,validation,test}.parquet
+    original_official_url: https://fki.tic.heia-fr.ch/databases/iam-handwriting-database
+    terms_summary: IAM underlying data is licensed for non-commercial research (official
+      registration normally required). Teklia republishes line-level images+transcripts
+      with official writer-independent splits; HF repo metadata declares 'mit' for
+      the packaging, which does NOT override the underlying IAM non-commercial research
+      terms. Treated as non-commercial research only.
+    academic_research_allowed: true
+    commercial_allowed: false
+    requires_application: false
+    raw_redistribution_allowed: false
+    converted_redistribution_allowed: false
+    model_weights_public_release: not_granted_pending_confirmation
+    attribution_required: true
+    citation: 'U.-V. Marti, H. Bunke, The IAM-database: an English sentence database
+      for offline handwriting recognition, IJDAR 5 (2002) 39-46. Packaged as Teklia/IAM-line.'
+    checked_at: '2026-12-20T12:31:10+00:00'
+    access_channel_note: Official FKI site unreachable from this network (user-reported);
+      user explicitly provided the hf-mirror channel. Channel recorded here for provenance;
+      underlying license obligations unchanged.
