@@ -55,3 +55,9 @@
 ## 5. 隐私
 
 用户笔记与参考文本只保存在本地（gitignored `testdata/real/`），不上传、不进入日志、不用于云端训练。详见 `docs/PRIVACY.md`。
+
+## 第六阶段新增第三方组件
+
+| 组件 | 版本 | 许可证 | 用途 | 许可全文 |
+| --- | --- | --- | --- | --- |
+| Source Serif 4 Semibold（Adobe） | 4.005 | SIL OFL 1.1 | OCR Pro 品牌字标（Android res/font） | `third_party/fonts/SourceSerif4-OFL.txt` |
