@@ -14,9 +14,10 @@ from training.datasets.synthetic_lines import CHARS, metadata_character, num_cla
 from training.datasets.torch_dataset import (NUM_CLASSES, SPACE_INDEX, collate,  # noqa: E402
                                              encode_text)
 from training.models.ctc_crnn import CtcCrnn, count_parameters  # noqa: E402
+from training.models import build_model, count_parameters  # noqa: E402
 from training.train.ctc_trainer import (TrainConfig, build_index_to_char,  # noqa: E402
                                         build_train_loader, edit_distance, evaluate,
-                                        greedy_decode)
+                                        greedy_decode, run_training)
 
 
 class TrainingPipelineTest(unittest.TestCase):
@@ -101,6 +102,52 @@ class TrainingPipelineTest(unittest.TestCase):
                 root, TrainConfig(experiment="p", data_root=str(root), train_split="hand"))
             self.assertEqual(plain_samples, 6)
             self.assertFalse(isinstance(plain_loader.sampler, torch.utils.data.WeightedRandomSampler))
+
+    def test_candidate_architectures_forward_shapes_and_sizes(self):
+        inputs = torch.randn(2, 3, 48, 320)
+        expected_steps = {"crnn": 80, "svtr": 240, "transformer_ctc": 80}
+        sizes = {}
+        for arch, steps in expected_steps.items():
+            model = build_model(arch, NUM_CLASSES)
+            out = model(inputs)
+            self.assertEqual(tuple(out.shape), (2, steps, NUM_CLASSES), arch)
+            sizes[arch] = count_parameters(model)
+        self.assertEqual(min(sizes, key=sizes.get), "svtr")
+        self.assertTrue(all(v > 500_000 for v in sizes.values()))
+
+    def test_resume_checkpoint_continues_and_detects_arch_mismatch(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "img").mkdir()
+            samples = []
+            for i, text in enumerate(["我", "一", "我", "一"]):
+                split = "train" if i < 4 else "val"
+                path = root / "img" / f"s{i}.png"
+                Image.new("RGB", (72, 48), (255, 255, 255)).save(path)
+                samples.append({"id": f"s{i}", "split": split, "image": f"img/s{i}.png", "text": text})
+            for i in range(2):
+                path = root / "img" / f"v{i}.png"
+                Image.new("RGB", (72, 48), (255, 255, 255)).save(path)
+                samples.append({"id": f"v{i}", "split": "val", "image": f"img/v{i}.png", "text": "我"})
+            (root / "manifest.json").write_text(json.dumps({"samples": samples}), encoding="utf-8")
+            base = dict(arch="crnn", hidden=16, data_root=str(root), train_split="train",
+                        val_splits=["val"], batch_size=2, num_threads=1,
+                        early_stopping_patience=0, out_dir=str(root / "runs"), seed=7)
+            first = run_training(TrainConfig(experiment="r1", epochs=1, **base))
+            self.assertEqual(first["epochs_run"], 1)
+            self.assertEqual(first["arch"], "crnn")
+            last = root / "runs" / "r1" / "last.pt"
+            second = run_training(TrainConfig(experiment="r1", epochs=2, resume_checkpoint=str(last), **base))
+            # history is restored and appended: epoch 0 (before) + epoch 1 (after resume)
+            self.assertEqual(second["epochs_run"], 2)
+            self.assertEqual([h["epoch"] for h in second["history"]], [0, 1])
+            with self.assertRaises(ValueError):
+                mismatch = dict(base)
+                mismatch["arch"] = "svtr"
+                run_training(TrainConfig(experiment="r2", epochs=2, resume_checkpoint=str(last),
+                                         **mismatch))
 
 
 if __name__ == "__main__":

@@ -18,12 +18,13 @@ import torch.nn as nn
 from torch.utils.data import ConcatDataset, DataLoader, WeightedRandomSampler
 
 from training.datasets.torch_dataset import NUM_CLASSES, LineDataset, collate
-from training.models.ctc_crnn import CtcCrnn, count_parameters
+from training.models import build_model, count_parameters
 
 
 @dataclass
 class TrainConfig:
     experiment: str = "experiment"
+    arch: str = "crnn"  # crnn | svtr | transformer_ctc
     data_root: str = "OCRProData/TrainingData/handwriting_v1"
     train_split: str = "pretrain_train"
     # Optional extra splits mixed into each epoch with equal expected sample share
@@ -38,6 +39,9 @@ class TrainConfig:
     hidden: int = 192
     freeze_backbone: bool = False
     init_checkpoint: str = ""
+    # Full resume: model + optimizer + scheduler state; training continues at the
+    # checkpoint's epoch + 1 up to `epochs` (total target epoch count).
+    resume_checkpoint: str = ""
     lr_schedule: str = "cosine"  # cosine | step | none
     warmup_epochs: int = 0
     early_stopping_patience: int = 4
@@ -147,7 +151,7 @@ def run_training(config: TrainConfig) -> dict:
                                      shuffle=False, collate_fn=collate)
                    for split in config.val_splits}
 
-    model = CtcCrnn(NUM_CLASSES, hidden=config.hidden).to(device)
+    model = build_model(config.arch, NUM_CLASSES, hidden=config.hidden).to(device)
     if config.init_checkpoint:
         state = torch.load(config.init_checkpoint, map_location="cpu")
         model.load_state_dict(state["model"])
@@ -174,8 +178,30 @@ def run_training(config: TrainConfig) -> dict:
     history = []
     best = {"cer": float("inf"), "epoch": -1}
     patience = 0
+    start_epoch = 0
+    if config.resume_checkpoint:
+        state = torch.load(config.resume_checkpoint, map_location="cpu")
+        saved_arch = (state.get("config") or {}).get("arch", "crnn")
+        if saved_arch != config.arch:
+            raise ValueError(
+                f"resume checkpoint arch '{saved_arch}' does not match config arch '{config.arch}'"
+            )
+        model.load_state_dict(state["model"])
+        if state.get("optimizer") is not None:
+            optimizer.load_state_dict(state["optimizer"])
+        if scheduler is not None and state.get("scheduler") is not None:
+            scheduler.load_state_dict(state["scheduler"])
+        start_epoch = int(state.get("epoch", -1)) + 1
+        best = state.get("best", best)
+        patience = int(state.get("patience", 0))
+        if log_path.is_file():
+            for line in log_path.read_text(encoding="utf-8").splitlines():
+                try:
+                    history.append(json.loads(line))
+                except json.JSONDecodeError:
+                    pass
     started = time.time()
-    for epoch in range(config.epochs):
+    for epoch in range(start_epoch, config.epochs):
         model.train()
         epoch_loss = 0.0
         batches = 0
@@ -214,10 +240,14 @@ def run_training(config: TrainConfig) -> dict:
         with open(log_path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
         checkpoint = {"model": model.state_dict(), "config": asdict(config), "epoch": epoch,
-                      "num_classes": NUM_CLASSES}
+                      "num_classes": NUM_CLASSES, "arch": config.arch,
+                      "optimizer": optimizer.state_dict(),
+                      "scheduler": scheduler.state_dict() if scheduler is not None else None,
+                      "best": dict(best), "patience": patience}
         torch.save(checkpoint, out_dir / "last.pt")
         if primary_cer is not None and primary_cer < best["cer"]:
             best = {"cer": primary_cer, "epoch": epoch}
+            checkpoint["best"] = dict(best)
             torch.save(checkpoint, out_dir / "best.pt")
             patience = 0
         else:
@@ -229,6 +259,7 @@ def run_training(config: TrainConfig) -> dict:
         "experiment": config.experiment,
         "device": str(device),
         "amp": use_amp,
+        "arch": config.arch,
         "parameters": count_parameters(model),
         "trainable_parameters": sum(p.numel() for p in trainable),
         "train_samples": train_samples,

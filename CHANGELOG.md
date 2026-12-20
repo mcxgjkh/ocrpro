@@ -4,6 +4,12 @@
 
 ## [0.4.0-dev] - 2026-12-20
 
+### Added (第四阶段 · 迭代 78)
+
+- **候选识别架构**：`training/models/svtr.py`（简化 SVTR 风格：depthwise 局部卷积 + 全局上下文门控 + 通道 MLP；参数量 999,052；T=240）与 `training/models/transformer_ctc.py`（CNN stem + 2 层 Transformer Encoder + CTC；参数量 1,364,764；T=80）；`build_model(arch)` 工厂；`--arch`。
+- **断点恢复**：`TrainConfig.resume_checkpoint` / `--resume-checkpoint`，checkpoint 保存 model/optimizer/scheduler/epoch/best/patience，从 epoch+1 续训至目标 epochs 并校验架构一致；`evaluate_recognition.py` 自动按 checkpoint `arch` 构建模型。
+- **文档与测试**：`TRAINING_EXPERIMENTS.md`；训练单测 12 项（新增架构前向/参数量与 resume/架构不匹配测试）。
+
 ### Added (第四阶段 · 迭代 77)
 
 - **数据许可注册表**：`datasets/registry/licenses.yaml`（5 个许可：CASIA-HWDB / SCUT-EPT / IAM / CASIA-onDo / DCOH-120K，含学术/商业/再分发/权重发布/申请要求/引用）；`datasets/registry/datasets.yaml`（9 个数据集：CASIA-HWDB1.1/1.2/2.0/2.1/2.2、SCUT-EPT、IAM、CASIA-onDo、DCOH-120K，官方 URL、文件大小、统计与访问方式）。

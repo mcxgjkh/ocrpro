@@ -23,6 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="", help="JSON config file")
     parser.add_argument("--experiment", default="")
+    parser.add_argument("--arch", default="", choices=["crnn", "svtr", "transformer_ctc"])
+    parser.add_argument("--resume-checkpoint", default="")
     parser.add_argument("--train-split", default="")
     parser.add_argument("--val-splits", nargs="*", default=None)
     parser.add_argument("--mix-splits", nargs="*", default=None,
@@ -37,8 +39,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     values = load_config(args.config) if args.config else {}
-    for key, value in (("experiment", args.experiment), ("train_split", args.train_split),
-                       ("init_checkpoint", args.init_checkpoint), ("out_dir", args.out_dir)):
+    for key, value in (("experiment", args.experiment), ("arch", args.arch),
+                       ("train_split", args.train_split),
+                       ("init_checkpoint", args.init_checkpoint),
+                       ("resume_checkpoint", args.resume_checkpoint),
+                       ("out_dir", args.out_dir)):
         if value:
             values[key] = value
     if args.val_splits:
@@ -59,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     config = TrainConfig(**values)
     summary = run_training(config)
     print(json.dumps({k: summary[k] for k in
-                      ("experiment", "device", "parameters", "trainable_parameters",
+                      ("experiment", "arch", "device", "parameters", "trainable_parameters",
                        "epochs_run", "best", "elapsed_s")}, ensure_ascii=False))
     return 0
 

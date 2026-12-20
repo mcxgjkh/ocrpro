@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from training.datasets.torch_dataset import NUM_CLASSES, LineDataset, collate  # noqa: E402
-from training.models.ctc_crnn import CtcCrnn  # noqa: E402
+from training.models import build_model  # noqa: E402
 from training.train.ctc_trainer import build_index_to_char, evaluate  # noqa: E402
 
 
@@ -30,12 +30,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     state = torch.load(args.checkpoint, map_location="cpu")
-    model = CtcCrnn(NUM_CLASSES, hidden=state.get("config", {}).get("hidden", 192))
+    saved_config = state.get("config", {})
+    arch = state.get("arch") or saved_config.get("arch") or "crnn"
+    model = build_model(arch, NUM_CLASSES, hidden=saved_config.get("hidden", 192))
     model.load_state_dict(state["model"])
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model.to(device)
     index_to_char = build_index_to_char()
-    report = {"checkpoint": args.checkpoint, "splits": {}}
+    report = {"checkpoint": args.checkpoint, "arch": arch, "splits": {}}
     for split in args.splits:
         loader = DataLoader(LineDataset(Path(args.data_root), split), batch_size=args.batch_size,
                             shuffle=False, collate_fn=collate)
