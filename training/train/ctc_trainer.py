@@ -32,6 +32,9 @@ class TrainConfig:
     unified_manifest: str = ""
     charset_path: str = ""
     line_max_width: int = 640
+    # 0 = full dataset per epoch. If >0 and smaller than the dataset, each epoch
+    # draws this many samples without replacement (new random subset every epoch).
+    samples_per_epoch: int = 0
     train_split: str = "pretrain_train"
     # Optional extra splits mixed into each epoch with equal expected sample share
     # (domain-balanced replay: e.g. mix print lines into a handwriting finetune so the
@@ -162,9 +165,17 @@ def run_training(config: TrainConfig) -> dict:
         unified_dir = Path(config.unified_manifest)
         train_ds = UnifiedLineDataset(unified_dir / f"{config.train_split}.jsonl", charset,
                                       max_width=config.line_max_width)
-        train_loader = DataLoader(train_ds, batch_size=config.batch_size, shuffle=True,
-                                  collate_fn=collate, num_workers=0, drop_last=False)
-        train_samples = len(train_ds)
+        epoch_limit = int(config.samples_per_epoch or 0)
+        if 0 < epoch_limit < len(train_ds):
+            from torch.utils.data import RandomSampler
+            sampler = RandomSampler(train_ds, replacement=False, num_samples=epoch_limit)
+            train_loader = DataLoader(train_ds, batch_size=config.batch_size, sampler=sampler,
+                                      collate_fn=collate, num_workers=0, drop_last=False)
+            train_samples = epoch_limit
+        else:
+            train_loader = DataLoader(train_ds, batch_size=config.batch_size, shuffle=True,
+                                      collate_fn=collate, num_workers=0, drop_last=False)
+            train_samples = len(train_ds)
         val_loaders = {
             split: DataLoader(
                 UnifiedLineDataset(unified_dir / f"{split}.jsonl", charset,

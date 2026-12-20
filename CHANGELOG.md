@@ -4,6 +4,13 @@
 
 ## [0.4.0-dev] - 2026-12-20
 
+### Added (第四阶段 · 迭代 82)
+
+- **完整 HWDB2.x 数据合并**：HWDB2.2 转换完成（train 10,226 行 / test 2,541 行）；`tools/merge_manifests.py` 合并 2.0–2.2：训练 39,072 行、测试 9,838 行（约 126.1 万字符）；词表重建为 **2,919 类**（观测 2,697 不同字符，1,482→2,919）；合并划分 train/val/test = **35,131 / 3,941 / 9,838**（734/82/203 书写者，泄漏审计通过）。
+- **训练采样与溯源**：`TrainConfig.samples_per_epoch`（每轮无放回随机采样，便于大训练集预算内多轮覆盖）；`tools/build_model_provenance.py`（生成 `MODEL_PROVENANCE.json`/`MODEL_CARD.md`：commit、checkpoint/ONNX/数据划分/词表哈希、指标、许可审查、状态）；真实训练配置 `stage4_hwdb2all_svtrlite.json`（svtr_lite，10 epoch × 12,000 样本，48×480）。
+- **CI 修复**：Core CI #57 的 Python 测试失败因缺少 PyYAML → `core-ci.yml`/`python-tools.yml` 安装 `pyyaml`。
+- **测试**：Python 101 项、训练 13 项通过。
+
 ### Added (第四阶段 · 迭代 81)
 
 - **轻量 SVTR 变体 `svtr_lite`**：`training/models/svtr.py::SvtrLiteCtc`（两 stride-2 stem；979,692 参数，T=120@48×320；同配置批耗时 0.39 s vs svtr 1.76 s@48×480/batch32）。
