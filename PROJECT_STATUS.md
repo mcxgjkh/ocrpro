@@ -1,6 +1,6 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-20 · 版本：0.4.0-dev（第四阶段迭代 86；第三阶段总结 `STAGE3_REPORT.md`、基线 `LINUX_ENVIRONMENT_REPORT.md` / `LINUX_TEST_REPORT.md`、第四阶段清单 `STAGE4_PLAN.md`、模型门禁 `MODEL_GATE_REPORT.md`）
+更新时间：2026-12-20 · 版本：0.5.0-dev（第五阶段迭代 93；审计 `STAGE4_AUDIT_REPORT.md`、基线 `STAGE5_BASELINE.md` / `BASELINE_MODEL_MANIFEST.json`、阶段报告 `STAGE5_REPORT.md`、许可 `MODEL_LICENSE_AUDIT.md` / `MODEL_RELEASE_GATE.md` / `DATASET_LICENSE_REGISTRY.json`）
 
 ## 1. 开发环境实测
 
@@ -33,15 +33,26 @@
 | 九 AI 自主持续优化 | 🟡 部分 | 合成样本回归、基准、指标与回归比较脚本、迭代日志 | 真实模型迭代闭环依赖模型与真实样本 |
 | 十 发布准备 | 🟡 部分 | 模型注册表/许可证/部署脚本/文档/基准工具 | APK 签名、Windows 安装包、真机性能报告、人工核实准确率报告 |
 
-## 4. 未验证/未完成摘要（第四阶段迭代 86）
+## 2b. 第五阶段核心实测数据（迭代 88–93）
 
-- **英文手写训练数据**：IAM 3.0 已登记许可，接入阻塞于官方注册（人工）。
-- **SCUT-EPT 教育文档数据**：需签章申请表+论文+人工审批，未接入。
+- 测试：C++ **97 项**、Python 工具 **107 项**、训练工程 **17 项**、.NET **12 组**全部通过（本轮实跑复测）；五条 CI 最新提交全绿。
+- **冻结基线（中文）**：`stage4-hwdb2all-svtrlite@0.2.1`——HWDB2.x 开发参考集 CER 0.2928（zh 0.2913 / mixed 0.3697）；`benchmark_verified`；权重 `weights_not_cleared`。
+- **英文专用模型（新增）**：`stage5-iam-en-svtrlite@0.1.0`——IAM 官方 test（**锁定**）CER **0.374**（val 0.3190），较 v0.2.1 基线 0.9802 改善 **62%**；`benchmark_verified`；权重 `weights_not_cleared`。
+- **方案结论**：zh+en 统一混合模型实测失败（中文 val 0.2878→1.37–1.54，灾难性干扰；如实记录于 `STAGE5_TRAINING_REPORT.md`）；采用**语言路由**（zh/en 双模型）。
+- 错误分析（IAM test）：替换 39,184 / 漏识别 17,619 / 多识别 1,165；o↔a、m↔n 为主（48px 小字形混淆）；数字错误率 0.92（样本仅 243 字符）。
+- 门禁：artifact 11 / runtime 10 / **benchmark 2** / deployment_ready 0 / production 0 / experimental 4（共 12 模型）；`MODEL_RELEASE_GATE.md` 将 deployment_ready 与 weights_cleared 分立。
+- Linux：性能基准（8 页 1/2/4 线程 14.23/9.88/9.37 s）+ 稳定性矩阵（损坏输入明确报错 exit 1、4000×3000 页 6.33 s、导出循环 ok）；导出回归 DOCX/PDF ok、黄色标记零泄漏。
+- 私有数据接口：`private_data/`（gitignored）+ `tools/check_private_data.py` 提交守卫。
+
+## 4. 未验证/未完成摘要（第五阶段迭代 93）
+
+- **英文数据**：✅ 已接入（Teklia/IAM-line，hf-mirror 渠道）；底层非商业许可已登记，权重不公开。
+- **SCUT-EPT**：仍需签章申请表+论文+人工审批，未接入（不绕过）。
 - **数据增强（§4.3）**：`training/datasets/augment.py`（seeded 结构保持增强）+ 单测 + 对照实验：轻度增强续训使官方 test CER 0.2993→**0.2928**（−2.2%），最终模型 v0.2.1。
-- **公式准确率**：无 `verified_human` 公式标注；`formula_eval.py` 评估工具已就绪。
-- **真机验收（规划 §11）**：按规划留到最后——Android 真机与 Windows 桌面完整流程、GPU 后端实际验证未执行（CI 构建绿色，代码就绪）。
-- **Windows GPU CUDA 性能异常**：根因未诊断（诊断开关与基准脚本已备，需真实 GPU 机器采集）。
-- **deployment_ready=0**：跨书写者证据/速度证据/回归证据/权重许可均未满足——如实保持。
+- **公式/版面准确率**：无 `verified_human` 标注；评估框架与报告就绪（FORMULA/LAYOUT_EVALUATION_REPORT.md）。
+- **真机验收**：按顺序约束留到最后——清单齐备、构建绿色，等待设备（ANDROID/WINDOWS_DEVICE_ACCEPTANCE.md 待建）。
+- **Windows GPU CUDA 性能异常**：根因未诊断（`--ort-log-level/--ort-profile` 与基准脚本就绪，需真实 GPU 机器采集）。
+- **deployment_ready=0**：中文锁定测试集未建立（HWDB test 已降级为开发参考）、速度/回归/跨书写者证据与权重许可未满足——如实保持。
 
 ## 5. 下一步（Top 5）
 

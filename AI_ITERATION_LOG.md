@@ -118,3 +118,9 @@
 | 86 | 第四阶段 P6（数据增强） | `augment.py`（seeded 结构保持增强+参数记录）+ `augment_train` 开关 + 3 单测；README/PROJECT_STATUS 同步 | 训练 16 项、Python 101 项通过 |
 | 87 | 第四阶段收尾（增强对照与最终模型） | 增强续训 4 epoch：val 0.2878 / test 0.2928（较 0.2.0 −2.2%，累计 −55%）；0.2.1 ONNX 导出（2.8e-05）+ C++ 端到端 9.15 s；注册表/门禁/溯源/模型卡更新；全部文档同步 | 训练 16 项、Python 101 项、C++ 97 项、.NET 12 组通过；stage4-hwdb2all-svtrlite@0.2.1 benchmark_verified；deployment_ready 仍 0（许可/证据如实） |
 | CI | 最终确认 | 提交 e484ddb 触发五条工作流全部成功（Core #63 / Python Tools #33 / Training #15 / Android #55 / Windows #53） | 五条 CI 绿色 |
+| 88 | 第五阶段 P0（审计与基线冻结） | `STAGE4_AUDIT_REPORT.md`（提交/CI/哈希交叉复核、5 处文档不一致修复、test 纪律审查——HWDB test 降级为开发参考）、`BASELINE_MODEL_MANIFEST.json`、`STAGE5_BASELINE.md` | 基线 v0.2.1 数值全部独立复核一致 |
+| 89 | 第五阶段 P0（IAM 接入+错误分析） | `convert_iam.py`（Teklia/IAM-line 经 hf-mirror，10,373 行，词表 100% 覆盖）；v0.2.1 IAM 锁定基线 0.9802；`error_analysis_stage5.py` + 3 单测；评估器 `--predictions-out`；训练器跨数据集混合 | Python 104 项通过 |
+| 90 | 第五阶段 P0（许可与私有数据） | `DATASET_SURVEY_STAGE5.md`、`DATASET_LICENSE_REGISTRY.json`、`DATASET_PROVENANCE.json`、IAM 条目（底层非商业条款保留）；`private_data/` + `check_private_data.py` + 3 单测 | Python 107 项通过 |
+| 91 | 第五阶段 P1（评测框架与 Linux 报告） | 公式/版面/导出回归报告；稳定性矩阵与性能基准写入 `LINUX_STAGE5_TEST_REPORT.md`；`MODEL_LICENSE_AUDIT.md`、`MODEL_RELEASE_GATE.md`；collate 白底填充修复+单测 | 全套件通过；发现并修复混合训练分布 bug |
+| 92 | 第五阶段 P1（混合实验失败记录） | 统一混合两次运行中文 val 崩至 1.37/1.54，checkpoint 诊断输出英文垃圾——灾难性干扰判定；`STAGE5_TRAINING_REPORT.md` 如实记录并切换语言路由方案 | 失败实验如实入档 |
+| 93 | 第五阶段 P1（英文模型与收尾） | `stage5_iam_en_v1`：IAM val 0.3190 / **锁定 test 0.374**（−62%）；ONNX（1e-05）+ C++ 加载；注册/门禁/溯源/模型卡（第 12 模型，benchmark_verified=2）；STAGE5_REPORT 等全量文档收尾 | Python 107 / 训练 17 / C++ 97 / .NET 12 组通过；deployment_ready 0 如实 |

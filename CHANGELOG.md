@@ -2,6 +2,23 @@
 
 遵循 [Keep a Changelog](https://keepachangelog.com/) 风格；本项目当前处于 0.1.x 预发布阶段。
 
+## [0.5.0-dev] - 2026-12-20
+
+### Added (第五阶段 · 迭代 88–93)
+
+- **基线冻结与审计**：`STAGE4_AUDIT_REPORT.md` / `BASELINE_MODEL_MANIFEST.json` / `STAGE5_BASELINE.md`；5 处文档不一致修复；HWDB test 降级为开发参考集并建立锁定测试集策略。
+- **IAM 英文数据**：Teklia/IAM-line 经 hf-mirror 渠道（10,373 行，官方划分保留；底层非商业许可逐项登记）；`tools/convert_iam.py`；字符表 100% 覆盖。
+- **英文专用模型** `stage5-iam-en-svtrlite@0.1.0`：IAM val 0.3190 / **锁定 test CER 0.374**（较 v0.2.1 基线 0.9802 −62%）；`benchmark_verified`；ONNX（PyTorch↔ORT 1e-05）+ C++ 引擎加载。
+- **统一混合模型失败记录**：zh+en 等份额混合 1-2 epoch 内崩塌中文（0.2878→1.37–1.54）；collate 灰色填充 bug 修复（白色 + 回归测试）后仍失败——域差距根因确认，切换语言路由方案。
+- **错误分析体系**：`tools/error_analysis_stage5.py` + `ERROR_ANALYSIS_REPORT.md`（混淆/最差字符/分类别/书写者/行长/最难样本）。
+- **许可与发布**：`MODEL_LICENSE_AUDIT.md`、`MODEL_RELEASE_GATE.md`（deployment_ready 与 weights_cleared 分立）；`DATASET_SURVEY_STAGE5.md`、`DATASET_LICENSE_REGISTRY.json`、`DATASET_PROVENANCE.json`。
+- **私有数据接口**：`private_data/`（gitignored）+ `tools/check_private_data.py` 守卫 + 单测。
+- **评测框架**：公式/版面/导出回归报告（导出实跑 ok、黄色零泄漏）；`LINUX_STAGE5_TEST_REPORT.md`（稳定性矩阵 + 性能基准）。
+- 训练器：`mixed_unified_manifests`、`resolve_manifest`、`--predictions-out`。
+- 测试：Python 107（+6）、训练 17（+1）；12 个注册模型中 2 个 `benchmark_verified`。
+
+---
+
 ## [0.4.0-dev] - 2026-12-20
 
 ### Added (第四阶段 · 迭代 86–87)
