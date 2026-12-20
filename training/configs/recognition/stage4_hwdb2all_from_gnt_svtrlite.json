@@ -7,7 +7,7 @@
   "val_splits": [
     "val"
   ],
-  "epochs": 8,
+  "epochs": 16,
   "samples_per_epoch": 12000,
   "batch_size": 32,
   "lr": 0.0005,
@@ -18,5 +18,6 @@
   "seed": 20261220,
   "num_threads": 4,
   "line_max_width": 480,
-  "init_checkpoint": "OCRProData/TrainingRuns/stage4_gnt11_pretrain_svtrlite/best.pt"
+  "init_checkpoint": "OCRProData/TrainingRuns/stage4_gnt11_pretrain_svtrlite/best.pt",
+  "resume_checkpoint": "OCRProData/TrainingRuns/stage4_hwdb2all_from_gnt_svtrlite/last.pt"
 }
