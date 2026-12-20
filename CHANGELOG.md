@@ -4,6 +4,12 @@
 
 ## [0.4.0-dev] - 2026-12-20
 
+### Added (第四阶段 · 迭代 86–87)
+
+- **数据增强（§4.3）**：`training/datasets/augment.py`（seeded、结构保持：轻旋转/透视抖动/轻模糊/亮度对比度/Gaussian 噪声/笔画加粗；参数逐样本记录）；`TrainConfig.augment_train`/`--augment-train`；3 项单测（训练 16 项）。
+- **最终模型 v0.2.1**：增强续训 4 epoch 后官方 test CER **0.2928**（zh 0.2913 / mixed 0.3697，较 0.2.0 再降 2.2%、累计较从零 −55%）；重新导出 ONNX（PyTorch↔ORT 2.8e-05）+ C++ 端到端（8 页 271 节点 9.15 s）；注册表/门禁证据/`MODEL_PROVENANCE.json`/`MODEL_CARD.md` 全部更新至 0.2.1，保持 `benchmark_verified`。
+- **文档收尾**：README/PROJECT_STATUS/STAGE4_REPORT/TRAINING_EXPERIMENTS/MODEL_EVALUATION 同步至第四阶段实测状态。
+
 ### Added (第四阶段 · 迭代 85)
 
 - **真实手写模型成果**：两阶段训练（HWDB1.1 孤立字符预训练 8×30,000 → HWDB2.0–2.2 连续文本微调 16×12,000）最终官方独立书写者 test CER **0.2993**（从零基线 0.6519，改善 **54%**；zh 0.2979 / mixed 0.3708），val/test 差距 0.005。

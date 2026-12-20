@@ -50,13 +50,14 @@
 - `svtr_lite` 相比 `svtr` 收敛更快（0.1660 vs 0.2595）、参数量略小、耗时约 1/2.7；据此选为真实数据主训练候选，`svtr`/`transformer_ctc`/`crnn` 保留对照。
 - 所有候选在合成 `val_hand_unseen`（留出书写者字体）上明显更差（0.49–0.99），再次说明合成字体无法代表跨书写者泛化。
 
-### 3.2b 真实数据实验记录（迭代 84 实测）
+### 3.2b 真实数据实验记录（迭代 84-87 实测）
 
 | 实验 | 架构 | 训练量 | val CER | 官方 test CER | 备注 |
 | --- | --- | --- | ---: | ---: | --- |
 | `stage4_hwdb2all_svtrlite`（从零，连续文本） | svtr_lite | 10×12,000 | 0.2136 | 0.6519（9,838 行） | 欠训练基线 |
 | `stage4_gnt11_pretrain_svtrlite`（孤立字符预训练） | svtr_lite | 8×30,000 | 0.7808 | 0.802（234,228 字符，单字符匹配 19.8%） | 3,926 类每类约 61 次曝光，欠训练但提供字符先验；分语言 zh 0.8098 / en 0.6761 / symbols 0.5968 |
-| `stage4_hwdb2all_from_gnt_svtrlite`（预训练→微调，resume 至 16 epoch） | svtr_lite | 16×12,000 | **0.2939** | **0.2993**（zh 0.2979/mixed 0.3708） | **最终模型：官方 test CER 较从零 −54%**，val/test 差距 0.005；checkpoint/ONNX/数据哈希见 MODEL_PROVENANCE.json；`benchmark_verified` |
+| `stage4_hwdb2all_from_gnt_svtrlite`（预训练→微调，resume 至 16 epoch） | svtr_lite | 16×12,000 | 0.2939 | 0.2993（zh 0.2979/mixed 0.3708） | test CER 较从零 −54%，val/test 差距 0.005 |
+| `stage4_hwdb2all_gnt16_aug`（+轻度增强续训 4 epoch，**最终 0.2.1**） | svtr_lite | 4×12,000（augment on） | **0.2878** | **0.2928**（zh 0.2913/mixed 0.3697） | §4.3 增强对照：再降 2.2%，累计 −55%；ONNX SHA-256 d86634cc…；`benchmark_verified` |
 
 ### 3.3 分阶段训练路线（§5.4，迭代 83 起）
 

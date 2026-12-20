@@ -1,0 +1,26 @@
+{
+  "checkpoint": "OCRProData/TrainingRuns/stage4_hwdb2all_gnt16_aug/best.pt",
+  "arch": "svtr_lite",
+  "num_classes": 4241,
+  "charset_version": "1.1",
+  "splits": {
+    "test": {
+      "samples": 9838,
+      "cer": 0.2928,
+      "line_exact_match": 0.0253,
+      "ref_chars": 251810,
+      "languages": {
+        "mixed": {
+          "samples": 162,
+          "cer": 0.3697,
+          "ref_chars": 4663
+        },
+        "zh": {
+          "samples": 9676,
+          "cer": 0.2913,
+          "ref_chars": 247147
+        }
+      }
+    }
+  }
+}

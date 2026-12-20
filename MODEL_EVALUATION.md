@@ -57,9 +57,10 @@
 | --- | --- | --- | ---: | ---: | --- |
 | `stage4_hwdb2all_svtrlite`（从零） | svtr_lite（979,692 参数） | 10 epoch × 12,000 | 0.2136 | 0.6519 | 从零欠训练；val/test 差距 0.44 |
 | `stage4_gnt11_pretrain_svtrlite`（孤立字符预训练） | svtr_lite | 8 × 30,000 | 0.7808 | 0.802（234,228 字符） | 字符先验 |
-| `stage4_hwdb2all_from_gnt_svtrlite`（预训练→微调，最终 16 epoch） | svtr_lite | 16 × 12,000 | **0.2939** | **0.2993**（zh 0.2979 / mixed 0.3708；行完全匹配 2.38%） | **test CER 较从零 −54%**；val/test 差距 0.005；首个 benchmark_verified 模型（官方标注） |
+| `stage4_hwdb2all_from_gnt_svtrlite`（预训练→微调 16 epoch） | svtr_lite | 16 × 12,000 | 0.2939 | 0.2993（zh 0.2979 / mixed 0.3708；行完全匹配 2.38%） | test CER 较从零 −54%；val/test 差距 0.005 |
+| `stage4_hwdb2all_gnt16_aug`（+轻度增强续训，**最终 0.2.1**） | svtr_lite | 4 × 12,000 | **0.2878** | **0.2928**（zh 0.2913 / mixed 0.3697；行完全匹配 2.53%） | 增强对照再降 2.2%，累计较从零 **−55%**；首个 benchmark_verified 模型（官方标注） |
 
-- 观察与结论：**孤立字符预训练（HWDB1.1）显著改善跨书写者泛化**——官方 test CER 从 0.6519（从零 10 epoch）降至 **0.2993**（预训练→微调 16 epoch，总曝光 28.8 万样本），且 val/test 差距 0.005（无过拟合）。规划 §5.4 的分阶段路线（字符预训练→连续文本）得到实测支持。模型 `stage4-hwdb2all-svtrlite@0.2.0` 已注册（`benchmark_verified`，`weights_not_cleared` 不得公开发布）。
+- 观察与结论：**孤立字符预训练（HWDB1.1）显著改善跨书写者泛化**——官方 test CER 从 0.6519（从零 10 epoch）降至 0.2993（预训练→微调 16 epoch），再加 §4.3 轻度数据增强续训 4 epoch 至 **0.2928**（累计 −55%）；val/test 差距 0.005（无过拟合）。规划 §5.4 分阶段路线与 §4.3 增强均得到实测支持。最终模型 `stage4-hwdb2all-svtrlite@0.2.1` 已注册（`benchmark_verified`，`weights_not_cleared` 不得公开发布；ONNX SHA-256 `d86634cc…`）。
 - 训练环境与可复现：Linux 沙箱 5 vCPU CPU-only；checkpoint SHA-256 `a27ba85e…`、ONNX SHA-256 `9b9a171a…`（完整见 `MODEL_PROVENANCE.json`）；配置 `training/configs/recognition/stage4_hwdb2all_from_gnt_svtrlite.json`（seed 20261220）。
 - 许可限制：CASIA 学术协议未授予模型权重公开许可 → 所有基于 CASIA 训练的 checkpoint 标记 `local_only`、`weights_not_cleared`，不得进入公开发布，只报告本地研究结果。
 

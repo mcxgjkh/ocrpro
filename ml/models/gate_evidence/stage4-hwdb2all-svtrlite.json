@@ -5,15 +5,15 @@
     "engine": "ocrpro_core + python onnxruntime",
     "hardware": "linux x64 CPU (ONNX Runtime 1.18.1, 5 vCPU sandbox)",
     "reference": "AI_ITERATION_LOG.md 迭代 85；training/export/verify_export.py 输出",
-    "notes": "PyTorch↔ORT 最大绝对差 5.6e-05；C++ ocrpro_cli recognize 以 PP-OCRv6 det + 本模型 rec 端到端运行真实 8 页（271 节点），provider=cpu"
+    "notes": "PyTorch↔ORT 最大绝对差 2.8e-05；C++ ocrpro_cli 端到端真实 8 页 271 节点（provider=cpu）；0.2.1 ONNX SHA-256 d86634cc…"
   },
   "benchmark": {
     "passed": true,
     "dataset": "CASIA-HWDB2.0-2.2 official test (writer-independent, 9,838 lines / 203 writers)",
-    "cer": 0.2993,
-    "val_cer": 0.2939,
+    "cer": 0.2928,
+    "val_cer": 0.2878,
     "reference_status": "official_dataset_human_labels",
-    "notes": "官方划分测试集标注；非 verified_human 人工复核，计入 benchmark_verified 但不得据此进入 deployment_ready（许可+人工门槛未满足）",
+    "notes": "官方划分测试集标注；0.2.1（+轻度增强续训）较 0.2.0 的 0.2993 再改善 2.2%",
     "samples": 9838
   }
 }

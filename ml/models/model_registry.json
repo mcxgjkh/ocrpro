@@ -584,13 +584,13 @@
     {
       "id": "stage4-hwdb2all-svtrlite",
       "name": "OCR Pro 自研 SVTR-Lite 识别模型（CASIA-HWDB 两阶段训练）",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "category": "ChineseHandwriting",
       "files": [
         {
           "name": "rec.onnx",
           "size_bytes": 7418687,
-          "sha256": "9b9a171a8b603ecd31a3f8be0dc1b032fa84867c954b2f40ce05a88b39921a03"
+          "sha256": "d86634cce0bc1b883a72312fcdce1dcd9682378132309e2f5371cd23bab12cff"
         }
       ],
       "local_only": true,
@@ -619,25 +619,25 @@
       "output_format": "[N,T,C] logits，C=4241（blank + 4239 字符 + space，classroom_notes@1.1 词表），内嵌 character 元数据",
       "accuracy": {
         "dataset": "CASIA-HWDB2.0-2.2 official test (writer-independent, 9,838 lines / 203 writers)",
-        "cer": 0.2993,
+        "cer": 0.2928,
         "wer": -1.0,
-        "line_exact_match": 0.0238,
+        "line_exact_match": 0.0253,
         "languages": {
-          "zh": 0.2979,
-          "mixed": 0.3708
+          "zh": 0.2913,
+          "mixed": 0.3697
         },
         "reference_status": "official_dataset_labels",
         "verified": true,
-        "notes": "官方数据集标注（非人工复核本项目样本）；val CER 0.2939，val/test 差距 0.005"
+        "notes": "官方数据集标注（非人工复核本项目样本）；val CER 0.2878；增强对照较 0.2.0 test CER 0.2993 再降 2.2%"
       },
       "speed": {
-        "linux_cpu_8pages_s": 9.37,
+        "linux_cpu_8pages_s": 9.15,
         "notes": "PP-OCRv6 det + 本模型 rec，ORT 4 线程，5 vCPU 沙箱"
       },
       "memory_mb": 562,
       "vram_mb": -1,
       "status": "experimental",
-      "notes": "第四阶段两阶段训练成果：官方 test CER 0.2993（从零基线 0.6519，改善 54%）；PyTorch↔ORT 最大差 5.6e-05；C++ 引擎端到端 8 页 271 节点运行通过（runtime_verified 候选）；溯源见 MODEL_PROVENANCE.json / MODEL_CARD.md",
+      "notes": "第四阶段最终模型（两阶段训练+轻度增强续训）：官方 test CER 0.2928（从零基线 0.6519 改善 55%）；PyTorch↔ORT 2.8e-05；C++ 端到端 8 页 271 节点 9.15 s；溯源 MODEL_PROVENANCE.json",
       "accuracy_verified": true,
       "provenance": "MODEL_PROVENANCE.json"
     }

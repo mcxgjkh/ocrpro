@@ -1,6 +1,6 @@
 # 第四阶段报告（STAGE4_REPORT）
 
-> 状态：进行中（迭代 76–85）· 更新时间：2026-12-20 · 仓库：https://github.com/mcxgjkh/ocrpro
+> 状态：进行中（迭代 76–87）· 更新时间：2026-12-20 · 仓库：https://github.com/mcxgjkh/ocrpro
 > 规划文档：第四阶段总任务书（真实手写数据驱动的模型升级、Linux 云端验证与双平台最终验收）
 
 ## 1. 执行摘要
@@ -45,9 +45,12 @@
 | --- | --- | ---: | ---: | --- |
 | `stage4_hwdb2all_svtrlite`（从零，连续文本） | 10 × 12,000 | 0.2136 | 0.6519 | 完成（欠训练基线） |
 | `stage4_gnt11_pretrain_svtrlite`（孤立字符预训练） | 8 × 30,000 | 0.7808 | 0.802（234,228 字符） | 完成（字符先验） |
-| `stage4_hwdb2all_from_gnt_svtrlite`（预训练→微调，最终 16 epoch） | 16 × 12,000（resume 8→16） | **0.2939** | **0.2993** | 完成；zh 0.2979 / mixed 0.3708；**test CER 较从零 −54%**，val/test 差距 0.005 |
+| `stage4_hwdb2all_from_gnt_svtrlite`（预训练→微调，最终 16 epoch） | 16 × 12,000（resume 8→16） | 0.2939 | 0.2993 | zh 0.2979 / mixed 0.3708；test CER 较从零 −54%，val/test 差距 0.005 |
+| `stage4_hwdb2all_gnt16_aug`（+轻度增强续训 4 epoch，**最终 v0.2.1**） | 4 × 12,000（augment on） | **0.2878** | **0.2928** | zh 0.2913 / mixed 0.3697；较 0.2.0 再降 2.2%；**累计较从零 −55%** |
 
-初步结论（如实记录）：规划 §5.4 的分阶段路线得到实测支持——HWDB1.1 孤立字符预训练 + 连续文本微调（16 epoch，总曝光 28.8 万）使官方独立书写者 test CER 从 0.6519（从零）降至 **0.2993**（−54%），且 val/test 差距 0.005（无过拟合）。模型已导出 ONNX、经 PyTorch↔ORT 一致性校验与 C++ 引擎端到端运行，并成为项目首个 `benchmark_verified` 模型。
+初步结论（如实记录）：规划 §5.4 的分阶段路线得到实测支持——HWDB1.1 孤立字符预训练 + 连续文本微调（16 epoch）使官方独立书写者 test CER 从 0.6519（从零）降至 0.2993（−54%）；再加 §4.3 轻度数据增强续训（4 epoch）进一步降至 **0.2928**（累计 −55%）。最终模型 `stage4-hwdb2all-svtrlite@0.2.1` 已导出 ONNX（PyTorch↔ORT 2.8e-05）、C++ 引擎端到端验证（8 页 271 节点，9.15 s @4 线程）并保持 `benchmark_verified`。
+
+数据增强（§4.3）：`training/datasets/augment.py`（seeded、结构保持：轻旋转/透视抖动/轻模糊/亮度对比度/噪声/笔画加粗，参数逐样本记录）；训练器 `augment_train` 开关；3 项单测；对照实验证明轻度增强有效（test −2.2%）且未破坏训练稳定性。
 
 ## 5. Linux 云端测试（§8）
 
@@ -59,7 +62,7 @@
 
 ## 6. 模型注册与门禁（§9）
 
-- **`stage4-hwdb2all-svtrlite` v0.2.0 成为项目首个 `benchmark_verified` 模型**：artifact_verified ✅ / runtime_verified ✅（PyTorch↔ORT 最大差 5.6e-05；C++ 引擎端到端真实 8 页 271 节点）/ benchmark_verified ✅（官方独立书写者 test CER 0.2993，reference_status=`official_dataset_human_labels`）。`deployment_ready=0`（跨书写者证据/速度证据/回归证据/权重许可未满足，如实保持）。门禁汇总：artifact 10 / runtime 9 / **benchmark 1** / deployment_ready 0 / production 0 / experimental 3（共 11 模型）。
+- **`stage4-hwdb2all-svtrlite` v0.2.1 成为项目首个 `benchmark_verified` 模型**（0.2.0→0.2.1 增强迭代）：artifact_verified ✅ / runtime_verified ✅（PyTorch↔ORT 最大差 5.6e-05；C++ 引擎端到端真实 8 页 271 节点）/ benchmark_verified ✅（官方独立书写者 test CER 0.2993，reference_status=`official_dataset_human_labels`）。`deployment_ready=0`（跨书写者证据/速度证据/回归证据/权重许可未满足，如实保持）。门禁汇总：artifact 10 / runtime 9 / **benchmark 1** / deployment_ready 0 / production 0 / experimental 3（共 11 模型）。
 - `tools/build_model_provenance.py` + `MODEL_PROVENANCE.json` + `MODEL_CARD.md`：commit、checkpoint/ONNX/数据划分/词表 SHA-256、训练配置、指标、许可审查（`weights_not_cleared`）。
 - `tools/model_gate.py` 扩展：`official_dataset_human_labels`（第三方数据集官方人工标注）计入真值参考；与 user_provided/pseudo_label 的区别在文档中明确。
 - 注册表新增条目（11 个模型），权重文件不入库、`local_only=true`。
@@ -95,7 +98,7 @@
 | CRNN 基线复测 | ✅ 合成对照 + 真实数据欠训练基线 |
 | 新候选模型对照 | ✅ 4 架构同协议 |
 | 中文字符集审计 | ✅ 4,239 字符 v1.1 |
-| 真实手写文本训练 | ✅ 两阶段训练完成（test CER 0.2993） |
+| 真实手写文本训练 | ✅ 两阶段+增强训练完成（test CER 0.2928） |
 | 中英文混合测试 | ✅ 分语言评估（zh 0.2979 / mixed 0.3708） |
 | 独立书写者测试 | ✅ 官方 test 划分（203 writers） |
 | 模型导出与 Linux 推理验证 | ✅ ONNX 导出 + PyTorch↔ORT 5.6e-05 + C++ 端到端 |

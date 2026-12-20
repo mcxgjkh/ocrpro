@@ -1,21 +1,21 @@
 {
  "schema_version": 1,
- "generated_at": "2026-12-20T10:03:23+00:00",
+ "generated_at": "2026-12-20T10:26:07+00:00",
  "model_id": "stage4-hwdb2all-svtrlite",
- "model_version": "0.2.0",
- "git_commit": "042c895990e65d6717d59842e29be55f4c747799fd1ddd0aba20a5af32e4152d",
+ "model_version": "0.2.1",
+ "git_commit": "97d8750435cbdf1f78edbce4b0af20243dd8e8e4697efd02758c8e36564973a2",
  "architecture": "svtr_lite",
  "parameters": 1755745,
  "trainable_parameters": 1755745,
  "num_classes": 4241,
  "checkpoint": {
-  "path": "OCRProData/TrainingRuns/stage4_hwdb2all_from_gnt_svtrlite/best.pt",
-  "sha256": "a27ba85e513bede0dc4710e876654dfb0da16db0940e534efdcc5c4de63372c0",
+  "path": "OCRProData/TrainingRuns/stage4_hwdb2all_gnt16_aug/best.pt",
+  "sha256": "960290e8bd24b95f5b8e34ff9eea4bf342ea0e23c4f365e0166d780a5ebe187a",
   "size_bytes": 21168369
  },
  "onnx": {
-  "path": "OCRProData/Models/Custom/stage4-hwdb2all-svtrlite/0.1.0/rec.onnx",
-  "sha256": "9b9a171a8b603ecd31a3f8be0dc1b032fa84867c954b2f40ce05a88b39921a03",
+  "path": "OCRProData/Models/Custom/stage4-hwdb2all-svtrlite/0.2.1/rec.onnx",
+  "sha256": "d86634cce0bc1b883a72312fcdce1dcd9682378132309e2f5371cd23bab12cff",
   "size_bytes": 7418687
  },
  "charset": {
@@ -81,26 +81,27 @@
   }
  },
  "training_config": {
-  "experiment": "stage4_hwdb2all_from_gnt_svtrlite",
+  "experiment": "stage4_hwdb2all_gnt16_aug",
   "arch": "svtr_lite",
   "data_root": "OCRProData/TrainingData/handwriting_v1",
   "unified_manifest": "datasets/converted/casia-hwdb2-all/splits",
   "charset_path": "training/datasets/char_sets/classroom_notes_v1.json",
   "line_max_width": 480,
   "samples_per_epoch": 12000,
+  "augment_train": true,
   "train_split": "train",
   "mixed_train_splits": [],
   "val_splits": [
    "val"
   ],
-  "epochs": 16,
+  "epochs": 20,
   "batch_size": 32,
-  "lr": 0.0005,
+  "lr": 0.0003,
   "weight_decay": 0.0001,
   "hidden": 192,
   "freeze_backbone": false,
   "init_checkpoint": "OCRProData/TrainingRuns/stage4_gnt11_pretrain_svtrlite/best.pt",
-  "resume_checkpoint": "OCRProData/TrainingRuns/stage4_hwdb2all_from_gnt_svtrlite/last.pt",
+  "resume_checkpoint": "OCRProData/TrainingRuns/stage4_hwdb2all_from_gnt_svtrlite/best.pt",
   "lr_schedule": "cosine",
   "warmup_epochs": 0,
   "early_stopping_patience": 0,
@@ -111,64 +112,64 @@
   "out_dir": "OCRProData/TrainingRuns"
  },
  "training_summary": {
-  "epochs_run": 16,
+  "epochs_run": 4,
   "best": {
-   "cer": 0.2939,
-   "epoch": 15
+   "cer": 0.2878,
+   "epoch": 19
   },
   "final": {
-   "epoch": 15,
-   "loss": 1.09224,
-   "lr": 0.0005,
-   "seconds": 228.69,
+   "epoch": 19,
+   "loss": 3.23426,
+   "lr": 0.00025,
+   "seconds": 248.4,
    "val": {
     "val": {
      "samples": 3941,
-     "cer": 0.2939,
-     "line_exact_match": 0.0269,
+     "cer": 0.2878,
+     "line_exact_match": 0.0256,
      "ref_chars": 103037,
      "languages": {
       "mixed": {
        "samples": 67,
-       "cer": 0.3244,
+       "cer": 0.3311,
        "ref_chars": 1951
       },
       "zh": {
        "samples": 3874,
-       "cer": 0.2934,
+       "cer": 0.287,
        "ref_chars": 101086
       }
      }
     }
    }
   },
-  "elapsed_s": 1873.63,
+  "elapsed_s": 994.92,
   "device": "cpu",
   "train_samples": 12000
  },
  "evaluation": {
-  "path": "training/experiments/eval_stage4_hwdb2all_from_gnt16_test.json",
-  "sha256": "d3f87186547099dd5f7bae7366a84eb100e5d3da4b2c843792ad47c483f75454",
+  "path": "training/experiments/eval_stage4_aug_test.json",
+  "sha256": "701c8aa0db1ddc6ae20fb6f407785cc408a2c6a96159a903ec94d97c32f2567e",
   "results": {
-   "checkpoint": "OCRProData/TrainingRuns/stage4_hwdb2all_from_gnt_svtrlite/best.pt",
+   "checkpoint": "OCRProData/TrainingRuns/stage4_hwdb2all_gnt16_aug/best.pt",
    "arch": "svtr_lite",
    "num_classes": 4241,
    "charset_version": "1.1",
    "splits": {
     "test": {
      "samples": 9838,
-     "cer": 0.2993,
-     "line_exact_match": 0.0238,
+     "cer": 0.2928,
+     "line_exact_match": 0.0253,
      "ref_chars": 251810,
      "languages": {
       "mixed": {
        "samples": 162,
-       "cer": 0.3708,
+       "cer": 0.3697,
        "ref_chars": 4663
       },
       "zh": {
        "samples": 9676,
-       "cer": 0.2979,
+       "cer": 0.2913,
        "ref_chars": 247147
       }
      }
