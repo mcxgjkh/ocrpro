@@ -17,8 +17,6 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-import numpy as np
-
 
 def char_class(ch: str) -> str:
     if "\u4e00" <= ch <= "\u9fff" or "\u3400" <= ch <= "\u4dbf":
@@ -35,15 +33,19 @@ def char_class(ch: str) -> str:
 
 
 def align(ref: str, pred: str) -> list[tuple]:
-    """Char-level alignment ops: ('=', r, p), ('S', r, p), ('D', r), ('I', p)."""
+    """Char-level alignment ops: ('=', r, p), ('S', r, p), ('D', r), ('I', p).
+
+    Pure-Python DP (no numpy dependency: CI tool env has no numpy). Line texts
+    are short, so an O(n*m) rolling row is plenty fast.
+    """
     n, m = len(ref), len(pred)
-    dp = np.zeros((n + 1, m + 1), dtype=np.int32)
-    dp[:, 0] = np.arange(n + 1)
-    dp[0, :] = np.arange(m + 1)
+    prev = list(range(m + 1))
     for i in range(1, n + 1):
+        cur = [i] + [0] * m
         for j in range(1, m + 1):
             cost = 0 if ref[i - 1] == pred[j - 1] else 1
-            dp[i, j] = min(dp[i - 1][j - 1] + cost, dp[i - 1][j] + 1, dp[i][j - 1] + 1)
+            cur[j] = min(prev[j - 1] + cost, prev[j] + 1, cur[j - 1] + 1)
+        prev = cur
     ops: list[tuple] = []
     i, j = n, m
     while i > 0 or j > 0:
