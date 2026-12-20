@@ -151,7 +151,7 @@ class DatasetManagerTest(unittest.TestCase):
             raw_root = tmp_path / "raw"
             real_zip = download_root / "demo" / "a.zip"
             with zipfile.ZipFile(real_zip, "w") as zf:
-                zf.writestr("train/page1.dgrl", b"data")
+                zf.writestr("page1.dgrl", b"data")
             dm.unpack_dataset(registry, "demo", state, download_root, raw_root)
             self.assertTrue((raw_root / "demo" / "1.0" / "train" / "page1.dgrl").is_file())
 
