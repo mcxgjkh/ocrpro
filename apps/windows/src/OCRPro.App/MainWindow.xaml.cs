@@ -182,10 +182,10 @@ public sealed partial class MainWindow : Window
     private void OnPreviewPointerWheel(object sender, PointerRoutedEventArgs e)
     {
         var point = e.GetCurrentPoint(PreviewScroller);
-        var zoom = PreviewScroller.ZoomFactor;
-        zoom *= point.Properties.MouseWheelDelta > 0 ? 1.12 : 1.0 / 1.12;
-        zoom = Math.Clamp(zoom, 0.5, 4.0);
-        PreviewScroller.ChangeView(null, null, (float)zoom, true);
+        float zoom = PreviewScroller.ZoomFactor;
+        zoom *= point.Properties.MouseWheelDelta > 0 ? 1.12f : 1f / 1.12f;
+        zoom = Math.Clamp(zoom, 0.5f, 4f);
+        PreviewScroller.ChangeView(null, null, zoom, true);
         e.Handled = true;
     }
 
