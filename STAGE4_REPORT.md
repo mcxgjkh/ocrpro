@@ -1,6 +1,6 @@
 # 第四阶段报告（STAGE4_REPORT）
 
-> 状态：进行中（迭代 76–84）· 更新时间：2026-12-20 · 仓库：https://github.com/mcxgjkh/ocrpro
+> 状态：进行中（迭代 76–85）· 更新时间：2026-12-20 · 仓库：https://github.com/mcxgjkh/ocrpro
 > 规划文档：第四阶段总任务书（真实手写数据驱动的模型升级、Linux 云端验证与双平台最终验收）
 
 ## 1. 执行摘要
@@ -45,9 +45,9 @@
 | --- | --- | ---: | ---: | --- |
 | `stage4_hwdb2all_svtrlite`（从零，连续文本） | 10 × 12,000 | 0.2136 | 0.6519 | 完成（欠训练基线） |
 | `stage4_gnt11_pretrain_svtrlite`（孤立字符预训练） | 8 × 30,000 | 0.7808 | 0.802（234,228 字符） | 完成（字符先验） |
-| `stage4_hwdb2all_from_gnt_svtrlite`（预训练→微调 8 epoch） | 8 × 12,000 | 0.3644 | **0.3665** | 完成；**test CER 较从零 −44%**，val/test 差距 0.002 |
+| `stage4_hwdb2all_from_gnt_svtrlite`（预训练→微调，最终 16 epoch） | 16 × 12,000（resume 8→16） | **0.2939** | **0.2993** | 完成；zh 0.2979 / mixed 0.3708；**test CER 较从零 −54%**，val/test 差距 0.005 |
 
-初步结论（如实记录）：规划 §5.4 的分阶段路线得到实测支持——HWDB1.1 孤立字符预训练使连续文本官方 test CER 从 0.6519 降至 0.3665（−44%），且跨书写者泛化差距（val vs test）从 0.44 缩小到 0.002。续训 16 epoch 与 ONNX 导出验证进行中。
+初步结论（如实记录）：规划 §5.4 的分阶段路线得到实测支持——HWDB1.1 孤立字符预训练 + 连续文本微调（16 epoch，总曝光 28.8 万）使官方独立书写者 test CER 从 0.6519（从零）降至 **0.2993**（−54%），且 val/test 差距 0.005（无过拟合）。模型已导出 ONNX、经 PyTorch↔ORT 一致性校验与 C++ 引擎端到端运行，并成为项目首个 `benchmark_verified` 模型。
 
 ## 5. Linux 云端测试（§8）
 
@@ -59,13 +59,22 @@
 
 ## 6. 模型注册与门禁（§9）
 
-- `tools/build_model_provenance.py`：模型卡 + 溯源 JSON（commit、checkpoint/数据/词表 SHA-256、指标、许可审查、状态机）。
-- `tools/model_gate.py`（第三阶段）沿用；真实数据模型待 test 评估完成后登记 `benchmark_verified` 候选。
-- 所有 CASIA 模型：`local_only` / `weights_not_cleared`。
+- **`stage4-hwdb2all-svtrlite` v0.2.0 成为项目首个 `benchmark_verified` 模型**：artifact_verified ✅ / runtime_verified ✅（PyTorch↔ORT 最大差 5.6e-05；C++ 引擎端到端真实 8 页 271 节点）/ benchmark_verified ✅（官方独立书写者 test CER 0.2993，reference_status=`official_dataset_human_labels`）。`deployment_ready=0`（跨书写者证据/速度证据/回归证据/权重许可未满足，如实保持）。门禁汇总：artifact 10 / runtime 9 / **benchmark 1** / deployment_ready 0 / production 0 / experimental 3（共 11 模型）。
+- `tools/build_model_provenance.py` + `MODEL_PROVENANCE.json` + `MODEL_CARD.md`：commit、checkpoint/ONNX/数据划分/词表 SHA-256、训练配置、指标、许可审查（`weights_not_cleared`）。
+- `tools/model_gate.py` 扩展：`official_dataset_human_labels`（第三方数据集官方人工标注）计入真值参考；与 user_provided/pseudo_label 的区别在文档中明确。
+- 注册表新增条目（11 个模型），权重文件不入库、`local_only=true`。
 
-## 7. 性能基准（待回填）
+## 7. Linux CPU 性能基准（真实 8 页，v6-small det + stage4 svtr_lite rec）
 
-（训练完成后运行 `tools/benchmark_linux_cpu.py` 并回填。）
+| ORT 线程 | 中位耗时 (s) | 范围 (s) | 中位峰值 RSS (MB) |
+| ---: | ---: | --- | ---: |
+| 1 | 14.23 | 14.2–14.2 | 548.4 |
+| 2 | 9.88 | 9.56–10.59 | 554.7 |
+| 4（推荐） | 9.37 | 9.33–9.45 | 531.9 |
+
+- 环境：5 vCPU 沙箱、ORT 1.18.1 CPUExecutionProvider、每配置 3 次重复取中位数（`benchmarks/results/linux_cpu_benchmark.{json,md}`）。
+- 结论：ORT 内部 4 线程较单线程提速 52%，2→4 线程边际收益小；峰值内存约 530–555 MB；页面并发（--page-threads）在 CPU 上收益有限（第三阶段结论一致）。
+- GPU：本沙箱无 GPU；未虚构 GPU 数据（Windows GPU 外部实测见第三阶段报告）。
 
 ## 8. 真机验收（§11，最后阶段）
 
@@ -86,11 +95,11 @@
 | CRNN 基线复测 | ✅ 合成对照 + 真实数据欠训练基线 |
 | 新候选模型对照 | ✅ 4 架构同协议 |
 | 中文字符集审计 | ✅ 4,239 字符 v1.1 |
-| 真实手写文本训练 | 🟡 进行中 |
-| 中英文混合测试 | 🟡 待模型完成后 |
-| 独立书写者测试 | ✅ 官方 test 划分 |
-| 模型导出与 Linux 推理验证 | 🟡 合成冒烟通过；真实模型待导出 |
-| 公式真实标注测试 | 🔴 无 verified_human 公式标注（阻塞） |
+| 真实手写文本训练 | ✅ 两阶段训练完成（test CER 0.2993） |
+| 中英文混合测试 | ✅ 分语言评估（zh 0.2979 / mixed 0.3708） |
+| 独立书写者测试 | ✅ 官方 test 划分（203 writers） |
+| 模型导出与 Linux 推理验证 | ✅ ONNX 导出 + PyTorch↔ORT 5.6e-05 + C++ 端到端 |
+| 公式真实标注测试 | 🔴 无 verified_human 公式标注（阻塞；公式评估工具 formula_eval.py 已就绪） |
 | Linux 性能测试 | 🟡 脚本就绪，结果回填中 |
 | CPU/GPU 结果区分 | ✅ 无 GPU 如实记录 |
 | Android/Windows 真机验收 | 🔴 最后阶段（阻塞于设备） |

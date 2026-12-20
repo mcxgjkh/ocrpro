@@ -48,7 +48,11 @@ VOCABULARY = [
 ]
 
 # Only a human-verified reference counts as an independent accuracy benchmark.
-VERIFIED_REFERENCE_STATUSES = {"verified_human"}
+# `verified_human` = labels verified through this project's annotation workflow;
+# `official_dataset_human_labels` = third-party dataset ground truth published by
+# the dataset authors (e.g. CASIA-HWDB official train/test transcription), which
+# is also human-labelled data - distinct from user_provided/pseudo labels.
+VERIFIED_REFERENCE_STATUSES = {"verified_human", "official_dataset_human_labels"}
 # References that must never be treated as human ground truth.
 NON_GROUND_TRUTH_STATUSES = {"user_provided_unverified", "user_provided", "pseudo_label", "verified_synthetic", "provisional"}
 

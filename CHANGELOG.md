@@ -4,6 +4,13 @@
 
 ## [0.4.0-dev] - 2026-12-20
 
+### Added (第四阶段 · 迭代 85)
+
+- **真实手写模型成果**：两阶段训练（HWDB1.1 孤立字符预训练 8×30,000 → HWDB2.0–2.2 连续文本微调 16×12,000）最终官方独立书写者 test CER **0.2993**（从零基线 0.6519，改善 **54%**；zh 0.2979 / mixed 0.3708），val/test 差距 0.005。
+- **模型注册与门禁**：`stage4-hwdb2all-svtrlite@0.2.0` 注册（第 11 个模型）；ONNX 导出（7.4 MB，内嵌 4,239 字符词表）；PyTorch↔ORT 最大差 5.6e-05；C++ 引擎真实 8 页端到端（271 节点）→ **项目首个 `benchmark_verified`**；`MODEL_PROVENANCE.json` + `MODEL_CARD.md`（权重 `weights_not_cleared`，不公开发布）；门禁 `official_dataset_human_labels` 真值状态扩展。
+- **Linux CPU 性能基准**：`tools/benchmark_linux_cpu.py` 实测（8 页 × 3 重复）：ORT 1/2/4 线程中位 14.23/9.88/9.37 s，峰值 RSS 508–555 MB（4 线程推荐）。
+- **门禁汇总**：artifact 10 / runtime 9 / benchmark 1 / deployment_ready 0 / production 0 / experimental 3（共 11）。
+
 ### Added (第四阶段 · 迭代 84)
 
 - **分语言评估**：`evaluate()` 输出按 script 分组（zh/en/mixed/symbols）的样本数/CER/字符数。

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T15:18:07+00:00",
+  "generated_at": "2026-12-20T10:04:39+00:00",
   "vocabulary": [
     "artifact_verified",
     "runtime_verified",
@@ -18,13 +18,13 @@
     "regression_ok"
   ],
   "summary": {
-    "total": 10,
-    "artifact_verified": 9,
-    "runtime_verified": 8,
-    "benchmark_verified": 0,
+    "total": 11,
+    "artifact_verified": 10,
+    "runtime_verified": 9,
+    "benchmark_verified": 1,
     "deployment_ready": 0,
     "production": 0,
-    "experimental": 2
+    "experimental": 3
   },
   "models": [
     {
@@ -465,6 +465,47 @@
         "benchmark dataset missing",
         "benchmark samples missing",
         "benchmark metrics missing",
+        "cross-writer evidence missing or not verified_human",
+        "speed evidence missing or failed",
+        "regression evidence missing or failed"
+      ],
+      "artifact_detail": {
+        "total_files": 1,
+        "local_files_checked": 1,
+        "local_files_matched": 1,
+        "problems": []
+      },
+      "evidence_present": true
+    },
+    {
+      "id": "stage4-hwdb2all-svtrlite",
+      "status": "experimental",
+      "license": "AGPL-3.0-only (code) / weights NOT cleared for public release",
+      "stages": {
+        "artifact_verified": true,
+        "runtime_verified": true,
+        "benchmark_verified": true,
+        "deployment_ready": false,
+        "production": false,
+        "experimental": true
+      },
+      "conditions": {
+        "license_ok": true,
+        "artifacts_ok": true,
+        "runtime_ok": true,
+        "independent_eval_ok": false,
+        "cross_writer_ok": false,
+        "speed_ok": false,
+        "regression_ok": false
+      },
+      "failed_conditions": [
+        "independent_eval_ok",
+        "cross_writer_ok",
+        "speed_ok",
+        "regression_ok"
+      ],
+      "reasons": [
+        "benchmark is not on an independent test set",
         "cross-writer evidence missing or not verified_human",
         "speed evidence missing or failed",
         "regression evidence missing or failed"

@@ -80,14 +80,14 @@ def build_provenance(
         if first.is_file():
             ids = {}
             with first.open(encoding="utf-8") as handle:
-                for i, line in enumerate(handle):
-                    if i > 400:
-                        break
+                for line in handle:
+                    if not line.strip():
+                        continue
                     row = json.loads(line)
                     ids[f"{row.get('dataset_id')}@{row.get('dataset_version')}"] = (
                         row.get("dataset_id"), row.get("dataset_version"), row.get("license_id"))
             dataset["dataset_ids"] = [dict(zip(("dataset_id", "dataset_version", "license_id"), v))
-                                      for v in ids.values()]
+                                      for v in sorted(ids.values(), key=lambda x: str(x[0]))]
     split_report = None
     if split_report_path and split_report_path.is_file():
         raw = json.loads(split_report_path.read_text(encoding="utf-8"))

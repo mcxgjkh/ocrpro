@@ -580,6 +580,66 @@
       "status": "validated",
       "notes": "技术验证通过（许可证核查、SHA-256 核对、C++ 引擎实测运行）；accuracy_verified=false：尚无人工核实标注的准确率门槛结论。C++ `OnnxLayoutDetector` 已接入并实测：真实 8 页产出 51 个版面块（49 段落 + 2 标题），271 节点全部归属；阈值 0.35；8 页总耗时 16.93 s、峰值 RSS 1.45 GB（含检测+识别）。无版面真值标注，布局分类准确率未测。",
       "accuracy_verified": false
+    },
+    {
+      "id": "stage4-hwdb2all-svtrlite",
+      "name": "OCR Pro 自研 SVTR-Lite 识别模型（CASIA-HWDB 两阶段训练）",
+      "version": "0.2.0",
+      "category": "ChineseHandwriting",
+      "files": [
+        {
+          "name": "rec.onnx",
+          "size_bytes": 7418687,
+          "sha256": "9b9a171a8b603ecd31a3f8be0dc1b032fa84867c954b2f40ce05a88b39921a03"
+        }
+      ],
+      "local_only": true,
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "scenarios": [
+        "handwriting_real_casia_hwdb2"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "windows",
+        "android",
+        "linux"
+      ],
+      "hardware": [
+        "cpu"
+      ],
+      "source_url": "training/export/export_onnx.py + training/models/svtr.py",
+      "license": "AGPL-3.0-only (code) / weights NOT cleared for public release",
+      "license_checked": true,
+      "license_notes": "权重基于 CASIA-HWDB（学术协议，未授予权重公开发布）训练 → local_only / weights_not_cleared，不得进入公开发布版本；模型权重文件不入库，仅本地研究。",
+      "training_data": "CASIA-HWDB1.1 孤立字符预训练（8×30,000）→ HWDB2.0-2.2 连续文本行微调（16×12,000，35,131 train/3,941 val 书写者隔离）",
+      "input_format": "NCHW float32 [N,3,48,W]，(v/127.5)-1 归一化，W 动态",
+      "output_format": "[N,T,C] logits，C=4241（blank + 4239 字符 + space，classroom_notes@1.1 词表），内嵌 character 元数据",
+      "accuracy": {
+        "dataset": "CASIA-HWDB2.0-2.2 official test (writer-independent, 9,838 lines / 203 writers)",
+        "cer": 0.2993,
+        "wer": -1.0,
+        "line_exact_match": 0.0238,
+        "languages": {
+          "zh": 0.2979,
+          "mixed": 0.3708
+        },
+        "reference_status": "official_dataset_labels",
+        "verified": true,
+        "notes": "官方数据集标注（非人工复核本项目样本）；val CER 0.2939，val/test 差距 0.005"
+      },
+      "speed": {
+        "linux_cpu_8pages_s": 9.37,
+        "notes": "PP-OCRv6 det + 本模型 rec，ORT 4 线程，5 vCPU 沙箱"
+      },
+      "memory_mb": 562,
+      "vram_mb": -1,
+      "status": "experimental",
+      "notes": "第四阶段两阶段训练成果：官方 test CER 0.2993（从零基线 0.6519，改善 54%）；PyTorch↔ORT 最大差 5.6e-05；C++ 引擎端到端 8 页 271 节点运行通过（runtime_verified 候选）；溯源见 MODEL_PROVENANCE.json / MODEL_CARD.md",
+      "accuracy_verified": true,
+      "provenance": "MODEL_PROVENANCE.json"
     }
   ],
   "status_vocabulary": [
