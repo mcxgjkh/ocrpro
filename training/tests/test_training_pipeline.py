@@ -200,6 +200,16 @@ class TrainingPipelineTest(unittest.TestCase):
             self.assertEqual(summary["charset_version"], "9.9")
             self.assertEqual(summary["epochs_run"], 1)
 
+    def test_collate_pads_with_paper_background(self):
+        from training.datasets.torch_dataset import collate
+        import torch
+        img1 = torch.full((3, 48, 100), 1.0)
+        img2 = torch.full((3, 48, 200), 1.0)
+        padded, flat, lengths, texts = collate([(img1, torch.tensor([1]), "a"),
+                                                (img2, torch.tensor([1]), "b")])
+        self.assertEqual(tuple(padded.shape), (2, 3, 48, 200))
+        self.assertTrue(bool((padded == 1.0).all()))
+
 
 if __name__ == "__main__":
     unittest.main()

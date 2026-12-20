@@ -65,7 +65,10 @@ def collate(batch):
     images, targets, texts = zip(*batch)
     max_w = max(img.shape[2] for img in images)
     max_w = ((max_w + 7) // 8) * 8  # keep the CNN width stride aligned
-    padded = torch.zeros(len(images), 3, images[0].shape[1], max_w)
+    # Pad with the paper-background value (+1.0 == white after (v/127.5)-1
+    # normalization); zeros are mid-gray and create artificial dark strips when
+    # batches mix line widths of very different lengths (zh-en mixed training).
+    padded = torch.full((len(images), 3, images[0].shape[1], max_w), 1.0)
     for i, img in enumerate(images):
         padded[i, :, :, : img.shape[2]] = img
     lengths = torch.tensor([len(t) for t in targets], dtype=torch.long)
