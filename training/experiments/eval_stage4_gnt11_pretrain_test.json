@@ -1,0 +1,31 @@
+{
+  "checkpoint": "OCRProData/TrainingRuns/stage4_gnt11_pretrain_svtrlite/best.pt",
+  "arch": "svtr_lite",
+  "num_classes": 4241,
+  "charset_version": "1.1",
+  "splits": {
+    "test": {
+      "samples": 234228,
+      "cer": 0.802,
+      "line_exact_match": 0.198,
+      "ref_chars": 234228,
+      "languages": {
+        "en": {
+          "samples": 3115,
+          "cer": 0.6761,
+          "ref_chars": 3115
+        },
+        "symbols": {
+          "samples": 6702,
+          "cer": 0.5968,
+          "ref_chars": 6702
+        },
+        "zh": {
+          "samples": 224411,
+          "cer": 0.8098,
+          "ref_chars": 224411
+        }
+      }
+    }
+  }
+}

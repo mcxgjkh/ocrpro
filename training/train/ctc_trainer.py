@@ -94,11 +94,29 @@ def build_index_to_char() -> list[str]:
 
 
 @torch.no_grad()
+def script_group(text: str) -> str:
+    """zh | en | mixed | symbols (script statistics, matches tools/evaluate_language)."""
+    has_cjk = has_latin = False
+    for ch in text:
+        if "\u4e00" <= ch <= "\u9fff" or "\u3000" <= ch <= "\u303f" or "\uff00" <= ch <= "\uffef":
+            has_cjk = True
+        elif ch.isascii() and ch.isalpha():
+            has_latin = True
+    if has_cjk and has_latin:
+        return "mixed"
+    if has_cjk:
+        return "zh"
+    if has_latin:
+        return "en"
+    return "symbols"
+
+
 def evaluate(model: nn.Module, loader: DataLoader, device: torch.device,
              index_to_char: list[str]) -> dict:
     model.eval()
     total_chars = total_edits = 0
     exact = samples = 0
+    per_group: dict[str, dict] = {}
     for images, targets, lengths, texts in loader:
         logits = model(images.to(device))
         preds = greedy_decode(logits, index_to_char)
@@ -110,11 +128,25 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device,
             total_edits += edit_distance(ref_n, pred_n)
             if pred_n == ref_n:
                 exact += 1
+            group = script_group(ref_n)
+            stats = per_group.setdefault(group, {"samples": 0, "ref_chars": 0, "edits": 0})
+            stats["samples"] += 1
+            stats["ref_chars"] += len(ref_n)
+            stats["edits"] += edit_distance(ref_n, pred_n)
+    languages = {
+        group: {
+            "samples": stats["samples"],
+            "cer": round(stats["edits"] / stats["ref_chars"], 4) if stats["ref_chars"] else None,
+            "ref_chars": stats["ref_chars"],
+        }
+        for group, stats in sorted(per_group.items())
+    }
     return {
         "samples": samples,
         "cer": round(total_edits / total_chars, 4) if total_chars else None,
         "line_exact_match": round(exact / samples, 4) if samples else None,
         "ref_chars": total_chars,
+        "languages": languages,
     }
 
 

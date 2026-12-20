@@ -4,6 +4,13 @@
 
 ## [0.4.0-dev] - 2026-12-20
 
+### Added (第四阶段 · 迭代 84)
+
+- **分语言评估**：`evaluate()` 输出按 script 分组（zh/en/mixed/symbols）的样本数/CER/字符数。
+- **真实数据预训练**：`stage4_gnt11_pretrain_svtrlite`（8 epoch × 30,000，24 万曝光）：val CER 0.7808；官方 GNT test（234,228 字符/60 独立书写者）CER 0.802、单字符完全匹配 19.8%（zh 0.8098 / en 0.6761 / symbols 0.5968）。首轮 8 万曝光失败（CER 0.9989）确因为欠训练，已记录。
+- **两阶段微调**：`stage4_hwdb2all_from_gnt_svtrlite` 从预训练 checkpoint 初始化（进行中，与从零对照）。
+- **文档**：`STAGE4_REPORT.md` 骨架（迭代 76–84 汇总与 §14 完成标准对照）、`MODEL_EVALUATION.md`/`TRAINING_EXPERIMENTS.md` 回填实测。
+
 ### Added (第四阶段 · 迭代 83)
 
 - **HWDB1.1 孤立字符接入**：GNT 全量解析（1,172,907 样本与官方一致，0 错误）；`--lazy` 惰性引用原始 GNT（manifest 记录 offset，按需解码，不复制 PNG）；ASCII 标签 NUL 修正；书写者隔离划分 844,814/93,865/234,228（216/24/60 writers）。
