@@ -35,17 +35,19 @@ def char_class(ch: str) -> str:
 def align(ref: str, pred: str) -> list[tuple]:
     """Char-level alignment ops: ('=', r, p), ('S', r, p), ('D', r), ('I', p).
 
-    Pure-Python DP (no numpy dependency: CI tool env has no numpy). Line texts
-    are short, so an O(n*m) rolling row is plenty fast.
+    Pure-Python full DP matrix (no numpy: the CI tool env has no numpy).
+    Line texts are short, so O(n*m) memory/time is fine.
     """
     n, m = len(ref), len(pred)
-    prev = list(range(m + 1))
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        dp[i][0] = i
+    for j in range(m + 1):
+        dp[0][j] = j
     for i in range(1, n + 1):
-        cur = [i] + [0] * m
         for j in range(1, m + 1):
             cost = 0 if ref[i - 1] == pred[j - 1] else 1
-            cur[j] = min(prev[j - 1] + cost, prev[j] + 1, cur[j - 1] + 1)
-        prev = cur
+            dp[i][j] = min(dp[i - 1][j - 1] + cost, dp[i - 1][j] + 1, dp[i][j - 1] + 1)
     ops: list[tuple] = []
     i, j = n, m
     while i > 0 or j > 0:
