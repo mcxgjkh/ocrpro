@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Python test deps
-        run: pip install pillow pypdf python-docx reportlab
+        run: pip install pillow pypdf python-docx reportlab pyyaml
       - name: Run Python tests
         run: python -m unittest discover -s tools/tests -v
       - name: Validate exports produced by tests
