@@ -1,0 +1,21 @@
+{
+  "experiment": "stage4_gnt11_pretrain_svtrlite",
+  "arch": "svtr_lite",
+  "unified_manifest": "datasets/converted/casia-hwdb1.1/1.1/splits",
+  "charset_path": "training/datasets/char_sets/classroom_notes_v1.json",
+  "train_split": "train",
+  "val_splits": [
+    "val"
+  ],
+  "epochs": 4,
+  "samples_per_epoch": 20000,
+  "batch_size": 32,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "hidden": 192,
+  "lr_schedule": "cosine",
+  "early_stopping_patience": 0,
+  "seed": 20261220,
+  "num_threads": 4,
+  "line_max_width": 128
+}

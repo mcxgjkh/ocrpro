@@ -138,12 +138,13 @@ def convert_dgrl_split(raw_split_dir: Path, out_dir: Path, dataset_id: str, data
 
 def convert_gnt_split(raw_split_dir: Path, out_dir: Path, dataset_id: str, dataset_version: str,
                       license_id: str, split: str, max_per_writer: int | None = None,
-                      limit: int | None = None) -> dict:
+                      limit: int | None = None, lazy: bool = False) -> dict:
     files = sorted(raw_split_dir.glob("*.gnt"))
     report = {
         "split": split, "writers_seen": 0, "records_total": 0, "records_converted": 0,
         "excluded_garbage": 0, "excluded_empty": 0, "characters_converted": 0,
         "image_bytes": 0, "distinct_chars": 0, "parse_errors": 0,
+        "mode": "lazy_gnt_reference" if lazy else "png_export",
         "manifest": str(out_dir / "manifest.jsonl"), "converted_at": now_iso(),
         "converter": CONVERTER_ID,
     }
@@ -168,25 +169,47 @@ def convert_gnt_split(raw_split_dir: Path, out_dir: Path, dataset_id: str, datas
                         continue
                     if limit is not None and report["records_converted"] >= limit:
                         break
-                    rel_image = Path("chars") / split / writer / f"{file_path.stem}_{sample_rec.record_index:05d}.png"
-                    size, sha = _save_png_gray(sample_rec.bitmap, sample_rec.width, sample_rec.height,
-                                               out_dir / rel_image)
                     language, script = script_of(label)
-                    sample = schema.make_sample(
-                        sample_id=f"{dataset_id}:{split}:{file_path.stem}:{sample_rec.record_index}",
-                        dataset_id=dataset_id, dataset_version=dataset_version,
-                        writer_id=writer, page_id=file_path.stem,
-                        image_path=rel_image.as_posix(), text=label, bounding_box=None,
-                        character_labels=[label], language=language, script_type=script,
-                        document_type="isolated_character_sheet",
-                        sample_type="isolated_character", license_id=license_id, split=split,
-                        source_reference=f"{split}/{file_path.name}#{sample_rec.record_index}",
-                        image_sha256=sha, converter=CONVERTER_ID,
-                    )
+                    if lazy:
+                        # Keep the raw GNT as the storage format: manifest points at the
+                        # record offset; images are decoded on demand by the dataset
+                        # loader (no PNG duplication of ~1M character bitmaps).
+                        sha = hashlib.sha256(sample_rec.bitmap).hexdigest()
+                        sample = schema.make_sample(
+                            sample_id=f"{dataset_id}:{split}:{file_path.stem}:{sample_rec.record_index}",
+                            dataset_id=dataset_id, dataset_version=dataset_version,
+                            writer_id=writer, page_id=file_path.stem,
+                            image_path=str(file_path.resolve()), text=label, bounding_box=None,
+                            character_labels=[label], language=language, script_type=script,
+                            document_type="isolated_character_sheet",
+                            sample_type="isolated_character", license_id=license_id, split=split,
+                            source_reference=f"{split}/{file_path.name}#{sample_rec.record_index}",
+                            image_sha256=sha, converter=CONVERTER_ID,
+                        )
+                        sample["image_offset"] = sample_rec.offset
+                        sample["image_size"] = sample_rec.size
+                        sample["image_format"] = "gnt"
+                        sample["image_width"] = sample_rec.width
+                        sample["image_height"] = sample_rec.height
+                    else:
+                        rel_image = Path("chars") / split / writer / f"{file_path.stem}_{sample_rec.record_index:05d}.png"
+                        size, sha = _save_png_gray(sample_rec.bitmap, sample_rec.width, sample_rec.height,
+                                                   out_dir / rel_image)
+                        sample = schema.make_sample(
+                            sample_id=f"{dataset_id}:{split}:{file_path.stem}:{sample_rec.record_index}",
+                            dataset_id=dataset_id, dataset_version=dataset_version,
+                            writer_id=writer, page_id=file_path.stem,
+                            image_path=rel_image.as_posix(), text=label, bounding_box=None,
+                            character_labels=[label], language=language, script_type=script,
+                            document_type="isolated_character_sheet",
+                            sample_type="isolated_character", license_id=license_id, split=split,
+                            source_reference=f"{split}/{file_path.name}#{sample_rec.record_index}",
+                            image_sha256=sha, converter=CONVERTER_ID,
+                        )
                     out.write(json.dumps(sample, ensure_ascii=False) + "\n")
                     report["records_converted"] += 1
                     report["characters_converted"] += 1
-                    report["image_bytes"] += size
+                    report["image_bytes"] += sample_rec.size if lazy else size
                     chars.update(label)
                     converted_here += 1
             except gnt.GntFormatError as exc:
@@ -214,6 +237,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--limit-lines", type=int, default=0)
         p.add_argument("--max-per-writer", type=int, default=0)
         p.add_argument("--limit", type=int, default=0)
+        p.add_argument("--lazy", action="store_true", help="reference raw GNT records instead of exporting PNGs")
     args = parser.parse_args(argv)
     raw_dir = Path(args.raw_dir)
     out_root = Path(args.out_dir)
@@ -230,7 +254,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             report = convert_gnt_split(
                 split_dir, out_dir, args.dataset, args.version, args.license_id, split,
-                max_per_writer=args.max_per_writer or None, limit=args.limit or None)
+                max_per_writer=args.max_per_writer or None, limit=args.limit or None,
+                lazy=args.lazy)
         print(json.dumps({k: report[k] for k in (
             "split", "pages", "writers_seen", "lines_total", "lines_converted", "records_total",
             "records_converted", "excluded_garbage_lines", "excluded_garbage", "excluded_empty_lines",

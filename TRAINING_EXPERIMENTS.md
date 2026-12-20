@@ -50,7 +50,13 @@
 - `svtr_lite` 相比 `svtr` 收敛更快（0.1660 vs 0.2595）、参数量略小、耗时约 1/2.7；据此选为真实数据主训练候选，`svtr`/`transformer_ctc`/`crnn` 保留对照。
 - 所有候选在合成 `val_hand_unseen`（留出书写者字体）上明显更差（0.49–0.99），再次说明合成字体无法代表跨书写者泛化。
 
-### 3.3 真实手写数据（CASIA-HWDB，待下载/转换后回填）
+### 3.3 分阶段训练路线（§5.4，迭代 83 起）
+
+- 第一阶段（孤立字符预训练）：HWDB1.1 lazy manifest（844,814 train / 93,865 val），配置 `stage4_gnt11_pretrain_svtrlite.json`（svtr_lite，4 epoch × 20,000 样本，48×128）。
+- 第二阶段（连续文本）：HWDB2.0–2.2 划分集（35,131 train / 3,941 val），从第一阶段 checkpoint 初始化（`stage4_hwdb2all_from_gnt_svtrlite.json`）；并与直接从零训练的 `stage4_hwdb2all_svtrlite` 对照。
+- 官方 GNT test 234,228 样本（60 writers）与 HWDB2.x 官方 test 9,838 行（203 writers）仅用于最终评估。
+
+### 3.4 真实手写数据（CASIA-HWDB，结果待训练完成后回填）
 
 - 数据源：CASIA-HWDB2.0–2.2（连续文本页/行）+ CASIA-HWDB1.1（孤立字符预训练），官方学术下载；
 - 许可：仅学术研究、非商业；权重公开发布未获授权 → 基于 CASIA 的模型标记 `local_only` / `weights_not_cleared`，不进入公开发布。

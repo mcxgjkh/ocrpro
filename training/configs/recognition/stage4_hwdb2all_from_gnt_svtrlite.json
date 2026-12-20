@@ -1,0 +1,22 @@
+{
+  "experiment": "stage4_hwdb2all_from_gnt_svtrlite",
+  "arch": "svtr_lite",
+  "unified_manifest": "datasets/converted/casia-hwdb2-all/splits",
+  "charset_path": "training/datasets/char_sets/classroom_notes_v1.json",
+  "train_split": "train",
+  "val_splits": [
+    "val"
+  ],
+  "epochs": 8,
+  "samples_per_epoch": 12000,
+  "batch_size": 32,
+  "lr": 0.0005,
+  "weight_decay": 0.0001,
+  "hidden": 192,
+  "lr_schedule": "cosine",
+  "early_stopping_patience": 0,
+  "seed": 20261220,
+  "num_threads": 4,
+  "line_max_width": 480,
+  "init_checkpoint": "OCRProData/TrainingRuns/stage4_gnt11_pretrain_svtrlite/best.pt"
+}

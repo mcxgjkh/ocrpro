@@ -31,6 +31,9 @@ class GntSample:
 
 
 def decode_gb_tag(tag_bytes: bytes) -> str:
+    # The tag field is fixed-width (2 bytes); ASCII/digit labels are stored as
+    # `<ascii>\x00`, so trailing NULs must be stripped before decoding.
+    tag_bytes = tag_bytes.rstrip(b"\x00")
     if not tag_bytes or all(b == 0xFF for b in tag_bytes):
         return ""
     try:
@@ -80,3 +83,28 @@ class GntReader:
                 yield GntSample(index, offset, size, tag, decode_gb_tag(tag), width, height, bitmap)
                 offset += size
                 index += 1
+
+def read_record_at(path: str | Path, offset: int) -> GntSample:
+    """Reads a single record located at `offset` (as yielded by GntReader)."""
+    with Path(path).open("rb") as handle:
+        handle.seek(offset)
+        header = handle.read(4)
+        if len(header) != 4:
+            raise GntFormatError(f"{Path(path).name}: truncated size field at offset {offset}")
+        size = struct.unpack("<I", header)[0]
+        if size < 10 or size > 4_000_000:
+            raise GntFormatError(f"{Path(path).name}: implausible record size {size} at offset {offset}")
+        body = handle.read(size - 4)
+        if len(body) != size - 4:
+            raise GntFormatError(f"{Path(path).name}: truncated record at offset {offset}")
+        tag = body[:2]
+        width, height = struct.unpack("<HH", body[2:6])
+        bitmap = body[6:]
+        if width <= 0 or height <= 0 or width > 2048 or height > 2048:
+            raise GntFormatError(f"{Path(path).name}: bad dimensions {width}x{height} at {offset}")
+        if len(bitmap) != width * height:
+            raise GntFormatError(
+                f"{Path(path).name}: bitmap {len(bitmap)} != {width}x{height} at {offset}"
+            )
+        return GntSample(0, offset, size, tag, decode_gb_tag(tag), width, height, bitmap)
+

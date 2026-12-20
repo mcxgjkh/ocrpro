@@ -14,12 +14,47 @@ Unknown characters are never silently dropped: `Charset.encode` returns them and
 from __future__ import annotations
 
 import json
+import struct
 from pathlib import Path
 
+import numpy as np
 import torch
 from torch.utils.data import Dataset
 
 from training.datasets.torch_dataset import load_image
+
+
+def _read_gnt_record(path: Path, offset: int) -> tuple[int, int, bytes]:
+    """Reads one GNT record at `offset`: returns (width, height, bitmap)."""
+    with path.open("rb") as handle:
+        handle.seek(offset)
+        header = handle.read(4)
+        if len(header) != 4:
+            raise ValueError(f"{path.name}: truncated GNT record at offset {offset}")
+        size = struct.unpack("<I", header)[0]
+        body = handle.read(size - 4)
+        if len(body) != size - 4:
+            raise ValueError(f"{path.name}: truncated GNT record at offset {offset}")
+        width, height = struct.unpack("<HH", body[2:6])
+        bitmap = body[6:]
+        if len(bitmap) != width * height:
+            raise ValueError(f"{path.name}: bad bitmap size at offset {offset}")
+    return width, height, bitmap
+
+
+def _gnt_record_to_image(width: int, height: int, bitmap: bytes, max_width: int | None) -> np.ndarray:
+    """Converts a GNT grayscale bitmap (0..254 ink, 255 paper) to a 48-px NCHW tensor array."""
+    from PIL import Image
+
+    img = Image.frombytes("L", (width, height), bitmap)
+    target_h = 48
+    if img.height != target_h:
+        new_w = max(8, int(round(img.width * target_h / img.height)))
+        if max_width is not None and new_w > max_width:
+            new_w = max_width
+        img = img.resize((new_w, target_h), Image.BICUBIC)
+    arr = np.asarray(img, dtype=np.float32) / 127.5 - 1.0
+    return np.repeat(arr[None, :, :], 3, axis=0)  # replicate gray to 3 channels
 
 
 class Charset:
@@ -90,7 +125,15 @@ class UnifiedLineDataset(Dataset):
 
     def __getitem__(self, index: int):
         sample = self.samples[index]
-        image = load_image(self.root / sample["image_path"], target_h=48, max_width=self.max_width)
+        if sample.get("image_format") == "gnt":
+            # Lazy reference into a raw CASIA GNT file (converted manifest keeps the
+            # original format; bitmaps are decoded on demand).
+            width, height, bitmap = _read_gnt_record(Path(sample["image_path"]),
+                                                     int(sample["image_offset"]))
+            image = _gnt_record_to_image(width, height, bitmap, self.max_width)
+        else:
+            image = load_image(self.root / sample["image_path"], target_h=48,
+                               max_width=self.max_width)
         target, _ = self.charset.encode(sample.get("text", ""))
         return (torch.from_numpy(image), torch.tensor(target, dtype=torch.long),
                 sample.get("text", ""))

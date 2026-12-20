@@ -4,6 +4,16 @@
 
 ## [0.4.0-dev] - 2026-12-20
 
+### Added (第四阶段 · 迭代 83)
+
+- **HWDB1.1 孤立字符接入**：GNT 全量解析（1,172,907 样本与官方一致，0 错误）；`--lazy` 惰性引用原始 GNT（manifest 记录 offset，按需解码，不复制 PNG）；ASCII 标签 NUL 修正；书写者隔离划分 844,814/93,865/234,228（216/24/60 writers）。
+- **流式划分工具**：`make_splits.py` 重写为两遍流式（处理百万行清单不爆内存；大清单跳过逐图像哈希审计并如实记录）。
+- **数据集加载器**：`UnifiedLineDataset` 支持 `image_format=gnt`（原始位图→48px 3 通道张量）。
+- **词表**：`classroom_notes@1.1`（4,239 字符，覆盖 HWDB2.x 行文本 + HWDB1.1 字符标签）。
+- **性能基准脚本**：`tools/benchmark_linux_cpu.py`（ORT 线程 × 页线程矩阵，多次重复取中位数，输出 JSON+MD）。
+- **CI 修复**：`baseline_charset.py` 抽取基线字符表（纯 stdlib），修复 Core CI #59 / Python Tools #30 的 numpy 缺失失败。
+- **分阶段训练配置**：`stage4_gnt11_pretrain_svtrlite.json`（孤立字符预训练）+ `stage4_hwdb2all_from_gnt_svtrlite.json`（连续文本微调，对照从零训练）。
+
 ### Added (第四阶段 · 迭代 82)
 
 - **完整 HWDB2.x 数据合并**：HWDB2.2 转换完成（train 10,226 行 / test 2,541 行）；`tools/merge_manifests.py` 合并 2.0–2.2：训练 39,072 行、测试 9,838 行（约 126.1 万字符）；词表重建为 **2,919 类**（观测 2,697 不同字符，1,482→2,919）；合并划分 train/val/test = **35,131 / 3,941 / 9,838**（734/82/203 书写者，泄漏审计通过）。

@@ -1,4 +1,4 @@
-updated_at: '2026-12-20T06:37:59+00:00'
+updated_at: '2026-12-20T07:53:01+00:00'
 downloads:
 - dataset: casia-hwdb2.0
   file: HWDB2.0Test.zip
@@ -99,4 +99,9 @@ downloads:
   path: datasets/download/casia-hwdb1.1/Gnt1.1TrainPart2.zip
   downloaded_at: '2026-12-20T06:37:59+00:00'
   license_id: CASIA-HWDB-ACADEMIC
-unpacked: []
+unpacked:
+- dataset: casia-hwdb1.1
+  dir: /workspace/OCRPro/datasets/raw/casia-hwdb1.1/1.1
+  files: 300
+  bytes: 6836106793
+  unpacked_at: '2026-12-20T07:53:01+00:00'

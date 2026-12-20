@@ -17,5 +17,6 @@
   "early_stopping_patience": 0,
   "seed": 20261220,
   "num_threads": 4,
-  "line_max_width": 480
+  "line_max_width": 480,
+  "resume_checkpoint": "OCRProData/TrainingRuns/stage4_hwdb2all_svtrlite/last.pt"
 }
