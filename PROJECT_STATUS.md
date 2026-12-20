@@ -1,6 +1,6 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-19 · 版本：0.3.0-dev（第三阶段迭代 72；第二阶段总结 `STAGE2_REPORT.md`、审计 `STAGE2_AUDIT.md`；模型门禁 `MODEL_GATE_REPORT.md`）
+更新时间：2026-12-20 · 版本：0.4.0-dev（第四阶段迭代 76；第三阶段总结 `STAGE3_REPORT.md`、基线 `LINUX_ENVIRONMENT_REPORT.md` / `LINUX_TEST_REPORT.md`、第四阶段清单 `STAGE4_PLAN.md`、模型门禁 `MODEL_GATE_REPORT.md`）
 
 ## 1. 开发环境实测
 

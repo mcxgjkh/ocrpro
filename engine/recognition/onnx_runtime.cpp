@@ -239,9 +239,23 @@ std::unique_ptr<OnnxSession> OnnxSession::create(const std::string& model_path,
       }
     }
     if (!config.profile_prefix.empty()) {
+#if defined(_WIN32)
+      // ORTCHAR_T is wchar_t on Windows; convert the UTF-8 prefix like CreateSession.
+      const int wide_len =
+          MultiByteToWideChar(CP_UTF8, 0, config.profile_prefix.c_str(), -1, nullptr, 0);
+      std::wstring wide_prefix(static_cast<size_t>(wide_len > 0 ? wide_len : 0), L'\0');
+      if (wide_len > 0) {
+        MultiByteToWideChar(CP_UTF8, 0, config.profile_prefix.c_str(), -1, wide_prefix.data(),
+                            wide_len);
+      }
+      if (OrtStatus* s = api->EnableProfiling(options, wide_prefix.c_str())) {
+        api->ReleaseStatus(s);
+      }
+#else
       if (OrtStatus* s = api->EnableProfiling(options, config.profile_prefix.c_str())) {
         api->ReleaseStatus(s);
       }
+#endif
     }
     if (provider != ExecutionProvider::Cpu) {
       std::string append_error;

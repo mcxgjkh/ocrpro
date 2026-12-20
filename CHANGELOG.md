@@ -2,6 +2,16 @@
 
 遵循 [Keep a Changelog](https://keepachangelog.com/) 风格；本项目当前处于 0.1.x 预发布阶段。
 
+## [0.4.0-dev] - 2026-12-20
+
+### Added (第四阶段 · 迭代 76)
+
+- **第四阶段启动审计**：`LINUX_ENVIRONMENT_REPORT.md`（环境实测）、`LINUX_TEST_REPORT.md`（Linux 基线复测：C++ 97 / Python 73 / 训练 10 / .NET 12 组通过）、`STAGE4_PLAN.md`（可立即执行项与外部阻塞项清单）。
+- **许可证**：`LICENSE` 更新为 gnu.org 官方 AGPL-3.0 原文（仅修正 3 处 http→https 差异，内容一致）。
+- **修复**：Windows CI 自迭代 66 起 `Build C++ engine` 失败（MSVC 未定义 `M_PI`）——公式识别器改用本地 `constexpr double kPi` 并补 `<cstddef>`。
+
+---
+
 ## [0.3.0-dev] - 2026-12-19
 
 ### Docs (第三阶段 · 迭代 75)
