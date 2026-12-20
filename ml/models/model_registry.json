@@ -640,6 +640,60 @@
       "notes": "第四阶段最终模型（两阶段训练+轻度增强续训）：官方 test CER 0.2928（从零基线 0.6519 改善 55%）；PyTorch↔ORT 2.8e-05；C++ 端到端 8 页 271 节点 9.15 s；溯源 MODEL_PROVENANCE.json",
       "accuracy_verified": true,
       "provenance": "MODEL_PROVENANCE.json"
+    },
+    {
+      "id": "stage5-iam-en-svtrlite",
+      "name": "OCR Pro 英文行识别模型（IAM 两阶段）",
+      "version": "0.1.0",
+      "category": "EnglishHandwriting",
+      "files": [
+        {
+          "name": "rec.onnx",
+          "size_bytes": 7418685,
+          "sha256": "f813a343c09c896222aa1245c2eb03296215ea432924764c4b0ba770d9d6b8fb"
+        }
+      ],
+      "local_only": true,
+      "languages": [
+        "en"
+      ],
+      "scenarios": [
+        "english_handwriting_lines"
+      ],
+      "runtime": "onnxruntime",
+      "platforms": [
+        "windows",
+        "android",
+        "linux"
+      ],
+      "hardware": [
+        "cpu"
+      ],
+      "source_url": "training/models/svtr.py + training/export/export_onnx.py",
+      "license": "AGPL-3.0-only (code) / weights NOT cleared for public release",
+      "license_checked": true,
+      "license_notes": "IAM 底层数据非商业研究许可（经 Teklia 渠道，HF 打包 MIT 不覆盖底层条款）→ weights_not_cleared，不入库不发布",
+      "training_data": "Teklia/IAM-line train 6,482 行（官方 writer-independent 划分）；validation 976 早停",
+      "input_format": "NCHW float32 [N,3,48,W]，W≤1024",
+      "output_format": "[N,T,C] logits，C=4241（classroom_notes@1.1 词表）",
+      "accuracy": {
+        "dataset": "IAM official test (LOCKED, writer-independent, 2,915 lines)",
+        "cer": 0.374,
+        "line_exact_match": 0.0007,
+        "wer": -1.0,
+        "reference_status": "official_dataset_human_labels",
+        "verified": true,
+        "notes": "val 0.3190；10 epoch CPU；错误分析见 ERROR_ANALYSIS_REPORT.md（o/a、m/n 小字形混淆，数字样本仅 243 字符）"
+      },
+      "speed": {
+        "notes": "推理速度待基准（与 v0.2.1 同架构 1.3M 级参数）"
+      },
+      "memory_mb": -1,
+      "vram_mb": -1,
+      "status": "experimental",
+      "notes": "第五阶段语言路由方案：与中文 v0.2.1 组成 zh/en 双模型；IAM test CER 0.374（统一模型路线失败后的方案 2）；ONNX 内嵌词表",
+      "accuracy_verified": true,
+      "provenance": "MODEL_PROVENANCE_stage5_en.json"
     }
   ],
   "status_vocabulary": [

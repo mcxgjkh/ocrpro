@@ -1,6 +1,6 @@
 # 模型门禁报告（MODEL_GATE_REPORT）
 
-生成时间：2026-12-20T10:26:08+00:00；由 `tools/model_gate.py` 从模型注册表与 `ml/models/gate_evidence/*.json` 生成。
+生成时间：2026-12-20T13:41:24+00:00；由 `tools/model_gate.py` 从模型注册表与 `ml/models/gate_evidence/*.json` 生成。
 
 ## 状态区分
 
@@ -11,7 +11,7 @@
 - `production`：`deployment_ready` 且有人工书面批准（`promotion.approved_by`）。
 - `experimental`：注册表状态为 experimental/training/blocked，或 artifact 门禁未通过。
 
-汇总：共 11 个模型；artifact_verified 10、runtime_verified 9、benchmark_verified 1、deployment_ready 0、production 0、experimental 3。
+汇总：共 12 个模型；artifact_verified 11、runtime_verified 10、benchmark_verified 2、deployment_ready 0、production 0、experimental 4。
 
 | 模型 ID | 注册状态 | artifact | runtime | benchmark | deployment_ready | production | experimental | 未满足条件 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -26,6 +26,7 @@
 | ocrpro-ctc-crnn-synthetic | experimental | ✅ | ✅ | — | — | — | ✅ | independent_eval_ok, cross_writer_ok, speed_ok, regression_ok |
 | pp-doclayoutv3-onnx | validated | ✅ | ✅ | — | — | — | — | independent_eval_ok, cross_writer_ok, speed_ok, regression_ok |
 | stage4-hwdb2all-svtrlite | experimental | ✅ | ✅ | ✅ | — | — | ✅ | independent_eval_ok, cross_writer_ok, speed_ok, regression_ok |
+| stage5-iam-en-svtrlite | experimental | ✅ | ✅ | ✅ | — | — | ✅ | independent_eval_ok, cross_writer_ok, speed_ok, regression_ok |
 
 ## 说明
 

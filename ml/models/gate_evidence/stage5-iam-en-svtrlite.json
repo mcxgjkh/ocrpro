@@ -1,0 +1,19 @@
+{
+  "model_id": "stage5-iam-en-svtrlite",
+  "runtime": {
+    "passed": true,
+    "engine": "ocrpro_core + python onnxruntime",
+    "hardware": "linux x64 CPU (ORT 1.18.1)",
+    "reference": "AI_ITERATION_LOG 迭代 93；verify_export 输出",
+    "notes": "PyTorch↔ORT 一致性通过；C++ 引擎 backend=onnxruntime:cpu 加载成功"
+  },
+  "benchmark": {
+    "passed": true,
+    "dataset": "IAM official test (writer-independent, 2,915 lines / locked)",
+    "samples": 2915,
+    "cer": 0.374,
+    "val_cer": 0.319,
+    "reference_status": "official_dataset_human_labels",
+    "notes": "锁定评估集首次使用；权重 weights_not_cleared"
+  }
+}

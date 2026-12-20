@@ -1,0 +1,148 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-20T13:41:18+00:00",
+ "model_id": "stage5-iam-en-svtrlite",
+ "model_version": "0.1.0",
+ "git_commit": "da8a29df21d3e676c96440437be8d41e239a854cb742054f6bade59114783fd8",
+ "architecture": "svtr_lite",
+ "parameters": 1755745,
+ "trainable_parameters": 1755745,
+ "num_classes": 4241,
+ "checkpoint": {
+  "path": "OCRProData/TrainingRuns/stage5_iam_en_v1/best.pt",
+  "sha256": "96e6b6006f02368a407b4bb98a2d0fa4319cc224a136367bcc54bb193dc95211",
+  "size_bytes": 21168241
+ },
+ "onnx": {
+  "path": "OCRProData/Models/Custom/stage5-iam-en-svtrlite/0.1.0/rec.onnx",
+  "sha256": "f813a343c09c896222aa1245c2eb03296215ea432924764c4b0ba770d9d6b8fb",
+  "size_bytes": 7418685
+ },
+ "charset": {
+  "name": "classroom_notes",
+  "version": "1.1",
+  "char_count": 4239,
+  "num_classes": 4241,
+  "sha256": "5da20da26272994b36dcc8b6a6a5b8db0556e534b0d879ab752dc8caed263c1e"
+ },
+ "dataset": {
+  "unified_manifest": "datasets/converted/iam-line-teklia/1.0",
+  "train_split": "train",
+  "val_splits": [
+   "validation"
+  ],
+  "dataset_ids": []
+ },
+ "split_report": null,
+ "training_config": {
+  "experiment": "stage5_iam_en_v1",
+  "arch": "svtr_lite",
+  "data_root": "OCRProData/TrainingData/handwriting_v1",
+  "unified_manifest": "datasets/converted/iam-line-teklia/1.0",
+  "charset_path": "training/datasets/char_sets/classroom_notes_v1.json",
+  "line_max_width": 1024,
+  "mixed_unified_manifests": [],
+  "samples_per_epoch": 0,
+  "augment_train": false,
+  "train_split": "train",
+  "mixed_train_splits": [],
+  "val_splits": [
+   "validation"
+  ],
+  "epochs": 10,
+  "batch_size": 24,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "hidden": 192,
+  "freeze_backbone": false,
+  "init_checkpoint": "",
+  "resume_checkpoint": "",
+  "lr_schedule": "cosine",
+  "warmup_epochs": 0,
+  "early_stopping_patience": 0,
+  "grad_clip": 5.0,
+  "seed": 20261221,
+  "num_threads": 4,
+  "amp": true,
+  "out_dir": "OCRProData/TrainingRuns"
+ },
+ "training_summary": {
+  "epochs_run": 10,
+  "best": {
+   "cer": 0.319,
+   "epoch": 9
+  },
+  "final": {
+   "epoch": 9,
+   "loss": 1.51676,
+   "lr": 0.0,
+   "seconds": 241.61,
+   "val": {
+    "validation": {
+     "samples": 976,
+     "cer": 0.319,
+     "line_exact_match": 0.0,
+     "ref_chars": 34150,
+     "languages": {
+      "en": {
+       "samples": 976,
+       "cer": 0.319,
+       "ref_chars": 34150
+      }
+     }
+    }
+   }
+  },
+  "elapsed_s": 2448.44,
+  "device": "cpu",
+  "train_samples": 6482
+ },
+ "evaluation": {
+  "path": "training/experiments/eval_stage5_iam_en_test.json",
+  "sha256": "83afb27b07acb19d63befd3d0e8b623ac998d683cb7dca2bc061cc27e2128081",
+  "results": {
+   "checkpoint": "OCRProData/TrainingRuns/stage5_iam_en_v1/best.pt",
+   "arch": "svtr_lite",
+   "num_classes": 4241,
+   "charset_version": "1.1",
+   "splits": {
+    "test": {
+     "samples": 2915,
+     "cer": 0.374,
+     "line_exact_match": 0.0007,
+     "ref_chars": 102599,
+     "languages": {
+      "en": {
+       "samples": 2914,
+       "cer": 0.3737,
+       "ref_chars": 102546
+      },
+      "symbols": {
+       "samples": 1,
+       "cer": 1.0,
+       "ref_chars": 53
+      }
+     }
+    }
+   }
+  }
+ },
+ "license_review": {
+  "status": "weights_not_cleared",
+  "release_allowed": false,
+  "datasets": {}
+ },
+ "inference_environment": {
+  "python": "3.11.1",
+  "platform": "Linux-6.6.69-cube.guest.3.3.1.2-gb0027f4cd117-x86_64-with-glibc2.39",
+  "note": "CPU training/inference on Linux cloud (no GPU); ONNX Runtime CPU"
+ },
+ "status": {
+  "experimental": true,
+  "artifact_verified": false,
+  "runtime_verified": false,
+  "benchmark_verified": false,
+  "deployment_ready": false,
+  "production": false
+ }
+}

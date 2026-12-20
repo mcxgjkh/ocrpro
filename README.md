@@ -2,7 +2,7 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.4.0-dev，2026-12-20，第四阶段进行中 / 迭代 86）**：CASIA-HWDB 真实手写数据接入完成（HWDB1.1 孤立字符 1,172,907 + HWDB2.0–2.2 文本行 48,910，许可门禁与书写者隔离），**两阶段训练（字符预训练→文本微调）模型 `stage4-hwdb2all-svtrlite` 官方独立书写者 test CER 0.2993**（较从零基线改善 54%，zh 0.2979 / mixed 0.3708），已导出 ONNX 并经 C++ 引擎端到端验证，成为项目首个 `benchmark_verified` 模型（权重 `weights_not_cleared` 不公开发布）。数据集许可注册表、模型门禁、模型卡/溯源、标注工具、Linux CPU 性能基准齐备。**101 项 Python 单测、16 项训练单测、97 项 C++ 单测、12 组 .NET 测试**通过；五条 CI 全绿。真机验收按规划留到最后；英文数据（IAM）与 SCUT-EPT 阻塞于人工注册/申请。详见 [STAGE4_REPORT.md](STAGE4_REPORT.md)、[MODEL_CARD.md](MODEL_CARD.md)、[MODEL_PROVENANCE.json](MODEL_PROVENANCE.json) 与 [DATASET_AUDIT.md](DATASET_AUDIT.md)。
+> **当前状态（v0.5.0-dev，2026-12-20，第五阶段完成 / 迭代 93）**：第四阶段成果已审计冻结（中文手写 v0.2.1，官方 test CER 0.2928，`benchmark_verified`）；第五阶段接入 IAM 英文数据（经用户指定 hf-mirror 渠道，底层非商业许可已登记）并训练**英文专用模型（IAM 锁定 test CER 0.374，同样 `benchmark_verified`）**——中文/英文双模型+语言路由；统一混合模型路线实测失败并如实记录。错误分析体系、私有数据安全接口、模型许可审计与发布门禁（`deployment_ready` 与 `weights_cleared` 分立）建立。**107 项 Python 单测、17 项训练单测、97 项 C++ 单测、12 组 .NET 测试**通过，五条 CI 全绿。真机验收与公式/版面人工标注评估为最后缺口。详见 [STAGE5_REPORT.md](STAGE5_REPORT.md)。
 
 ## 核心原则
 
@@ -31,7 +31,7 @@
 | C ABI | `libocrpro`：文档读写/编辑/确认/撤销/重做/导出 + OCR 引擎 + PDF 文字层 + **公式识别/回填** | ✅ C++ 测试覆盖 |
 | Android | Kotlin + Compose、JNI、Room/WorkManager、模型下载校验、编辑器、`FormulaService` | ⚠️ CI 构建验证；无真机运行 |
 | Windows | .NET 6 核心库（P/Invoke/模型下载/文档仓库/`FormulaRecognizerService`）+ WinUI 3 应用 | ✅ 核心 12 组测试通过；WinUI 由 Windows CI 构建（未桌面运行验证） |
-| 训练工程 | `training/`：合成数据、CTC-CRNN、预训练/微调/冻结/域平衡混合对照、ONNX 导出/量化/评估 | ✅ 16 项训练单测 + 9 次真实实验（合成对照 + CASIA 两阶段/增强） |
+| 训练工程 | `training/`：多架构（CRNN/SVTR×2/Transformer）、断点恢复、域平衡混合、多清单混合、数据增强、ONNX 导出/评估 | ✅ 17 项训练单测 + 12 次真实实验（合成对照 + CASIA 两阶段 + IAM 英文） |
 | 工具 | 合成样本生成、CER/WER/语言分项评估、导出校验、回归比较、公式工具、基准、模型门禁、本地标注 | ✅ 101 项 Python 单测 |
 
 ## 快速开始
