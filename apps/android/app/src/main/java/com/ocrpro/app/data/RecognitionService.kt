@@ -77,11 +77,29 @@ object RecognitionService {
     fun recognize(context: Context, imageFile: File): Result<String> =
         recognizeImages(context, listOf(imageFile), "OCR Pro")
 
-    /** Blocking; call from a background thread. Multiple images become a multi-page ODM. */
+    /** Progress snapshot reported after each page (stage 6 task page). */
+    data class PageProgress(
+        val donePages: Int,
+        val failedPages: Int,
+        val totalPages: Int,
+        val currentPage: Int,
+    )
+
+    /**
+     * Blocking; call from a background thread. Multiple images become a multi-page ODM.
+     *
+     * Pages are recognized one by one through the same native engine so the task screen
+     * can show real per-page progress; a failed page is counted and skipped rather than
+     * aborting the whole document. If every page fails the call fails with the last error
+     * (never fabricates an empty document). [onProgress] is invoked from the calling thread
+     * after each page; [shouldStop] is polled between pages for cooperative cancellation.
+     */
     fun recognizeImages(
         context: Context,
         images: List<File>,
         title: String = "OCR Pro",
+        onProgress: ((PageProgress) -> Unit)? = null,
+        shouldStop: (() -> Boolean)? = null,
     ): Result<String> {
         if (images.isEmpty()) return Result.failure(EngineNotAvailableException("没有可识别的图片"))
         val model = activeModel(context) ?: return Result.failure(
@@ -98,18 +116,66 @@ object RecognitionService {
             )
         }
         try {
-            val paths = Array(images.size) { images[it].absolutePath }
-            val document = NativeBridge.engineProcessImages(engine, paths, title)
-            if (document == 0L) {
-                return Result.failure(EngineNotAvailableException("识别失败：" + NativeBridge.lastError()))
+            val mergedPages = org.json.JSONArray()
+            var failed = 0
+            var lastError = ""
+            var firstEngineInfo: org.json.JSONObject? = null
+            var firstPageMeta: org.json.JSONObject? = null
+            for ((index, image) in images.withIndex()) {
+                if (shouldStop?.invoke() == true) {
+                    return Result.failure(EngineNotAvailableException("识别任务已取消"))
+                }
+                val document = NativeBridge.engineProcessImages(engine, arrayOf(image.absolutePath), title)
+                if (document == 0L) {
+                    failed++
+                    lastError = NativeBridge.lastError()
+                    onProgress?.invoke(PageProgress(index + 1, failed, images.size, index + 1))
+                    continue
+                }
+                try {
+                    val json = NativeBridge.documentToJson(document, 2)
+                    if (json == null) {
+                        failed++
+                        lastError = "ODM 序列化失败"
+                    } else {
+                        val single = org.json.JSONObject(json)
+                        if (firstEngineInfo == null) firstEngineInfo = single.optJSONObject("engine_info")
+                        if (firstPageMeta == null) firstPageMeta = single.optJSONObject("metadata")
+                        val pages = single.optJSONArray("pages")
+                        if (pages != null) {
+                            for (p in 0 until pages.length()) {
+                                val page = pages.getJSONObject(p)
+                                val globalIndex = mergedPages.length()
+                                page.put("index", globalIndex)
+                                val nodes = page.optJSONArray("ocr_results")
+                                if (nodes != null) {
+                                    for (n in 0 until nodes.length()) {
+                                        nodes.getJSONObject(n).put("page_index", globalIndex)
+                                    }
+                                }
+                                mergedPages.put(page)
+                            }
+                        }
+                    }
+                } finally {
+                    NativeBridge.destroy(document)
+                }
+                onProgress?.invoke(PageProgress(index + 1, failed, images.size, index + 1))
             }
-            try {
-                val json = NativeBridge.documentToJson(document, 2)
-                    ?: return Result.failure(EngineNotAvailableException("ODM 序列化失败"))
-                return Result.success(json)
-            } finally {
-                NativeBridge.destroy(document)
+            if (mergedPages.length() == 0) {
+                return Result.failure(
+                    EngineNotAvailableException("识别失败：" + (lastError.ifBlank { "所有页面均无法识别" }))
+                )
             }
+            val root = org.json.JSONObject()
+            root.put("odm_version", "1.1.0")
+            val metadata = firstPageMeta ?: org.json.JSONObject()
+            metadata.put("title", title)
+            root.put("metadata", metadata)
+            root.put("pages", mergedPages)
+            if (firstEngineInfo != null) root.put("engine_info", firstEngineInfo)
+            root.put("failed_pages", failed)
+            return Result.success(root.toString(2))
         } finally {
             NativeBridge.engineDestroy(engine)
         }

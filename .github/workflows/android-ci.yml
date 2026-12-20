@@ -28,6 +28,8 @@ jobs:
           gradle-version: "8.9"
       - name: Install ninja (for CMake externalNativeBuild)
         run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Run Android unit tests
+        run: gradle -p apps/android testDebugUnitTest --no-daemon --stacktrace
       - name: Build debug APK
         run: gradle -p apps/android assembleDebug --no-daemon --stacktrace
       - name: Build unsigned release APK (signing needs secrets, so it stays unsigned here)

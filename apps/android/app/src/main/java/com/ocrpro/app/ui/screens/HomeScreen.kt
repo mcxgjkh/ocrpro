@@ -1,10 +1,17 @@
 package com.ocrpro.app.ui.screens
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,214 +19,621 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.material3.OutlinedTextField
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import com.ocrpro.app.data.DocumentEntity
 import com.ocrpro.app.data.DocumentStore
 import com.ocrpro.app.data.LibraryRepository
-import com.ocrpro.app.data.NodeEntity
-import com.ocrpro.app.data.PdfImporter
-import com.ocrpro.app.data.RecognitionWorker
-import com.ocrpro.app.data.TextLayerDocument
+import com.ocrpro.app.ui.PageThumb
+import com.ocrpro.app.ui.loadThumbBitmap
+import com.ocrpro.app.ui.theme.BrandSerif
+import com.ocrpro.app.ui.theme.LocalStage6Palette
+import com.ocrpro.app.ui.theme.Stage6Card
+import com.ocrpro.app.ui.theme.Stage6Corners
+import com.ocrpro.app.ui.theme.Stage6FontSizes
+import com.ocrpro.app.ui.theme.Stage6IconButton
+import com.ocrpro.app.ui.theme.Stage6PrimaryButton
+import com.ocrpro.app.ui.theme.Stage6Space
+import com.ocrpro.app.ui.theme.Stage6Tag
+import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     store: DocumentStore,
-    modifier: Modifier = Modifier,
-    onOpenDocument: (File) -> Unit,
+    onOpenDocument: (String, Int) -> Unit,
+    onOpenAllDocuments: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onImagesPicked: (List<String>) -> Unit,
+    onPdfPicked: (Uri) -> Unit,
+    onStartTask: (String, Int) -> Unit,
 ) {
     val context = LocalContext.current
+    val palette = LocalStage6Palette.current
     val scope = rememberCoroutineScope()
     val repository = remember { LibraryRepository(context) }
+    val documents by repository.observeDocuments().collectAsState(initial = emptyList())
     var message by remember { mutableStateOf<String?>(null) }
-    var documents by remember { mutableStateOf(store.documents()) }
-    var lastOpenedWorkPath by remember { mutableStateOf<String?>(null) }
-    var searchQuery by remember { mutableStateOf(TextFieldValue("")) }
-    var searchResults by remember { mutableStateOf<List<NodeEntity>>(emptyList()) }
+    var showSourceSheet by remember { mutableStateOf(false) }
+    var renameTarget by remember { mutableStateOf<DocumentEntity?>(null) }
+    var deleteTarget by remember { mutableStateOf<DocumentEntity?>(null) }
 
-    val workManager = remember { WorkManager.getInstance(context) }
-    val workInfos by workManager.getWorkInfosForUniqueWorkFlow(RecognitionWorker.WORK_NAME)
-        .collectAsState(initial = emptyList())
-    val activeInfo = workInfos.lastOrNull()
-    val busy = activeInfo?.state == WorkInfo.State.RUNNING || activeInfo?.state == WorkInfo.State.ENQUEUED
-
-    LaunchedEffect(activeInfo) {
-        val info = activeInfo ?: return@LaunchedEffect
-        when (info.state) {
-            WorkInfo.State.SUCCEEDED -> {
-                val path = info.outputData.getString(RecognitionWorker.KEY_DOC_PATH)
-                if (path != null && path != lastOpenedWorkPath) {
-                    lastOpenedWorkPath = path
-                    documents = store.documents()
-                    message = null
-                    onOpenDocument(File(path))
+    // --- Image picker (system photo picker, multi-select) ---
+    val pickImages = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) {
+            scope.launch {
+                message = "正在导入 ${uris.size} 张图片…"
+                val imported = mutableListOf<String>()
+                var failures = 0
+                var lastError = ""
+                withContext(Dispatchers.IO) {
+                    for ((index, uri) in uris.withIndex()) {
+                        runCatching {
+                            store.importImage(uri, "image_${index + 1}.png")
+                        }.onSuccess { imported.add(it.absolutePath) }
+                            .onFailure { failures++; lastError = it.message ?: "读取失败" }
+                    }
+                }
+                message = null
+                if (imported.isNotEmpty()) {
+                    if (failures > 0) {
+                        message = "已导入 ${imported.size} 张，$failures 张读取失败（$lastError），失败文件未加入列表"
+                    }
+                    onImagesPicked(imported)
+                } else {
+                    message = "图片导入失败：$lastError"
                 }
             }
-            WorkInfo.State.FAILED -> {
-                val err = info.outputData.getString(RecognitionWorker.KEY_ERROR) ?: "未知错误"
-                message = "后台识别失败：$err（原图已保存在本地）"
-            }
-            else -> Unit
         }
     }
 
-    fun enqueueRecognition(images: List<File>, title: String) {
-        message = "已加入后台识别队列（${images.size} 页），可切到后台运行…"
-        RecognitionWorker.enqueue(context, images, title)
-    }
-
-    fun recognizeTextLayer(nativeText: String, title: String, sourceName: String) {
-        scope.launch {
-            val json = withContext(Dispatchers.Default) {
-                TextLayerDocument.build(title, nativeText, sourceName)
-            }
-            val docFile = store.newDocumentFile("pdf_text")
-            store.write(docFile, json)
-            withContext(Dispatchers.IO) { repository.indexDocument(docFile, json) }
-            documents = store.documents()
-            message = null
-            onOpenDocument(docFile)
-        }
-    }
-
-    val pickImage = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri != null && !busy) {
-            runCatching {
-                store.importImage(uri, uri.lastPathSegment)
-            }.fold(
-                onSuccess = { file -> enqueueRecognition(listOf(file), "OCR Pro") },
-                onFailure = { message = "导入失败：${it.message}" },
-            )
-        }
-    }
-
+    // --- PDF picker (single) ---
     val pickPdf = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        if (uri != null && !busy) {
+        if (uri != null) onPdfPicked(uri)
+    }
+
+    // --- Camera capture via FileProvider temp file ---
+    var pendingCapture by remember { mutableStateOf<File?>(null) }
+    val takePicture = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        val shot = pendingCapture
+        pendingCapture = null
+        if (success && shot != null && shot.isFile && shot.length() > 0) {
             scope.launch {
-                message = "正在读取 PDF…"
-                val imported = withContext(Dispatchers.IO) {
-                    runCatching { PdfImporter.importSmart(context, uri) }
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val imagesDir = File(context.filesDir, "images").apply { mkdirs() }
+                        val target = File(imagesDir, "capture_${System.currentTimeMillis()}.jpg")
+                        shot.copyTo(target, overwrite = true)
+                        shot.delete()
+                        target.absolutePath
+                    }.getOrElse {
+                        message = "相机照片保存失败：${it.message}"
+                        null
+                    }
                 }
-                imported.fold(
-                    onSuccess = { smart ->
-                        if (smart.hasTextLayer) {
-                            recognizeTextLayer(smart.nativeText ?: "", "OCR Pro PDF", uri.lastPathSegment ?: "document.pdf")
-                        } else {
-                            enqueueRecognition(smart.pageImages, "OCR Pro PDF")
-                        }
+                if (saved != null) onImagesPicked(listOf(saved))
+            }
+        } else if (shot != null) {
+            shot.delete()
+        }
+    }
+
+    fun launchCamera() {
+        runCatching {
+            val dir = File(context.cacheDir, "capture").apply { mkdirs() }
+            val file = File(dir, "capture_${System.currentTimeMillis()}.jpg")
+            pendingCapture = file
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            takePicture.launch(uri)
+        }.onFailure {
+            message = "无法启动相机：${it.message ?: "没有可用的相机应用"}"
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = Stage6Space.pageHorizontal,
+            end = Stage6Space.pageHorizontal,
+            bottom = Stage6Space.x8,
+        ),
+    ) {
+        // ---- Brand bar ----
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "OCR Pro",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = BrandSerif,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = Stage6FontSizes.brand.sp,
+                    ),
+                    color = palette.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                Stage6IconButton(
+                    icon = Icons.Outlined.Search,
+                    contentDescription = "搜索文档文字",
+                    onClick = onOpenSearch,
+                )
+                Stage6IconButton(
+                    icon = Icons.Outlined.MoreHoriz,
+                    contentDescription = "更多",
+                    onClick = onOpenSettings,
+                )
+            }
+        }
+        // ---- Page title ----
+        item {
+            Text(
+                text = "文档",
+                style = MaterialTheme.typography.headlineLarge,
+                color = palette.textPrimary,
+                modifier = Modifier.padding(top = Stage6Space.x4),
+            )
+        }
+        // ---- Primary action card ----
+        item {
+            Surface(
+                onClick = { showSourceSheet = true },
+                shape = Stage6Corners.panel(),
+                color = palette.surface1,
+                border = androidx.compose.foundation.BorderStroke(1.dp, palette.accentBg),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .padding(top = Stage6Space.x4),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(Stage6Space.x4),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = "开始识别文档",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.textPrimary,
+                    )
+                    Spacer(Modifier.height(Stage6Space.x1))
+                    Text(
+                        text = "图片 · PDF · 相机",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textSecondary,
+                    )
+                    Spacer(Modifier.height(Stage6Space.x3))
+                    Stage6PrimaryButton(
+                        text = "开始",
+                        onClick = { showSourceSheet = true },
+                    )
+                }
+            }
+        }
+        // ---- Quick action grid (2 columns) ----
+        item {
+            Column(Modifier.padding(top = Stage6Space.x4)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Stage6Space.x3)) {
+                    QuickActionCard(
+                        icon = Icons.Outlined.CameraAlt,
+                        title = "拍照识别",
+                        subtitle = "拍摄纸张直接识别",
+                        modifier = Modifier.weight(1f),
+                        onClick = { launchCamera() },
+                    )
+                    QuickActionCard(
+                        icon = Icons.Outlined.Image,
+                        title = "图片导入",
+                        subtitle = "选择相册中的图片",
+                        modifier = Modifier.weight(1f),
+                        onClick = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    )
+                }
+                Spacer(Modifier.height(Stage6Space.x3))
+                Row(horizontalArrangement = Arrangement.spacedBy(Stage6Space.x3)) {
+                    QuickActionCard(
+                        icon = Icons.Outlined.PictureAsPdf,
+                        title = "PDF 识别",
+                        subtitle = "扫描版或文字版 PDF",
+                        modifier = Modifier.weight(1f),
+                        onClick = { pickPdf.launch("application/pdf") },
+                    )
+                    QuickActionCard(
+                        icon = Icons.Outlined.FolderOpen,
+                        title = "所有文档",
+                        subtitle = "查看全部识别结果",
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenAllDocuments,
+                    )
+                }
+            }
+        }
+        // ---- Error / info message ----
+        message?.let { text ->
+            item {
+                Stage6Card(Modifier.fillMaxWidth().padding(top = Stage6Space.x3), contentPadding = 12) {
+                    Text(text, style = MaterialTheme.typography.bodySmall, color = palette.error)
+                }
+            }
+        }
+        // ---- Recent documents ----
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(top = Stage6Space.x6, bottom = Stage6Space.x2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "最近项目",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = palette.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                if (documents.isNotEmpty()) {
+                    TextButton(onClick = onOpenAllDocuments) {
+                        Text("全部", color = palette.accent, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+        if (documents.isEmpty()) {
+            item {
+                Text(
+                    text = "暂无项目",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textMuted,
+                    modifier = Modifier.padding(vertical = Stage6Space.x5),
+                )
+            }
+        } else {
+            items(documents.take(5).size, key = { documents[it].path }) { index ->
+                val doc = documents[index]
+                RecentDocumentRow(
+                    doc = doc,
+                    onClick = { onOpenDocument(doc.path, 0) },
+                    onRename = { renameTarget = doc },
+                    onDelete = { deleteTarget = doc },
+                )
+            }
+        }
+    }
+
+    // ---- Import source bottom sheet ----
+    if (showSourceSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showSourceSheet = false },
+            sheetState = sheetState,
+            shape = Stage6Corners.sheet(),
+            containerColor = palette.overlay,
+        ) {
+            Column(Modifier.padding(horizontal = Stage6Space.pageHorizontal).padding(bottom = Stage6Space.x6)) {
+                Text("开始识别", style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
+                Spacer(Modifier.height(Stage6Space.x3))
+                SourceOptionRow(
+                    icon = Icons.Outlined.CameraAlt,
+                    title = "拍照",
+                    subtitle = "用相机拍摄纸张",
+                    onClick = {
+                        showSourceSheet = false
+                        launchCamera()
                     },
-                    onFailure = { error ->
-                        message = "PDF 导入失败：${error.message}"
+                )
+                SourceOptionRow(
+                    icon = Icons.Outlined.Image,
+                    title = "图片",
+                    subtitle = "从相册选择一张或多张",
+                    onClick = {
+                        showSourceSheet = false
+                        pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                )
+                SourceOptionRow(
+                    icon = Icons.Outlined.PictureAsPdf,
+                    title = "PDF",
+                    subtitle = "文字版秒开 / 扫描版逐页识别",
+                    onClick = {
+                        showSourceSheet = false
+                        pickPdf.launch("application/pdf")
                     },
                 )
             }
         }
     }
 
-    Column(modifier.fillMaxSize().padding(16.dp)) {
-        Text("OCR Pro", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "本地离线手写笔记识别 · 原图与文字都不上传",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = { pickImage.launch("image/*") },
-            enabled = !busy,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("导入图片并识别") }
-        Button(
-            onClick = { pickPdf.launch("application/pdf") },
-            enabled = !busy,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        ) { Text("导入 PDF 并识别") }
-
-        if (busy) {
-            Spacer(Modifier.height(12.dp))
-            LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { value ->
-                searchQuery = value
-                scope.launch {
-                    searchResults = withContext(Dispatchers.IO) { repository.search(value.text) }
-                }
+    // ---- Rename dialog ----
+    renameTarget?.let { doc ->
+        var draft by remember(doc.path) { mutableStateOf(doc.title) }
+        AlertDialog(
+            onDismissRequest = { renameTarget = null },
+            containerColor = palette.overlay,
+            shape = Stage6Corners.dialog(),
+            title = { Text("重命名文档", color = palette.textPrimary) },
+            text = {
+                com.ocrpro.app.ui.theme.Stage6TextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    placeholder = "文档名称",
+                    modifier = Modifier.fillMaxWidth(),
+                )
             },
-            label = { Text("搜索文档文字（Room）") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        if (searchResults.isNotEmpty()) {
-            Card(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                Column(Modifier.padding(12.dp)) {
-                    searchResults.take(5).forEach { hit ->
-                        val title = hit.text.take(30).replace("\n", " ")
-                        Text("第 ${hit.pageIndex + 1} 页 · $title", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-        }
-
-        message?.let {
-            Spacer(Modifier.height(12.dp))
-            Card(Modifier.fillMaxWidth()) {
-                Text(it, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-
-        Spacer(Modifier.height(20.dp))
-        Text("文档", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        if (documents.isEmpty()) {
-            Text("暂无文档。导入图片或 PDF 开始识别。", style = MaterialTheme.typography.bodyMedium)
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(documents) { file ->
-                    Card(
-                        Modifier.fillMaxWidth().clickable { onOpenDocument(file) }
-                    ) {
-                        Row(Modifier.padding(14.dp)) {
-                            Column(Modifier.fillMaxWidth()) {
-                                Text(file.name, style = MaterialTheme.typography.bodyLarge)
-                                Text(
-                                    "点击打开编辑器",
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
+            confirmButton = {
+                TextButton(onClick = {
+                    val newTitle = draft.trim()
+                    if (newTitle.isNotEmpty()) {
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val file = File(doc.path)
+                                    val json = store.read(file)
+                                    val root = JSONObject(json)
+                                    val metadata = root.optJSONObject("metadata") ?: JSONObject().also {
+                                        root.put("metadata", it)
+                                    }
+                                    metadata.put("title", newTitle)
+                                    root.put("metadata", metadata)
+                                    val updated = root.toString(2)
+                                    store.write(file, updated)
+                                    repository.indexDocument(file, updated)
+                                    true
+                                }.getOrDefault(false)
                             }
+                            message = if (ok) "已重命名" else "重命名失败"
                         }
                     }
+                    renameTarget = null
+                }) { Text("保存", color = palette.accent) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renameTarget = null }) { Text("取消", color = palette.textSecondary) }
+            },
+        )
+    }
+
+    // ---- Delete confirmation (always asked) ----
+    deleteTarget?.let { doc ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            containerColor = palette.overlay,
+            shape = Stage6Corners.dialog(),
+            title = { Text("删除文档", color = palette.textPrimary) },
+            text = {
+                Text(
+                    "将删除「${doc.title}」及其已保存的识别结果（原图保留在本机）。此操作不可恢复。",
+                    color = palette.textSecondary,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            store.deleteDocument(File(doc.path))
+                            repository.remove(doc.path)
+                        }
+                        message = "已删除「${doc.title}」"
+                    }
+                    deleteTarget = null
+                }) { Text("删除", color = palette.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) { Text("取消", color = palette.textSecondary) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun QuickActionCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val palette = LocalStage6Palette.current
+    Stage6Card(modifier.height(108.dp), onClick = onClick, contentPadding = 14) {
+        Column(Modifier.fillMaxSize()) {
+            Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.weight(1f))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary, maxLines = 1)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = palette.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun SourceOptionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    val palette = LocalStage6Palette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = Stage6Space.x3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .background(palette.surface2, Stage6Corners.field()),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(Stage6Space.x3))
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun RecentDocumentRow(
+    doc: DocumentEntity,
+    onClick: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val palette = LocalStage6Palette.current
+    var menuOpen by remember { mutableStateOf(false) }
+    val thumbPath = remember(doc.path, doc.updatedAt) { firstPageImage(doc.path) }
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(vertical = Stage6Space.x3),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 44.dp, height = 58.dp)
+                    .background(palette.surface2, Stage6Corners.paper()),
+            ) {
+                if (thumbPath != null) {
+                    PageThumb(
+                        path = thumbPath,
+                        modifier = Modifier.fillMaxSize(),
+                        reqW = 120,
+                        reqH = 160,
+                    )
+                }
+            }
+            Spacer(Modifier.width(Stage6Space.x3))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = doc.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (doc.reviewCount > 0) {
+                        Spacer(Modifier.width(Stage6Space.x2))
+                        Stage6Tag(
+                            text = "待复核 ${doc.reviewCount}",
+                            tint = palette.warning,
+                            background = palette.surface2,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "${doc.pageCount} 页 · ${relativeTime(doc.updatedAt)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMuted,
+                )
+            }
+            Box {
+                Stage6IconButton(
+                    icon = Icons.Outlined.MoreHoriz,
+                    contentDescription = "更多操作",
+                    onClick = { menuOpen = true },
+                )
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    containerColor = palette.overlay,
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("重命名", color = palette.textPrimary) },
+                        onClick = { menuOpen = false; onRename() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("删除", color = palette.error) },
+                        onClick = { menuOpen = false; onDelete() },
+                    )
                 }
             }
         }
+        com.ocrpro.app.ui.theme.Stage6Divider()
+    }
+}
+
+/** Reads the first page's original image path from the saved ODM (for list thumbnails). */
+private fun firstPageImage(docPath: String): String? {
+    return runCatching {
+        val file = File(docPath)
+        if (!file.isFile) return null
+        val root = JSONObject(file.readText(Charsets.UTF_8))
+        val pages = root.optJSONArray("pages") ?: return null
+        if (pages.length() == 0) return null
+        pages.getJSONObject(0).optString("original_image").ifBlank { null }
+    }.getOrNull()
+}
+
+private fun relativeTime(millis: Long): String {
+    val now = Calendar.getInstance()
+    val then = Calendar.getInstance().apply { timeInMillis = millis }
+    val dayNow = now.get(Calendar.YEAR) * 1000 + now.get(Calendar.DAY_OF_YEAR)
+    val dayThen = then.get(Calendar.YEAR) * 1000 + then.get(Calendar.DAY_OF_YEAR)
+    return when {
+        dayNow == dayThen -> "今天"
+        dayNow - dayThen == 1 -> "昨天"
+        now.get(Calendar.YEAR) == then.get(Calendar.YEAR) ->
+            SimpleDateFormat("M月d日", Locale.CHINA).format(Date(millis))
+        else -> SimpleDateFormat("yyyy年M月d日", Locale.CHINA).format(Date(millis))
     }
 }

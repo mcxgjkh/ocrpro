@@ -112,8 +112,8 @@ object ModelInstaller {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Resumable download to [part] using HTTP Range when a partial file already exists. */
-    private fun downloadResumable(url: String, part: File) {
+    /** Resumable download to [part] using HTTP Range; reports cumulative bytes via [onBytes]. */
+    private fun downloadResumable(url: String, part: File, onBytes: ((Long) -> Unit)? = null) {
         val existing = if (part.exists()) part.length() else 0L
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 30000
@@ -128,28 +128,49 @@ object ModelInstaller {
                 throw IllegalStateException("模型下载失败 HTTP $code")
             }
             val append = existing > 0 && code == 206
+            var written = if (append) existing else 0L
             connection.inputStream.use { input ->
-                FileOutputStream(part, append).use { output -> input.copyTo(output) }
+                FileOutputStream(part, append).use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                        written += read
+                        onBytes?.invoke(written)
+                    }
+                }
             }
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun installDirectUrls(context: Context, model: JSONObject): InstallResult {
+    private fun installDirectUrls(
+        context: Context,
+        model: JSONObject,
+        onProgress: ((Long, Long) -> Unit)? = null,
+    ): InstallResult {
         val modelId = model.getString("id")
         val version = model.optString("version")
         val target = modelDir(context, modelId).apply { mkdirs() }
         val specs = model.getJSONArray("files")
         var installed = 0
+        val totalBytes = (0 until specs.length()).sumOf { specs.getJSONObject(it).optLong("size_bytes", 0L) }
+        var completedBefore = 0L
         for (i in 0 until specs.length()) {
             val spec = specs.getJSONObject(i)
             val name = spec.getString("name")
             val url = spec.optString("url")
             if (url.isNullOrEmpty()) throw IllegalStateException("模型缺少下载地址: $name")
             val part = File(target, "$name.part")
+            val knownSize = spec.optLong("size_bytes", 0L)
             try {
-                downloadResumable(url, part)
+                downloadResumable(url, part) { fileBytes ->
+                    val total = if (totalBytes > 0) totalBytes else 0L
+                    if (total > 0) onProgress?.invoke(completedBefore + fileBytes.coerceAtMost(knownSize), total)
+                }
+                completedBefore += if (knownSize > 0) knownSize else part.length()
                 val actual = sha256(part)
                 if (!actual.equals(spec.getString("sha256"), ignoreCase = true)) {
                     part.delete()
@@ -228,8 +249,12 @@ object ModelInstaller {
         return InstallResult(modelId, version, installed)
     }
 
-    /** Blocking; call from a background thread. */
-    fun install(context: Context, modelId: String): InstallResult {
+    /** Blocking; call from a background thread. [onProgress] reports (bytesDone, bytesTotal). */
+    fun install(
+        context: Context,
+        modelId: String,
+        onProgress: ((Long, Long) -> Unit)? = null,
+    ): InstallResult {
         val model = findModel(context, modelId)
         if (!model.optBoolean("license_checked", false)) {
             throw IllegalStateException("模型许可证未核查，拒绝安装")
@@ -238,7 +263,7 @@ object ModelInstaller {
         val allUrls = files.length() > 0 && (0 until files.length()).all {
             !files.getJSONObject(it).optString("url").isNullOrEmpty()
         }
-        return if (allUrls) installDirectUrls(context, model) else installWheelModel(context, model)
+        return if (allUrls) installDirectUrls(context, model, onProgress) else installWheelModel(context, model)
     }
 
     fun installRapidOcr(context: Context): InstallResult = install(context, "rapidocr-ppocrv4-onnx")

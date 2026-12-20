@@ -3,16 +3,21 @@ package com.ocrpro.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.Composable
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.remember
+import com.ocrpro.app.data.AppPreferences
 import com.ocrpro.app.ui.OcrProApp
 import com.ocrpro.app.ui.theme.OcrProTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android 15+ enforces edge-to-edge; screens consume WindowInsets explicitly (plan §16.1).
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            OcrProTheme {
-                OcrProApp()
+            val preferences = remember { AppPreferences(this) }
+            OcrProTheme(themeMode = preferences.themeMode, fontSizeKey = preferences.fontSize) {
+                OcrProApp(preferences)
             }
         }
     }

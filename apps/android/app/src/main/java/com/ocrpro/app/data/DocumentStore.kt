@@ -41,6 +41,15 @@ class DocumentStore(private val context: Context) {
         return target
     }
 
+    /** Total bytes occupied by saved documents and imported originals (settings screen). */
+    fun storageUsageBytes(): Long {
+        fun dirSize(dir: File): Long = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        return dirSize(documentsDir) + dirSize(imagesDir)
+    }
+
+    /** Deletes a document file (caller confirms first and removes its Room index). */
+    fun deleteDocument(file: File): Boolean = runCatching { file.delete() }.getOrDefault(false)
+
     /** 清理缓存不会删除 documents/images 中的原稿与文档。 */
     fun clearCacheOnly(): Long {
         val cacheDir = context.cacheDir

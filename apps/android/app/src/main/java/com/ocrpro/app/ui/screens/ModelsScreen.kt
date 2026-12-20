@@ -1,13 +1,13 @@
 package com.ocrpro.app.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,71 +16,243 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ocrpro.app.data.ModelInstaller
+import com.ocrpro.app.ui.theme.LocalStage6Palette
+import com.ocrpro.app.ui.theme.Stage6Card
+import com.ocrpro.app.ui.theme.Stage6PrimaryButton
+import com.ocrpro.app.ui.theme.Stage6SecondaryButton
+import com.ocrpro.app.ui.theme.Stage6SectionHeader
+import com.ocrpro.app.ui.theme.Stage6Space
+import com.ocrpro.app.ui.theme.Stage6Tag
+import org.json.JSONObject
 
+private data class ModelCardState(
+    val installed: Boolean = false,
+    val version: String? = null,
+    val downloading: Boolean = false,
+    val progressPercent: Int = 0,
+    val error: String? = null,
+)
+
+/**
+ * Model center (plan §11): grouped list of distributable models with real package
+ * states + download progress (bytes from ModelInstaller) + SHA-256 verify failures.
+ * Models whose license does not allow public weight distribution are NOT listed
+ * (project rule: 未通过许可证门禁的模型不得公开分发).
+ */
 @Composable
-fun ModelsScreen(modifier: Modifier = Modifier) {
+fun ModelsScreen() {
     val context = LocalContext.current
-    val statuses = remember {
-        mutableStateMapOf<String, String>().apply {
-            ModelInstaller.options.forEach { option ->
-                put(
-                    option.id,
-                    if (ModelInstaller.isInstalled(context, option.id)) "已安装并校验"
-                    else "尚未安装"
-                )
-            }
-        }
-    }
+    val palette = LocalStage6Palette.current
+    val registry = remember { loadModelRegistryVersions(context) }
+    val states = remember { mutableStateMapOf<String, ModelCardState>() }
     var busyId by remember { mutableStateOf<String?>(null) }
 
-    Column(modifier.fillMaxSize().padding(16.dp)) {
-        Text("模型管理", style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "模型与 APK 分离，按需下载并用注册表 SHA-256 校验（支持断点续传）；仅点击下载时联网，笔记不会上传。",
-            style = MaterialTheme.typography.bodySmall,
+    fun refresh(modelId: String) {
+        val installed = runCatching { ModelInstaller.isInstalled(context, modelId) }.getOrDefault(false)
+        val current = states[modelId] ?: ModelCardState()
+        states[modelId] = current.copy(
+            installed = installed,
+            version = registry[modelId]?.first ?: current.version,
         )
-        Spacer(Modifier.height(12.dp))
-        ModelInstaller.options.forEach { option ->
-            val installed = runCatching { ModelInstaller.isInstalled(context, option.id) }.getOrDefault(false)
-            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Column(Modifier.padding(14.dp)) {
-                    Text("${option.title} · ${option.tier}", style = MaterialTheme.typography.titleMedium)
-                    Text(option.subtitle, style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(8.dp))
-                    Text(statuses[option.id] ?: "", style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Button(
-                        enabled = busyId == null,
-                        onClick = {
-                            busyId = option.id
-                            statuses[option.id] = "正在下载并校验模型…"
-                            Thread {
-                                val result = runCatching { ModelInstaller.install(context, option.id) }
-                                ModelInstaller.onMain {
-                                    busyId = null
-                                    result.fold(
-                                        onSuccess = {
-                                            statuses[option.id] =
-                                                "已安装 ${it.version}（${it.installedCount} 个文件，SHA-256 已校验）"
-                                        },
-                                        onFailure = {
-                                            statuses[option.id] = "安装失败：${it.message}"
-                                            if (ModelInstaller.isInstalled(context, option.id)) {
-                                                statuses[option.id] = "已安装（重新下载失败：${it.message}）"
-                                            }
-                                        },
-                                    )
-                                }
-                            }.start()
-                        },
-                    ) { Text(if (installed) "重新下载并校验" else "下载并校验模型") }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        ModelInstaller.options.forEach { refresh(it.id) }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = Stage6Space.pageHorizontal,
+            end = Stage6Space.pageHorizontal,
+            bottom = Stage6Space.x8,
+        ),
+    ) {
+        item {
+            Text(
+                "模型",
+                style = MaterialTheme.typography.headlineLarge,
+                color = palette.textPrimary,
+                modifier = Modifier.padding(top = Stage6Space.x4, bottom = Stage6Space.x1),
+            )
+            Text(
+                "模型与 APK 分离，按需下载并用注册表 SHA-256 校验；仅点击下载时联网，笔记不会上传。",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textMuted,
+            )
+        }
+        item { Stage6SectionHeader("印刷文字") }
+        items(ModelInstaller.options.size) { index ->
+            val option = ModelInstaller.options[index]
+            val state = states[option.id] ?: ModelCardState()
+            val sizeMb = registry[option.id]?.second ?: 0L
+            Column {
+                Stage6Card(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentPadding = 16) {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                option.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = palette.textPrimary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (option.recommended) {
+                                Stage6Tag("推荐", tint = palette.accent, background = palette.accentBg)
+                            }
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            option.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSecondary,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        val statusText = when {
+                            state.downloading -> "下载中 ${state.progressPercent}%"
+                            state.error != null -> "校验失败 / 下载失败：${state.error}"
+                            state.installed -> "已安装" + (state.version?.let { " · v$it" } ?: "")
+                            else -> "未安装"
+                        }
+                        val statusColor = when {
+                            state.error != null -> palette.error
+                            state.installed -> palette.success
+                            state.downloading -> palette.accent
+                            else -> palette.textMuted
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Stage6Tag(
+                                statusText,
+                                tint = statusColor,
+                                background = palette.surface2,
+                            )
+                            if (sizeMb > 0) {
+                                Spacer(Modifier.padding(horizontal = 4.dp))
+                                Text(
+                                    formatBytes(sizeMb),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.textMuted,
+                                )
+                            }
+                        }
+                        if (state.downloading) {
+                            Spacer(Modifier.height(Stage6Space.x2))
+                            androidx.compose.material3.LinearProgressIndicator(
+                                progress = { state.progressPercent / 100f },
+                                modifier = Modifier.fillMaxWidth().height(3.dp),
+                                color = palette.accent,
+                                trackColor = palette.surface2,
+                            )
+                        }
+                        Spacer(Modifier.height(Stage6Space.x3))
+                        if (state.installed) {
+                            Stage6SecondaryButton(
+                                text = "重新下载并校验",
+                                enabled = busyId == null,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { startInstall(context, option.id, registry, states) { busyId = it } },
+                            )
+                        } else {
+                            Stage6PrimaryButton(
+                                text = if (state.downloading) "下载中…" else "下载并校验模型",
+                                enabled = busyId == null,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { startInstall(context, option.id, registry, states) { busyId = it } },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Stage6SectionHeader("其他类别")
+            Stage6Card(Modifier.fillMaxWidth(), contentPadding = 14) {
+                Column {
+                    Text("中文手写 / 英文手写", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "自研中文手写与英文手写模型因训练数据许可不允许公开发布权重，不在本页提供下载。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textSecondary,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text("公式 / 版面模型暂未公开分发。", style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
                 }
             }
         }
     }
+}
+
+private fun startInstall(
+    context: android.content.Context,
+    modelId: String,
+    registry: Map<String, Pair<String, Long>>,
+    states: androidx.compose.runtime.snapshots.SnapshotStateMap<String, ModelCardState>,
+    setBusy: (String?) -> Unit,
+) {
+    setBusy(modelId)
+    val previous = states[modelId] ?: ModelCardState()
+    states[modelId] = previous.copy(downloading = true, progressPercent = 0, error = null)
+    Thread {
+        val result = runCatching {
+            ModelInstaller.install(context, modelId) { done, total ->
+                val pct = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 100) else 0
+                ModelInstaller.onMain {
+                    val cur = states[modelId] ?: ModelCardState()
+                    states[modelId] = cur.copy(downloading = true, progressPercent = pct)
+                }
+            }
+        }
+        ModelInstaller.onMain {
+            setBusy(null)
+            result.fold(
+                onSuccess = {
+                    states[modelId] = ModelCardState(
+                        installed = true,
+                        version = it.version,
+                        downloading = false,
+                        progressPercent = 100,
+                    )
+                },
+                onFailure = { t ->
+                    val stillInstalled = runCatching { ModelInstaller.isInstalled(context, modelId) }.getOrDefault(false)
+                    states[modelId] = ModelCardState(
+                        installed = stillInstalled,
+                        version = registry[modelId]?.first,
+                        downloading = false,
+                        progressPercent = 0,
+                        error = t.message ?: "未知错误",
+                    )
+                },
+            )
+        }
+    }.start()
+}
+
+/** Reads version + total size_bytes for each model from the bundled registry asset. */
+private fun loadModelRegistryVersions(context: android.content.Context): Map<String, Pair<String, Long>> {
+    return runCatching {
+        val text = context.assets.open("model_registry.json").bufferedReader().use { it.readText() }
+        val root = JSONObject(text)
+        val models = root.getJSONArray("models")
+        val result = mutableMapOf<String, Pair<String, Long>>()
+        for (i in 0 until models.length()) {
+            val m = models.getJSONObject(i)
+            val id = m.optString("id")
+            val version = m.optString("version")
+            var size = 0L
+            val files = m.optJSONArray("files")
+            if (files != null) {
+                for (j in 0 until files.length()) {
+                    size += files.getJSONObject(j).optLong("size_bytes", 0L)
+                }
+            }
+            result[id] = Pair(version, size)
+        }
+        result
+    }.getOrDefault(emptyMap())
 }
