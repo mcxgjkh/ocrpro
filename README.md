@@ -31,7 +31,7 @@
 | C ABI | `libocrpro`：文档读写/编辑/确认/撤销/重做/导出 + OCR 引擎 + PDF 文字层 + **公式识别/回填** | ✅ C++ 测试覆盖 |
 | Android | Kotlin + Compose、JNI、Room/WorkManager、模型下载校验、编辑器、`FormulaService` | ⚠️ CI 构建验证；无真机运行 |
 | Windows | .NET 6 核心库（P/Invoke/模型下载/文档仓库/`FormulaRecognizerService`）+ WinUI 3 应用 | ✅ 核心 12 组测试通过；WinUI 由 Windows CI 构建（未桌面运行验证） |
-| 训练工程 | `training/`：合成数据、CTC-CRNN、预训练/微调/冻结/域平衡混合对照、ONNX 导出/量化/评估 | ✅ 13 项训练单测 + 5 次真实实验（合成数据） |
+| 训练工程 | `training/`：合成数据、CTC-CRNN、预训练/微调/冻结/域平衡混合对照、ONNX 导出/量化/评估 | ✅ 16 项训练单测 + 9 次真实实验（合成对照 + CASIA 两阶段/增强） |
 | 工具 | 合成样本生成、CER/WER/语言分项评估、导出校验、回归比较、公式工具、基准、模型门禁、本地标注 | ✅ 101 项 Python 单测 |
 
 ## 快速开始

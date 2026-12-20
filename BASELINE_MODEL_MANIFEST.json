@@ -1,0 +1,51 @@
+{
+ "schema_version": 1,
+ "created_at": "2026-12-20T11:53:03+00:00",
+ "baseline_model": {
+  "model_id": "stage4-hwdb2all-svtrlite",
+  "version": "0.2.1",
+  "frozen": true,
+  "onnx": {
+   "path": "OCRProData/Models/Custom/stage4-hwdb2all-svtrlite/0.2.1/rec.onnx",
+   "sha256": "d86634cce0bc1b883a72312fcdce1dcd9682378132309e2f5371cd23bab12cff",
+   "size_bytes": 7418687
+  },
+  "checkpoint": {
+   "path": "OCRProData/TrainingRuns/stage4_hwdb2all_gnt16_aug/best.pt",
+   "sha256": "960290e8bd24b95f5b8e34ff9eea4bf342ea0e23c4f365e0166d780a5ebe187a"
+  },
+  "architecture": "svtr_lite",
+  "parameters": 1755745,
+  "num_classes": 4241,
+  "charset": {
+   "name": "classroom_notes",
+   "version": "1.1",
+   "char_count": 4239
+  },
+  "verified_against": {
+   "provenance_sha_match": true,
+   "registry_sha_match": true,
+   "training_summary_val_cer": 0.2878,
+   "evaluation_test_cer": 0.2928,
+   "languages": {
+    "zh": 0.2913,
+    "mixed": 0.3697
+   },
+   "evaluation_file": "training/experiments/eval_stage4_aug_test.json"
+  }
+ },
+ "baseline_metrics": {
+  "test_cer": 0.2928,
+  "zh_cer": 0.2913,
+  "mixed_cer": 0.3697,
+  "val_cer": 0.2878,
+  "line_exact_match": 0.0253,
+  "linux_8pages_4threads_median_s": 9.37,
+  "linux_4threads_rss_mb": 531.9,
+  "e2e_021_4threads_s": 9.15
+ },
+ "test_set_policy": {
+  "hwdb2_official_test": "development_reference (used for 3 evaluation checkpoints during stage 4/5 iteration; NOT a locked holdout)",
+  "locked_test_set_plan": "IAM-line official test split (English, writer-independent) as locked English eval; user private notes (future, authorized) as final locked real-world eval; Chinese locked holdout to be carved from unused HWDB2.x data or fresh user data before any deployment claim"
+ }
+}

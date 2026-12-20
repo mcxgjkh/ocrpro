@@ -9,7 +9,7 @@
 
 - 数据：CASIA-HWDB1.1 孤立字符 **1,172,907** 样本 + HWDB2.0–2.2 连续文本行 **48,910** 行（train 39,072 / test 9,838），全部经许可门禁从官方源下载（SHA-256 校验），统一 16 字段 schema，书写者隔离划分且泄漏审计通过。
 - 词表：`classroom_notes@1.1`（4,239 字符），未知字符不丢弃/不替换空格（显式统计）。
-- 模型：候选架构对照（crnn / svtr / svtr_lite / transformer_ctc）完成合成数据同协议实验；真实数据两阶段训练（孤立字符预训练 → 连续文本微调）进行中，结果见 §4。
+- 模型：候选架构对照（crnn / svtr / svtr_lite / transformer_ctc）完成合成数据同协议实验；真实数据两阶段训练（孤立字符预训练 → 连续文本微调 → 增强续训）已完成，最终模型 v0.2.1 官方 test CER 0.2928（见 §4）。
 - 测试：Python 101 项、训练工程 13 项、C++ 97 项、.NET 12 组全部通过（详见 §5）。
 - CI（最终提交 `e484ddb`）：Core #63、Python Tools #33、Training #15、Android #55、Windows #53 **全部绿色**。
 
@@ -26,7 +26,7 @@
 - 惰性 GNT 引用：manifest 记录 `(文件, offset)`，位图按需解码，保留原始格式、零 PNG 复制。
 - 书写者隔离划分：HWDB2.x 35,131/3,941/9,838（734/82/203 writers）；HWDB1.1 844,814/93,865/234,228（216/24/60 writers）；流式两遍实现（百万行清单不爆内存）。
 - 字符表审计：`tools/char_inventory.py` + `CHARACTER_INVENTORY.md`；未知字符策略显式（`encode_text_with_unknowns`）。
-- 数据增强：规划 §4.3 待训练体系稳定后接入（当前未实现，如实记录）。
+- 数据增强（§4.3）：`training/datasets/augment.py` 已实现（seeded、结构保持、参数逐样本记录）并通过对照实验验证（test CER 0.2993→0.2928，−2.2%）。
 
 ## 4. 模型与训练（§5）
 
@@ -39,7 +39,7 @@
 | svtr | 999,052 | 0.2595 | 0.5432 | 0.7229 | 840 s |
 | **svtr_lite**（选定） | 979,692 | **0.1660** | **0.4872** | 0.6529 | **316 s** |
 
-### 4.2 真实数据训练（CASIA-HWDB，进行中）
+### 4.2 真实数据训练（CASIA-HWDB，已完成）
 
 | 实验 | 训练量 | val CER | 官方 test CER | 状态 |
 | --- | --- | ---: | ---: | --- |
@@ -55,14 +55,14 @@
 ## 5. Linux 云端测试（§8）
 
 - 环境与基线：`LINUX_ENVIRONMENT_REPORT.md` / `LINUX_TEST_REPORT.md`（Ubuntu 24.04、5 vCPU、8.2 GiB、无 GPU；全部核心测试实跑）。
-- C++ 测试 97 项、Python 101 项、训练 13 项、.NET 12 组通过（本轮实跑复测）。
+- C++ 测试 97 项、Python 101 项、训练 **16 项**、.NET 12 组通过（本轮实跑复测）。
 - 训练链路端到端已跑通：数据解析 → 划分 → 训练 → 验证 → ONNX 导出 → 推理评估（合成冒烟 + 真实数据）。
 - 性能基准（CPU 线程 × 页线程矩阵、中位数/波动）：`tools/benchmark_linux_cpu.py`，结果待本轮训练完成后回填 §7。
 - GPU：本沙箱无 GPU；不得虚构 GPU 结果（Windows GPU 数据来自外部实测，见第三阶段报告）。
 
 ## 6. 模型注册与门禁（§9）
 
-- **`stage4-hwdb2all-svtrlite` v0.2.1 成为项目首个 `benchmark_verified` 模型**（0.2.0→0.2.1 增强迭代）：artifact_verified ✅ / runtime_verified ✅（PyTorch↔ORT 最大差 5.6e-05；C++ 引擎端到端真实 8 页 271 节点）/ benchmark_verified ✅（官方独立书写者 test CER 0.2993，reference_status=`official_dataset_human_labels`）。`deployment_ready=0`（跨书写者证据/速度证据/回归证据/权重许可未满足，如实保持）。门禁汇总：artifact 10 / runtime 9 / **benchmark 1** / deployment_ready 0 / production 0 / experimental 3（共 11 模型）。
+- **`stage4-hwdb2all-svtrlite` v0.2.1 成为项目首个 `benchmark_verified` 模型**（0.2.0 达成，0.2.1 增强迭代保持）：artifact_verified ✅ / runtime_verified ✅（PyTorch↔ORT 最大差 2.8e-05；C++ 引擎端到端真实 8 页 271 节点）/ benchmark_verified ✅（官方独立书写者 test CER 0.2928，reference_status=`official_dataset_human_labels`）。`deployment_ready=0`（跨书写者证据/速度证据/回归证据/权重许可未满足，如实保持）。门禁汇总：artifact 10 / runtime 9 / **benchmark 1** / deployment_ready 0 / production 0 / experimental 3（共 11 模型）。
 - `tools/build_model_provenance.py` + `MODEL_PROVENANCE.json` + `MODEL_CARD.md`：commit、checkpoint/ONNX/数据划分/词表 SHA-256、训练配置、指标、许可审查（`weights_not_cleared`）。
 - `tools/model_gate.py` 扩展：`official_dataset_human_labels`（第三方数据集官方人工标注）计入真值参考；与 user_provided/pseudo_label 的区别在文档中明确。
 - 注册表新增条目（11 个模型），权重文件不入库、`local_only=true`。
