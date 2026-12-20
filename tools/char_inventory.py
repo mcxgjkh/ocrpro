@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from training.datasets.synthetic_lines import CHARS as BASELINE_CHARS  # noqa: E402
+from training.datasets.baseline_charset import CHARS as BASELINE_CHARS  # noqa: E402
 
 GREEK = "αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
 MATH_SYMBOLS = "=+-×÷±≠≈≤≥<>∞√∑∏∫∂∆∇∈∉⊂⊃∪∩→←↔⇒⇔°′″⋅·…%‰∠⊥∥∝≈≡"

@@ -18,17 +18,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 # Character set: metadata lines = CHARS, model classes = blank + CHARS + space.
-CHINESE_CHARS = (
-    "的一是了我不人在他有这个上们来到时大地为子中你说生国年着就那和要她出也得里后自以会家可下而过天去"
-    "能对小多然于心学么之都好看起发当没成只如事把还用第样道想作种开美总从无情己面最女但现前些所同日手"
-    "又行意动方期它头经长儿回位分爱老因很给名法间斯知世什两次使身者被高已亲其进此话常与活正感"
-)
-LATIN = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-PUNCT = ".,:;!?+-=()/'\"%#"
-CHARS: list[str] = []
-for ch in CHINESE_CHARS + LATIN + PUNCT:
-    if ch not in CHARS and ch not in (" ", "\n", "\t"):
-        CHARS.append(ch)
+# Constants live in baseline_charset.py (pure stdlib) so tooling can import the
+# baseline list without numpy/PIL; re-exported here for compatibility.
+from training.datasets.baseline_charset import (CHINESE_CHARS, CHARS, LATIN, PUNCT,  # noqa: E402,F401
+                                                metadata_character, num_classes)
 
 ENGLISH_WORDS = [
     "force", "mass", "acceleration", "energy", "velocity", "momentum", "cell", "plant",
@@ -37,15 +30,6 @@ ENGLISH_WORDS = [
     "Newton", "Einstein", "value", "field", "charge", "current", "voltage", "circuit",
     "gravity", "motion", "friction", "pressure", "temperature", "reaction", "element",
 ]
-
-
-def metadata_character() -> str:
-    """PP-OCR style `character` metadata: one glyph per line (space appended by engine)."""
-    return "\n".join(CHARS)
-
-
-def num_classes() -> int:
-    return len(CHARS) + 2  # blank + chars + space
 
 
 def sample_text(rng: np.random.Generator, mode: str) -> str:

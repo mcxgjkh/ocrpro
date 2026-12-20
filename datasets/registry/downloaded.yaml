@@ -1,4 +1,4 @@
-updated_at: '2026-12-20T06:08:02+00:00'
+updated_at: '2026-12-20T06:37:59+00:00'
 downloads:
 - dataset: casia-hwdb2.0
   file: HWDB2.0Test.zip
@@ -66,9 +66,37 @@ downloads:
   path: datasets/download/casia-hwdb2.2/HWDB2.2Train.zip
   downloaded_at: '2026-12-20T06:06:48+00:00'
   license_id: CASIA-HWDB-ACADEMIC
-unpacked:
-- dataset: casia-hwdb2.2
-  dir: /workspace/OCRPro/datasets/raw/casia-hwdb2.2/2.2
-  files: 1199
-  bytes: 4022041911
-  unpacked_at: '2026-12-20T06:08:02+00:00'
+- dataset: casia-hwdb1.1
+  file: Gnt1.1Test.zip
+  url: https://nlpr.ia.ac.cn/databases/Download/Offline/CharData/Gnt1.1Test.zip
+  bytes: 479659120
+  expected_bytes: 479659120
+  sha256: a845b31cb90939c235396ef16fe19d9dbb3cafc9de0c7c0cb6cf6137a085b35e
+  sha256_source: computed_on_download
+  split: test
+  path: datasets/download/casia-hwdb1.1/Gnt1.1Test.zip
+  downloaded_at: '2026-12-20T06:22:13+00:00'
+  license_id: CASIA-HWDB-ACADEMIC
+- dataset: casia-hwdb1.1
+  file: Gnt1.1TrainPart1.zip
+  url: https://nlpr.ia.ac.cn/databases/Download/Offline/CharData/Gnt1.1TrainPart1.zip
+  bytes: 919543940
+  expected_bytes: 919543940
+  sha256: f5183891cedc0a47611089453d5cd47128c7a0e873452bf82af9612bfeaf2d91
+  sha256_source: computed_on_download
+  split: train
+  path: datasets/download/casia-hwdb1.1/Gnt1.1TrainPart1.zip
+  downloaded_at: '2026-12-20T06:36:29+00:00'
+  license_id: CASIA-HWDB-ACADEMIC
+- dataset: casia-hwdb1.1
+  file: Gnt1.1TrainPart2.zip
+  url: https://nlpr.ia.ac.cn/databases/Download/Offline/CharData/Gnt1.1TrainPart2.zip
+  bytes: 966309492
+  expected_bytes: 966309492
+  sha256: afd66a128b581ce3649f367a3ea8259d2de604529090d107d897eaadcef64b27
+  sha256_source: computed_on_download
+  split: train
+  path: datasets/download/casia-hwdb1.1/Gnt1.1TrainPart2.zip
+  downloaded_at: '2026-12-20T06:37:59+00:00'
+  license_id: CASIA-HWDB-ACADEMIC
+unpacked: []
