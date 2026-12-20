@@ -2,7 +2,7 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.3.0-dev，2026-12-20，第四阶段进行中 / 迭代 76）**：C++ 原生 ONNX 检测（PP-OCRv4/v5/v6）+ CTC 识别 + 可选神经版面（PP-DocLayoutV3）+ **公式识别运行时**（RapidLaTeXOCR ONNX，`IFormulaRecognizer`）已接入共享管线，并经 C ABI/JNI/PInvoke 接通 Android/Windows；训练工程（`training/`）与自研 CTC-CRNN 基线已跑通（含域平衡混合实验）；Windows GPU 已有外部实测（CUDA 可运行但性能异常、DirectML 可运行需 ≥1.15.4、TensorRT 缺运行时）；模型生产门禁工具与本地标注工具已建立。**97 项 C++ 单测、101 项 Python 单测、12 组 .NET 测试、13 项训练单测**通过；Core / Android / Windows / Python Tools / Training 五条 CI 通过。真实手写准确率因缺少**人工核实**标注仍未认证（现有 `user_provided` 参考下 v6 small CER 0.2038）；第四阶段基线审计见 [LINUX_ENVIRONMENT_REPORT.md](LINUX_ENVIRONMENT_REPORT.md)、[LINUX_TEST_REPORT.md](LINUX_TEST_REPORT.md) 与 [STAGE4_PLAN.md](STAGE4_PLAN.md)；详见 [PROJECT_STATUS.md](PROJECT_STATUS.md)、[STAGE3_REPORT.md](STAGE3_REPORT.md)、[MODEL_GATE_REPORT.md](MODEL_GATE_REPORT.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
+> **当前状态（v0.4.0-dev，2026-12-20，第四阶段进行中 / 迭代 86）**：CASIA-HWDB 真实手写数据接入完成（HWDB1.1 孤立字符 1,172,907 + HWDB2.0–2.2 文本行 48,910，许可门禁与书写者隔离），**两阶段训练（字符预训练→文本微调）模型 `stage4-hwdb2all-svtrlite` 官方独立书写者 test CER 0.2993**（较从零基线改善 54%，zh 0.2979 / mixed 0.3708），已导出 ONNX 并经 C++ 引擎端到端验证，成为项目首个 `benchmark_verified` 模型（权重 `weights_not_cleared` 不公开发布）。数据集许可注册表、模型门禁、模型卡/溯源、标注工具、Linux CPU 性能基准齐备。**101 项 Python 单测、16 项训练单测、97 项 C++ 单测、12 组 .NET 测试**通过；五条 CI 全绿。真机验收按规划留到最后；英文数据（IAM）与 SCUT-EPT 阻塞于人工注册/申请。详见 [STAGE4_REPORT.md](STAGE4_REPORT.md)、[MODEL_CARD.md](MODEL_CARD.md)、[MODEL_PROVENANCE.json](MODEL_PROVENANCE.json) 与 [DATASET_AUDIT.md](DATASET_AUDIT.md)。
 
 ## 核心原则
 

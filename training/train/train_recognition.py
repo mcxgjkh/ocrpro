@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--charset", default="", help="character set JSON for unified manifests")
     parser.add_argument("--line-max-width", type=int, default=0)
     parser.add_argument("--samples-per-epoch", type=int, default=0)
+    parser.add_argument("--augment-train", action="store_true")
     parser.add_argument("--train-split", default="")
     parser.add_argument("--val-splits", nargs="*", default=None)
     parser.add_argument("--mix-splits", nargs="*", default=None,
@@ -70,6 +71,8 @@ def main(argv: list[str] | None = None) -> int:
         values["line_max_width"] = args.line_max_width
     if args.samples_per_epoch:
         values["samples_per_epoch"] = args.samples_per_epoch
+    if args.augment_train:
+        values["augment_train"] = True
 
     config = TrainConfig(**values)
     summary = run_training(config)

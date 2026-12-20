@@ -21,6 +21,7 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
+from training.datasets.augment import AugmentConfig, augment_gray
 from training.datasets.torch_dataset import load_image
 
 
@@ -89,11 +90,15 @@ class Charset:
 class UnifiedLineDataset(Dataset):
     def __init__(self, manifest_path: str | Path, charset: Charset,
                  images_root: str | Path | None = None, max_width: int | None = 640,
-                 max_samples: int | None = None):
+                 max_samples: int | None = None, augment_config: dict | None = None):
         self.manifest_path = Path(manifest_path)
         self.charset = charset
         self.root = Path(images_root) if images_root else self.manifest_path.parent
         self.max_width = max_width
+        # Augmentation applies only to this dataset instance (used for the train
+        # split); val/test datasets are constructed without it. The config dict
+        # (including the seed) is stored so runs stay reproducible and loggable.
+        self.augment_config = AugmentConfig(**augment_config) if augment_config else None
         self.samples: list[dict] = []
         if not self.manifest_path.is_file():
             raise FileNotFoundError(f"manifest not found: {self.manifest_path}")
@@ -130,10 +135,20 @@ class UnifiedLineDataset(Dataset):
             # original format; bitmaps are decoded on demand).
             width, height, bitmap = _read_gnt_record(Path(sample["image_path"]),
                                                      int(sample["image_offset"]))
-            image = _gnt_record_to_image(width, height, bitmap, self.max_width)
+            gray = np.frombuffer(bitmap, dtype=np.uint8).reshape(height, width)
+            if self.augment_config is not None:
+                gray, _ = augment_gray(gray, self.augment_config,
+                                       rng_seed=(self.augment_config.seed + index))
+            image = _gnt_record_to_image(width, height, gray.tobytes(), self.max_width)
         else:
             image = load_image(self.root / sample["image_path"], target_h=48,
                                max_width=self.max_width)
+            if self.augment_config is not None:
+                gray = np.transpose(image, (1, 2, 0))[:, :, 0]
+                gray = ((gray + 1.0) * 127.5).clip(0, 255).astype(np.uint8)
+                gray, _ = augment_gray(gray, self.augment_config,
+                                       rng_seed=(self.augment_config.seed + index))
+                image = np.repeat(gray[None, :, :], 3, axis=0).astype(np.float32) / 127.5 - 1.0
         target, _ = self.charset.encode(sample.get("text", ""))
         return (torch.from_numpy(image), torch.tensor(target, dtype=torch.long),
                 sample.get("text", ""))

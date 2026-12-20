@@ -35,6 +35,9 @@ class TrainConfig:
     # 0 = full dataset per epoch. If >0 and smaller than the dataset, each epoch
     # draws this many samples without replacement (new random subset every epoch).
     samples_per_epoch: int = 0
+    # Light offline augmentation for training rows (§4.3); None = disabled.
+    # Seed comes from `seed` so runs stay reproducible; recorded in summary.
+    augment_train: bool = False
     train_split: str = "pretrain_train"
     # Optional extra splits mixed into each epoch with equal expected sample share
     # (domain-balanced replay: e.g. mix print lines into a handwriting finetune so the
@@ -195,8 +198,10 @@ def run_training(config: TrainConfig) -> dict:
             raise ValueError("charset_path is required when unified_manifest is set")
         charset = Charset.load(config.charset_path)
         unified_dir = Path(config.unified_manifest)
-        train_ds = UnifiedLineDataset(unified_dir / f"{config.train_split}.jsonl", charset,
-                                      max_width=config.line_max_width)
+        train_ds = UnifiedLineDataset(
+            unified_dir / f"{config.train_split}.jsonl", charset,
+            max_width=config.line_max_width,
+            augment_config={"seed": config.seed} if config.augment_train else None)
         epoch_limit = int(config.samples_per_epoch or 0)
         if 0 < epoch_limit < len(train_ds):
             from torch.utils.data import RandomSampler
@@ -340,6 +345,7 @@ def run_training(config: TrainConfig) -> dict:
         "device": str(device),
         "amp": use_amp,
         "arch": config.arch,
+        "augment_train": config.augment_train,
         "num_classes": num_classes,
         "charset_version": charset.version if charset else "synthetic_v1",
         "parameters": count_parameters(model),
