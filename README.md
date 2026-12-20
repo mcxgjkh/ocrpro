@@ -2,7 +2,7 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.5.0-dev，2026-12-20，第五阶段完成 / 迭代 93）**：第四阶段成果已审计冻结（中文手写 v0.2.1，官方 test CER 0.2928，`benchmark_verified`）；第五阶段接入 IAM 英文数据（经用户指定 hf-mirror 渠道，底层非商业许可已登记）并训练**英文专用模型（IAM 锁定 test CER 0.374，同样 `benchmark_verified`）**——中文/英文双模型+语言路由；统一混合模型路线实测失败并如实记录。错误分析体系、私有数据安全接口、模型许可审计与发布门禁（`deployment_ready` 与 `weights_cleared` 分立）建立。**107 项 Python 单测、17 项训练单测、97 项 C++ 单测、12 组 .NET 测试**通过，五条 CI 全绿。真机验收与公式/版面人工标注评估为最后缺口。详见 [STAGE5_REPORT.md](STAGE5_REPORT.md)。
+> **当前状态（v0.6.0-dev，2026-12-20，第六阶段完成 / 迭代 101）**：应用层全面重设计——Android 按 **Graphite Editorial** 设计系统（深/浅主题、SmoothCornerShape 连续曲率圆角、Source Serif 4 品牌字标）重写全部 12 个页面与统一导航栈；修复用户真机反馈的三个问题（多页导航 LazyRow + 稳定 pageId + 总览、统一返回+自动保存、SAF 导出 content:// 打开/分享）；识别任务页逐页进度；模型中心真实下载进度；设置五组。Windows 端重做为**三栏专业桌面编辑器**（左文档+搜索 / 中可缩放原图预览 / 右当前页文本编辑，可拖分隔条、响应式三档、浅/深主题、快捷键、三种导出）。模型/训练/引擎/许可保持第五阶段冻结状态（中文 test CER 0.2928、英文 0.374，`benchmark_verified`×2，`weights_not_cleared`）。**Android CI（含新增单测）与 Windows CI 构建全绿**；真机多尺寸截图与 Windows 桌面运行验收因无设备阻塞（如实记录于 `ANDROID_DEVICE_ACCEPTANCE.md` / `WINDOWS_DEVICE_ACCEPTANCE.md`）。详见 [STAGE6_REPORT.md](STAGE6_REPORT.md)。
 
 ## 核心原则
 
@@ -29,8 +29,8 @@
 | 模型管理 | 注册表（许可证门禁）、SHA-256 校验安装/激活/回滚、运行时探测、门禁报告 | ✅ C++ 单测 + `tools/model_gate.py` |
 | 导出 | 可编辑 DOCX（含裁剪图片块/OMML/布局帧）、文字版 PDF（含 Image 块裁剪图）、原稿保真可搜索 PDF、TrueType 子集嵌入 | ✅ C++ 单测 + pypdf/python-docx/validate_exports 校验 |
 | C ABI | `libocrpro`：文档读写/编辑/确认/撤销/重做/导出 + OCR 引擎 + PDF 文字层 + **公式识别/回填** | ✅ C++ 测试覆盖 |
-| Android | Kotlin + Compose、JNI、Room/WorkManager、模型下载校验、编辑器、`FormulaService` | ⚠️ CI 构建验证；无真机运行 |
-| Windows | .NET 6 核心库（P/Invoke/模型下载/文档仓库/`FormulaRecognizerService`）+ WinUI 3 应用 | ✅ 核心 12 组测试通过；WinUI 由 Windows CI 构建（未桌面运行验证） |
+| Android | Kotlin + Compose **Graphite Editorial 重设计**（12 页 + 统一导航栈 + LazyRow 多页 + SAF 导出 + 逐页任务进度 + 真实模型进度）、JNI、Room/WorkManager、`FormulaService` | ✅ CI 构建+单测通过；真机复测待设备 |
+| Windows | .NET 6 核心库 + **WinUI 3 三栏桌面编辑器**（导航+搜索 / 可缩放预览 / 文本编辑、可拖分隔条、响应式、浅深主题、快捷键） | ✅ 核心 12 组测试通过、WinUI CI 构建通过；桌面运行验收待设备 |
 | 训练工程 | `training/`：多架构（CRNN/SVTR×2/Transformer）、断点恢复、域平衡混合、多清单混合、数据增强、ONNX 导出/评估 | ✅ 17 项训练单测 + 12 次真实实验（合成对照 + CASIA 两阶段 + IAM 英文） |
 | 工具 | 合成样本生成、CER/WER/语言分项评估、导出校验、回归比较、公式工具、基准、模型门禁、本地标注 | ✅ 101 项 Python 单测 |
 

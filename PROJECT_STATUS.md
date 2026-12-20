@@ -1,6 +1,6 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-20 · 版本：0.5.0-dev（第五阶段迭代 93；审计 `STAGE4_AUDIT_REPORT.md`、基线 `STAGE5_BASELINE.md` / `BASELINE_MODEL_MANIFEST.json`、阶段报告 `STAGE5_REPORT.md`、许可 `MODEL_LICENSE_AUDIT.md` / `MODEL_RELEASE_GATE.md` / `DATASET_LICENSE_REGISTRY.json`）
+更新时间：2026-12-20 · 版本：0.6.0-dev（第六阶段迭代 101；审计 `STAGE4_AUDIT_REPORT.md`、基线 `STAGE5_BASELINE.md` / `BASELINE_MODEL_MANIFEST.json`、阶段报告 `STAGE5_REPORT.md`、许可 `MODEL_LICENSE_AUDIT.md` / `MODEL_RELEASE_GATE.md` / `DATASET_LICENSE_REGISTRY.json`）
 
 ## 1. 开发环境实测
 
@@ -44,7 +44,16 @@
 - Linux：性能基准（8 页 1/2/4 线程 14.23/9.88/9.37 s）+ 稳定性矩阵（损坏输入明确报错 exit 1、4000×3000 页 6.33 s、导出循环 ok）；导出回归 DOCX/PDF ok、黄色标记零泄漏。
 - 私有数据接口：`private_data/`（gitignored）+ `tools/check_private_data.py` 提交守卫。
 
-## 4. 未验证/未完成摘要（第五阶段迭代 93）
+## 2c. 第六阶段：应用层重设计（迭代 94–101）
+
+- **设计系统**：`DESIGN_SYSTEM_STAGE6.md` / `UI_TOKENS_STAGE6.md`（Graphite Editorial，深 #0B0D0B / 浅 #F3F2ED 色板，SmoothCornerShape 超椭圆圆角 n=4.2，Source Serif 4 仅品牌字标 OFL，字体缩放，十态交互）。
+- **Android 12 页重写**：`OcrProApp` 栈导航 + 分层 BackHandler；首页（主操作卡 + 2×2 快捷 + 最近项目/重命名/删除确认 + 来源底部面板）；导入（拍照 FileProvider / 多选 Photo Picker / PDF 信息页）；识别任务（逐页进度 + 取消 + 后台继续）；编辑器（顶栏三态保存 + LazyRow 缩略图稳定 key + 3 列总览 + 文本/原图 + 缩放/框命中 + 底栏翻页撤销重做导出 + 30s 自动保存）；导出 SAF（三格式 + 状态机 + 成功页打开/分享）；模型中心（分类 + 真实进度 + 校验失败）；设置五组+三许可弹窗。
+- **用户真机反馈三问题修复**（`ANDROID_BUGFIX_REPORT.md`，提交 `3da6a92`）：多页 Row→LazyRow+稳定 pageId；无返回栈→统一栈+优先级；cacheDir 导出→SAF content://。
+- **Windows 三栏编辑器**（`WINDOWS_UI_SPEC_STAGE6.md`，提交 `fd29b2f` + `3092199`）：左文档+搜索 / 中缩放预览+检测框+翻页 / 右当前页文本编辑，可拖分隔条，响应式三档，浅/深主题，Ctrl+O/S/Z/Y/F/Esc/PageUp/Down，保真 PDF 导出。
+- **验证**：Android 单测 4 项（`Stage6LogicTest`）入 CI；Android CI #59 success（assembleDebug + testDebugUnitTest）；Windows CI #56 success；四套既有测试回归全过。
+- **阻塞（如实）**：Android 真机复测与 §16.5 全部页面深/浅截图（无设备/模拟器）；Windows 桌面实际运行验收（无 Windows 环境）；WorkManager 无暂停 API（提供取消+后台继续）。
+
+## 4. 未验证/未完成摘要（第六阶段迭代 101）
 
 - **英文数据**：✅ 已接入（Teklia/IAM-line，hf-mirror 渠道）；底层非商业许可已登记，权重不公开。
 - **SCUT-EPT**：仍需签章申请表+论文+人工审批，未接入（不绕过）。

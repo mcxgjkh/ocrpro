@@ -2,6 +2,20 @@
 
 遵循 [Keep a Changelog](https://keepachangelog.com/) 风格；本项目当前处于 0.1.x 预发布阶段。
 
+## [0.6.0-dev] - 2026-12-20
+
+### Added (第六阶段 · 迭代 94–101)
+
+- **审计与规格**：`STAGE6_PLAN.md`、`STAGE6_UI_AUDIT.md`、`STAGE6_SCREEN_INVENTORY.md`、`UI_SPEC_STAGE6.md`、`ANDROID_INTERACTION_SPEC.md`、`WINDOWS_UI_SPEC_STAGE6.md`、`ANDROID_BUGFIX_REPORT.md`、`ANDROID_DEVICE_ACCEPTANCE.md`、`WINDOWS_DEVICE_ACCEPTANCE.md`、`STAGE6_REPORT.md`。
+- **Android 设计系统**：Graphite Editorial 深/浅色板、`SmoothCornerShape`（超椭圆 n=4.2 连续曲率）、Source Serif 4 品牌字标（OFL，许可入 `LICENSES.md`）、字体缩放叠加、`Stage6Components.kt` 全套共享组件、`AppPreferences` 主题/字号持久化、Edge-to-edge + safeDrawing insets。
+- **Android 页面全部重写（12 页）**：首页（主卡+2×2+最近项目+来源面板）、所有文档、搜索、导入确认（图片列表/PDF 信息页）、识别任务（逐页进度/取消/后台继续）、编辑器（顶栏/保存三态/LazyRow 缩略图/总览网格/文本·原图/缩放与框命中/底栏/30s 自动保存）、导出 SAF 面板+成功页（打开/分享）、模型中心（分类+真实字节进度+校验失败）、设置五组（外观/识别/文件/隐私/关于弹窗）。
+- **三项真机反馈修复**：多页 LazyRow+稳定 pageId（`Stage6Logic.pageIdentityKey`）；统一导航栈+分层 BackHandler（规划 §9 优先级、编辑自动保存）；SAF `CreateDocument`+`ContentResolver` 导出（content:// 打开/分享，取消保留输入，失败重试）。
+- **数据层增强**：`RecognitionService` 逐页识别+ODM 合并+失败页计数；`RecognitionWorker` 进度四字段；`ModelInstaller` 字节进度回调；`DocumentStore` 占用统计/删除。
+- **Windows 三栏桌面编辑器**：顶栏（品牌/操作/导出 Flyout/主题）、左导航+标题搜索、中可缩放预览+检测框+翻页条、右当前页文本编辑+黄色待复核+底部操作；可拖分隔条（200–420 / 280–680）；响应式三档（≥1024/680–1023/<680）；浅/深 ThemeDictionaries；快捷键 Ctrl+O/S/Z/Y/F/Esc/PageUp/PageDown；`MainViewModel` 分页/搜索/`ExportPdfFidelity`。
+- **测试/CI**：Android `Stage6LogicTest`（4 项）+ `testDebugUnitTest` 入 android-ci；Android CI #59 success、Windows CI #56 success；四套回归全过。
+
+---
+
 ## [0.5.0-dev] - 2026-12-20
 
 ### Added (第五阶段 · 迭代 88–93)

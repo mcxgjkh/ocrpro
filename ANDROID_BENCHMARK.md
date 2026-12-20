@@ -1,6 +1,6 @@
 # Android 性能基准（ANDROID_BENCHMARK）
 
-状态：**尚未在 Android 设备/模拟器上实测**（无 Android SDK/NDK/adb/设备）。
+状态：用户已在真实 Android 设备运行过 APK（第五阶段），反馈三个界面/导出问题——第六阶段已全部修复（多页 LazyRow/返回栈/SAF 导出，见 `ANDROID_BUGFIX_REPORT.md`）；**新界面的真机性能/内存/温升数据与多尺寸截图尚未采集**（沙箱无设备/模拟器，见 `ANDROID_DEVICE_ACCEPTANCE.md`）。
 
 ## 已实现的移动端能力（迭代 57）
 

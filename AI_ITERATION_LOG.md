@@ -124,3 +124,9 @@
 | 91 | 第五阶段 P1（评测框架与 Linux 报告） | 公式/版面/导出回归报告；稳定性矩阵与性能基准写入 `LINUX_STAGE5_TEST_REPORT.md`；`MODEL_LICENSE_AUDIT.md`、`MODEL_RELEASE_GATE.md`；collate 白底填充修复+单测 | 全套件通过；发现并修复混合训练分布 bug |
 | 92 | 第五阶段 P1（混合实验失败记录） | 统一混合两次运行中文 val 崩至 1.37/1.54，checkpoint 诊断输出英文垃圾——灾难性干扰判定；`STAGE5_TRAINING_REPORT.md` 如实记录并切换语言路由方案 | 失败实验如实入档 |
 | 93 | 第五阶段 P1（英文模型与收尾） | `stage5_iam_en_v1`：IAM val 0.3190 / **锁定 test 0.374**（−62%）；ONNX（1e-05）+ C++ 加载；注册/门禁/溯源/模型卡（第 12 模型，benchmark_verified=2）；STAGE5_REPORT 等全量文档收尾 | Python 107 / 训练 17 / C++ 97 / .NET 12 组通过；deployment_ready 0 如实 |
+| 94 | 第六阶段 阶段0（审计与计划） | `STAGE6_PLAN.md`、`STAGE6_UI_AUDIT.md`、`STAGE6_SCREEN_INVENTORY.md`（逐文件审计+三问题根因）；本地装通 Android SDK(platform-35/b-tools35/NDK27)+Gradle8.9 编译链路 | 基线 b3d5217；compileDebugKotlin 本地验证通过 |
+| 95 | 第六阶段 阶段1（设计系统） | Graphite Editorial tokens 深/浅、`SmoothCornerShape`(n=4.2)、`Theme.kt`（字号缩放叠加）、`Stage6Components`、`AppPreferences`、Source Serif 4（OFL+许可）；`DESIGN_SYSTEM_STAGE6.md`/`UI_TOKENS_STAGE6.md` | 本地编译通过；LICENSES.md 更新 |
+| 96-97 | 第六阶段 阶段2（公共页面） | 重写 OcrProApp 栈导航+BackHandler、Home（主卡/2×2/最近/来源面板/重命名/删除）、ImportScreens（多选/PDF 信息）、RecognitionTask（逐页进度）、DocumentList（所有/搜索）、Models（分组+进度）、Settings（五组）；数据层（逐页识别/合并/进度/字节回调/存储统计） | 本地编译通过 |
+| 98-99 | 第六阶段 阶段3+4（编辑器+三修复） | EditorScreen 重写（顶栏三态/LazyRow pageId/总览/文本·原图/缩放框命中/底栏/自动保存/导出 SAF 状态机+成功页打开分享）；拍照 FileProvider；Stage6Logic+4 单测入 CI；`UI_SPEC_STAGE6`/`ANDROID_INTERACTION_SPEC`/`ANDROID_BUGFIX_REPORT` | 本地 compileDebugKotlin+testDebugUnitTest 通过；Android CI #59 success |
+| 100 | 第六阶段 阶段5（Windows 三栏） | MainWindow.xaml(.cs) 重写三栏+可拖分隔条+响应式三档+快捷键+主题；MainViewModel 分页/搜索/保真导出；App.xaml 主题字典+品牌字体；`WINDOWS_UI_SPEC_STAGE6.md` | Windows CI #55 失败(CS0266 float)→修复 #56 success |
+| 101 | 第六阶段 阶段6（收尾） | `STAGE6_REPORT.md`、`ANDROID_DEVICE_ACCEPTANCE.md`、`WINDOWS_DEVICE_ACCEPTANCE.md`；README/PROJECT_STATUS/KNOWN_ISSUES/ANDROID_BENCHMARK/USER_GUIDE/CHANGELOG 同步；全量回归 | 四套回归通过；截图与 Windows 桌面验收如实阻塞 |
