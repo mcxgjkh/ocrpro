@@ -1,6 +1,6 @@
 # 第四阶段报告（STAGE4_REPORT）
 
-> 状态：进行中（迭代 76–87）· 更新时间：2026-12-20 · 仓库：https://github.com/mcxgjkh/ocrpro
+> 状态：Linux 侧工作完成（迭代 76–87，共 12 个迭代）；真机验收待外部条件· 更新时间：2026-12-20 · 仓库：https://github.com/mcxgjkh/ocrpro
 > 规划文档：第四阶段总任务书（真实手写数据驱动的模型升级、Linux 云端验证与双平台最终验收）
 
 ## 1. 执行摘要
@@ -11,7 +11,7 @@
 - 词表：`classroom_notes@1.1`（4,239 字符），未知字符不丢弃/不替换空格（显式统计）。
 - 模型：候选架构对照（crnn / svtr / svtr_lite / transformer_ctc）完成合成数据同协议实验；真实数据两阶段训练（孤立字符预训练 → 连续文本微调）进行中，结果见 §4。
 - 测试：Python 101 项、训练工程 13 项、C++ 97 项、.NET 12 组全部通过（详见 §5）。
-- CI：Core #61、Python Tools #32、Training #10、Android #53、Windows #51 全部绿色。
+- CI（最终提交 `e484ddb`）：Core #63、Python Tools #33、Training #15、Android #55、Windows #53 **全部绿色**。
 
 ## 2. 数据与许可（§2/§3）
 
