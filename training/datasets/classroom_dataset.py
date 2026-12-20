@@ -58,6 +58,16 @@ def _gnt_record_to_image(width: int, height: int, bitmap: bytes, max_width: int 
     return np.repeat(arr[None, :, :], 3, axis=0)  # replicate gray to 3 channels
 
 
+def resolve_manifest(base_dir: str | Path, split: str) -> Path:
+    """Resolves a split manifest under `base_dir`: `{split}.jsonl` or `{split}/manifest.jsonl`."""
+    base = Path(base_dir)
+    for candidate in (base / f"{split}.jsonl", base / split / "manifest.jsonl"):
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(f"no manifest for split '{split}' under {base} "
+                            "(looked for {split}.jsonl and {split}/manifest.jsonl)")
+
+
 class Charset:
     def __init__(self, data: dict, path: str = ""):
         self.path = path

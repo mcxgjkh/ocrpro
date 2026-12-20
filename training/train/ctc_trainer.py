@@ -17,7 +17,8 @@ import torch
 import torch.nn as nn
 from torch.utils.data import ConcatDataset, DataLoader, WeightedRandomSampler
 
-from training.datasets.classroom_dataset import Charset, UnifiedLineDataset
+from training.datasets.classroom_dataset import (Charset, UnifiedLineDataset,
+                                                 resolve_manifest)
 from training.datasets.torch_dataset import NUM_CLASSES, LineDataset, collate
 from training.models import build_model, count_parameters
 
@@ -32,6 +33,10 @@ class TrainConfig:
     unified_manifest: str = ""
     charset_path: str = ""
     line_max_width: int = 640
+    # Additional unified manifest dirs mixed into training with equal expected share
+    # (domain-balanced replay across datasets, e.g. IAM English + HWDB2 Chinese).
+    # Each entry: "dir" or "dir:weight". Epoch length = samples_per_epoch when set.
+    mixed_unified_manifests: list[str] = field(default_factory=list)
     # 0 = full dataset per epoch. If >0 and smaller than the dataset, each epoch
     # draws this many samples without replacement (new random subset every epoch).
     samples_per_epoch: int = 0
@@ -115,11 +120,13 @@ def script_group(text: str) -> str:
 
 
 def evaluate(model: nn.Module, loader: DataLoader, device: torch.device,
-             index_to_char: list[str]) -> dict:
+             index_to_char: list[str], predictions_out=None) -> dict:
     model.eval()
     total_chars = total_edits = 0
     exact = samples = 0
     per_group: dict[str, dict] = {}
+    import json as _json
+    sample_index = 0
     for images, targets, lengths, texts in loader:
         logits = model(images.to(device))
         preds = greedy_decode(logits, index_to_char)
@@ -128,14 +135,21 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device,
             ref_n = ref.replace(" ", "")
             pred_n = pred.replace(" ", "")
             total_chars += len(ref_n)
-            total_edits += edit_distance(ref_n, pred_n)
+            edits = edit_distance(ref_n, pred_n)
+            total_edits += edits
             if pred_n == ref_n:
                 exact += 1
             group = script_group(ref_n)
             stats = per_group.setdefault(group, {"samples": 0, "ref_chars": 0, "edits": 0})
             stats["samples"] += 1
             stats["ref_chars"] += len(ref_n)
-            stats["edits"] += edit_distance(ref_n, pred_n)
+            stats["edits"] += edits
+            if predictions_out is not None:
+                predictions_out.write(_json.dumps({
+                    "sample_index": sample_index, "reference": ref, "prediction": pred,
+                    "edits": edits, "ref_len": len(ref_n), "language": group,
+                }, ensure_ascii=False) + "\n")
+            sample_index += 1
     languages = {
         group: {
             "samples": stats["samples"],
@@ -199,11 +213,48 @@ def run_training(config: TrainConfig) -> dict:
         charset = Charset.load(config.charset_path)
         unified_dir = Path(config.unified_manifest)
         train_ds = UnifiedLineDataset(
-            unified_dir / f"{config.train_split}.jsonl", charset,
+            resolve_manifest(unified_dir, config.train_split), charset,
             max_width=config.line_max_width,
             augment_config={"seed": config.seed} if config.augment_train else None)
         epoch_limit = int(config.samples_per_epoch or 0)
-        if 0 < epoch_limit < len(train_ds):
+        extra_dirs = list(config.mixed_unified_manifests or [])
+        if extra_dirs:
+            if config.mixed_train_splits:
+                raise ValueError("mixed_train_splits cannot be combined with mixed_unified_manifests")
+            datasets = [train_ds]
+            parsed = []
+            for entry in extra_dirs:
+                if ":" in entry:
+                    path, w = entry.rsplit(":", 1)
+                    parsed.append((Path(path), float(w)))
+                else:
+                    parsed.append((Path(entry), None))
+            specified = [w for _, w in parsed if w is not None]
+            if specified and len(specified) != len(parsed):
+                raise ValueError("mix either all entries with weights or none")
+            if specified:
+                total = sum(specified)
+                extra_shares = [w / total for w in specified]
+            else:
+                extra_shares = [1.0 / len(parsed) for _ in parsed]
+            # Extra datasets share `sum(extra_shares)` of each epoch; the primary
+            # dataset gets the remainder so total expected weight is exactly 1.0.
+            weights_per_dataset: list[list[float]] = []
+            for (extra_path, _), share in zip(parsed, extra_shares):
+                extra_ds = UnifiedLineDataset(resolve_manifest(extra_path, config.train_split),
+                                              charset, max_width=config.line_max_width)
+                datasets.append(extra_ds)
+                weights_per_dataset.append([share / len(extra_ds)] * len(extra_ds))
+            primary_share = 1.0 - sum(extra_shares)
+            weights_per_dataset.insert(0, [primary_share / len(datasets[0])] * len(datasets[0]))
+            concat = ConcatDataset(datasets)
+            flat_weights = [w for ws in weights_per_dataset for w in ws]
+            num = epoch_limit if 0 < epoch_limit < len(concat) else len(concat)
+            sampler = WeightedRandomSampler(flat_weights, num_samples=num, replacement=True)
+            train_loader = DataLoader(concat, batch_size=config.batch_size, sampler=sampler,
+                                      collate_fn=collate, num_workers=0, drop_last=False)
+            train_samples = num
+        elif 0 < epoch_limit < len(train_ds):
             from torch.utils.data import RandomSampler
             sampler = RandomSampler(train_ds, replacement=False, num_samples=epoch_limit)
             train_loader = DataLoader(train_ds, batch_size=config.batch_size, sampler=sampler,
@@ -215,7 +266,7 @@ def run_training(config: TrainConfig) -> dict:
             train_samples = len(train_ds)
         val_loaders = {
             split: DataLoader(
-                UnifiedLineDataset(unified_dir / f"{split}.jsonl", charset,
+                UnifiedLineDataset(resolve_manifest(unified_dir, split), charset,
                                    max_width=config.line_max_width),
                 batch_size=config.batch_size, shuffle=False, collate_fn=collate)
             for split in config.val_splits

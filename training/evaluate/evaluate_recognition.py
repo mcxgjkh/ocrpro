@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from training.datasets.classroom_dataset import Charset, UnifiedLineDataset  # noqa: E402
+from training.datasets.classroom_dataset import (Charset, UnifiedLineDataset,  # noqa: E402
+                                                 resolve_manifest)
 from training.datasets.torch_dataset import NUM_CLASSES, LineDataset, collate  # noqa: E402
 from training.models import build_model  # noqa: E402
 from training.train.ctc_trainer import build_index_to_char, evaluate  # noqa: E402
@@ -30,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="")
     parser.add_argument("--unified-dir", default="", help="override unified manifest dir")
     parser.add_argument("--charset", default="", help="override charset JSON")
+    parser.add_argument("--predictions-out", default="", help="write per-sample predictions JSONL")
     args = parser.parse_args(argv)
 
     state = torch.load(args.checkpoint, map_location="cpu")
@@ -48,17 +50,19 @@ def main(argv: list[str] | None = None) -> int:
     model.load_state_dict(state["model"])
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model.to(device)
+    pred_writer = (lambda split: open(Path(args.predictions_out).parent / f"{Path(args.predictions_out).stem}_{split}.jsonl", "w", encoding="utf-8")) if args.predictions_out else (lambda split: None)
     report = {"checkpoint": args.checkpoint, "arch": arch, "num_classes": num_classes,
               "charset_version": charset.version if charset else "synthetic_v1", "splits": {}}
     for split in args.splits:
         if charset is not None:
-            dataset = UnifiedLineDataset(Path(unified_dir) / f"{split}.jsonl", charset,
+            dataset = UnifiedLineDataset(resolve_manifest(unified_dir, split), charset,
                                          max_width=int(saved_config.get("line_max_width", 640)))
         else:
             dataset = LineDataset(Path(args.data_root), split)
         loader = DataLoader(dataset, batch_size=args.batch_size,
                             shuffle=False, collate_fn=collate)
-        report["splits"][split] = evaluate(model, loader, device, index_to_char)
+        report["splits"][split] = evaluate(model, loader, device, index_to_char,
+                                           predictions_out=pred_writer(split))
     text = json.dumps(report, ensure_ascii=False, indent=2)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)

@@ -26,6 +26,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--arch", default="", choices=["crnn", "svtr", "svtr_lite", "transformer_ctc"])
     parser.add_argument("--resume-checkpoint", default="")
     parser.add_argument("--unified-manifest", default="", help="dir with train/val/test.jsonl")
+    parser.add_argument("--mix-unified-manifests", nargs="*", default=[],
+                        help="extra unified dirs mixed with equal share (dir or dir:weight)")
     parser.add_argument("--charset", default="", help="character set JSON for unified manifests")
     parser.add_argument("--line-max-width", type=int, default=0)
     parser.add_argument("--samples-per-epoch", type=int, default=0)
@@ -49,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
                        ("init_checkpoint", args.init_checkpoint),
                        ("resume_checkpoint", args.resume_checkpoint),
                        ("unified_manifest", args.unified_manifest),
+                       ("mixed_unified_manifests", args.mix_unified_manifests or None),
                        ("charset_path", args.charset),
                        ("out_dir", args.out_dir)):
         if value:

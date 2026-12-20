@@ -1,0 +1,25 @@
+{
+  "experiment": "stage5_zh_en_mixed_v1",
+  "arch": "svtr_lite",
+  "unified_manifest": "datasets/converted/casia-hwdb2-all/splits",
+  "mixed_unified_manifests": [
+    "datasets/converted/iam-line-teklia/1.0"
+  ],
+  "charset_path": "training/datasets/char_sets/classroom_notes_v1.json",
+  "train_split": "train",
+  "val_splits": [
+    "val"
+  ],
+  "epochs": 6,
+  "samples_per_epoch": 12000,
+  "batch_size": 16,
+  "lr": 0.0003,
+  "weight_decay": 0.0001,
+  "hidden": 192,
+  "lr_schedule": "cosine",
+  "early_stopping_patience": 0,
+  "seed": 20261221,
+  "num_threads": 4,
+  "line_max_width": 1024,
+  "init_checkpoint": "OCRProData/TrainingRuns/stage4_hwdb2all_gnt16_aug/best.pt"
+}
