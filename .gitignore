@@ -76,3 +76,19 @@ testdata/layout_annotations/*
 !testdata/layout_annotations/.gitkeep
 testdata/formula_annotations/*
 !testdata/formula_annotations/.gitkeep
+
+# Stage 4 datasets: raw/downloaded/converted data stay local (never commit samples)
+datasets/download/*
+!datasets/download/.gitkeep
+datasets/raw/*
+!datasets/raw/.gitkeep
+datasets/staging/*
+!datasets/staging/.gitkeep
+datasets/converted/*
+!datasets/converted/.gitkeep
+datasets/verified/*
+!datasets/verified/.gitkeep
+datasets/manifests/*
+!datasets/manifests/.gitkeep
+datasets/reports/*
+!datasets/reports/.gitkeep

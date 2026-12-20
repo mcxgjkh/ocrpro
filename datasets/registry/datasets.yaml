@@ -1,0 +1,250 @@
+schema_version: 1
+updated_at: '2026-12-20'
+storage_root: datasets
+state_file: datasets/registry/downloaded.yaml
+notes: Only datasets explicitly listed as academic_direct_download may be fetched
+  automatically. application_required / registration_required datasets must be authorized
+  manually via official channels; the tool never auto-applies or bypasses access control.
+datasets:
+- id: casia-hwdb1.1
+  name: CASIA-HWDB1.1 offline isolated Chinese handwriting
+  version: '1.1'
+  modality: offline_image
+  sample_type: isolated_character
+  languages:
+  - zh
+  - en
+  - digits
+  - symbols
+  official_page: https://nlpr.ia.ac.cn/databases/handwriting/Download.html
+  license_id: CASIA-HWDB-ACADEMIC
+  access_mode: academic_direct_download
+  requires_application: false
+  stats:
+    writers: 300
+    character_samples: 1172907
+    symbols: 51158
+    chinese_samples: 1121749
+    chinese_classes: 3755
+    symbol_classes: 171
+  files:
+  - name: Gnt1.1TrainPart1.zip
+    bytes: 919543940
+    split: train
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/CharData/Gnt1.1TrainPart1.zip
+  - name: Gnt1.1TrainPart2.zip
+    bytes: 966309492
+    split: train
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/CharData/Gnt1.1TrainPart2.zip
+  - name: Gnt1.1Test.zip
+    bytes: 479659120
+    split: test
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/CharData/Gnt1.1Test.zip
+  storage: datasets/raw/casia-hwdb1.1/1.1
+  notes: GB2312-80 level-1 (3,755 chars) + 171 alphanumeric/symbols. Official train/test
+    split preserved (writer-disjoint by CASIA).
+- id: casia-hwdb1.2
+  name: CASIA-HWDB1.2 offline isolated Chinese handwriting
+  version: '1.2'
+  modality: offline_image
+  sample_type: isolated_character
+  languages:
+  - zh
+  - en
+  - digits
+  - symbols
+  official_page: https://nlpr.ia.ac.cn/databases/handwriting/Download.html
+  license_id: CASIA-HWDB-ACADEMIC
+  access_mode: academic_direct_download
+  requires_application: false
+  stats:
+    writers: 300
+    character_samples: 1041970
+    symbols: 50981
+    chinese_samples: 990989
+    chinese_classes: 3319
+    symbol_classes: 171
+  files:
+  - name: Gnt1.2TrainPart1.zip
+    bytes: 1022899593
+    split: train
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/CharData/Gnt1.2TrainPart1.zip
+  - name: Gnt1.2TrainPart2.zip
+    bytes: 1011497597
+    split: train
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/CharData/Gnt1.2TrainPart2.zip
+  - name: Gnt1.2Test.zip
+    bytes: 523104340
+    split: test
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/CharData/Gnt1.2Test.zip
+  storage: datasets/raw/casia-hwdb1.2/1.2
+  notes: Disjoint Chinese classes from HWDB1.0; together with HWDB1.0 covers GB2312.
+- id: casia-hwdb2.0
+  name: CASIA-HWDB2.0 offline handwritten Chinese text pages
+  version: '2.0'
+  modality: offline_image
+  sample_type: document_page/text_line
+  languages:
+  - zh
+  - symbols
+  official_page: https://nlpr.ia.ac.cn/databases/handwriting/Download.html
+  license_id: CASIA-HWDB-ACADEMIC
+  access_mode: academic_direct_download
+  requires_application: false
+  stats:
+    writers: 419
+    pages: 2092
+    lines: 20495
+    characters: 538868
+    classes: 1222
+    out_of_class_samples: 1106
+  files:
+  - name: HWDB2.0Train.zip
+    bytes: 726855826
+    split: train
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.0Train.zip
+  - name: HWDB2.0Test.zip
+    bytes: 179749084
+    split: test
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.0Test.zip
+  storage: datasets/raw/casia-hwdb2.0/2.0
+  notes: DGRL page files with line segmentation, character labels (GB), line coordinates
+    and bitmaps. Official train/test split.
+- id: casia-hwdb2.1
+  name: CASIA-HWDB2.1 offline handwritten Chinese text pages
+  version: '2.1'
+  modality: offline_image
+  sample_type: document_page/text_line
+  languages:
+  - zh
+  - symbols
+  official_page: https://nlpr.ia.ac.cn/databases/handwriting/Download.html
+  license_id: CASIA-HWDB-ACADEMIC
+  access_mode: academic_direct_download
+  requires_application: false
+  stats:
+    writers: 300
+    pages: 1500
+    lines: 17292
+    characters: 429553
+    classes: 2310
+    out_of_class_samples: 172
+  files:
+  - name: HWDB2.1Train.zip
+    bytes: 553925763
+    split: train
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.1Train.zip
+  - name: HWDB2.1Test.zip
+    bytes: 139912874
+    split: test
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.1Test.zip
+  storage: datasets/raw/casia-hwdb2.1/2.1
+  notes: DGRL pages. Official train/test split.
+- id: casia-hwdb2.2
+  name: CASIA-HWDB2.2 offline handwritten Chinese text pages
+  version: '2.2'
+  modality: offline_image
+  sample_type: document_page/text_line
+  languages:
+  - zh
+  - symbols
+  official_page: https://nlpr.ia.ac.cn/databases/handwriting/Download.html
+  license_id: CASIA-HWDB-ACADEMIC
+  access_mode: academic_direct_download
+  requires_application: false
+  stats:
+    writers: 300
+    pages: 1499
+    lines: 14443
+    characters: 380993
+    classes: 1331
+    out_of_class_samples: 581
+  files:
+  - name: HWDB2.2Train.zip
+    bytes: 527868892
+    split: train
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.2Train.zip
+  - name: HWDB2.2Test.zip
+    bytes: 131544385
+    split: test
+    url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.2Test.zip
+  storage: datasets/raw/casia-hwdb2.2/2.2
+  notes: DGRL pages. Official train/test split.
+- id: scut-ept
+  name: SCUT-EPT examination-paper handwritten Chinese text lines
+  version: 2019/IEEE-Access
+  modality: offline_image
+  sample_type: text_line
+  languages:
+  - zh
+  - symbols
+  official_page: https://github.com/HCIILAB/SCUT-EPT_Dataset_Release
+  license_id: SCUT-EPT-ACADEMIC
+  access_mode: application_required
+  requires_application: true
+  stats:
+    writers: 2986
+    lines_total: 50000
+    train_lines: 40000
+    test_lines: 10000
+    characters: 1267161
+    classes: 4250
+  files: []
+  storage: datasets/raw/scut-ept/2019
+  notes: 'BLOCKED: signed/stamped application + publications + manual approval. Not
+    downloaded.'
+- id: iam
+  name: IAM Handwriting Database 3.0 (English sentences/forms/lines)
+  version: '3.0'
+  modality: offline_image
+  sample_type: document_page/text_line
+  languages:
+  - en
+  official_page: https://fki.tic.heia-fr.ch/databases/iam-handwriting-database
+  license_id: IAM-ACADEMIC
+  access_mode: registration_required
+  requires_application: true
+  stats:
+    writers: 657
+    forms: 1539
+  files: []
+  storage: datasets/raw/iam/3.0
+  notes: 'BLOCKED: official registration is required and must be completed by the
+    researcher. Not downloaded.'
+- id: casia-ondo
+  name: CASIA-onDo online handwritten document database
+  version: '1.0'
+  modality: online_stroke
+  sample_type: online_stroke/layout_element
+  languages:
+  - zh
+  official_page: https://nlpr.ia.ac.cn/databases/CASIA-onDo/index.html
+  license_id: CASIA-ONDO-ACADEMIC
+  access_mode: application_required
+  requires_application: true
+  stats: {}
+  files: []
+  storage: datasets/raw/casia-ondo/1.0
+  notes: 'BLOCKED: signed/stamped application (group leader). Online trajectory data,
+    NOT offline page images; no sample redistribution.'
+- id: dcoh-120k
+  name: DCOH-120K Chinese/English online handwriting trajectories
+  version: '1.0'
+  modality: online_stroke
+  sample_type: online_stroke
+  languages:
+  - zh
+  - en
+  official_page: https://github.com/SCUT-DLVCLab/DCOH-120K
+  license_id: DCOH-120K-CC-BY-NC-ND-4.0
+  access_mode: application_required
+  requires_application: true
+  stats:
+    writers: 314
+    chinese_lines: 83142
+    english_lines: 39398
+  files: []
+  storage: datasets/raw/dcoh-120k/1.0
+  notes: 'BLOCKED: application form + publications; CC BY-NC-ND 4.0 (non-commercial,
+    no derivative distribution). Online trajectories only; weights publication not
+    permitted without explicit clearance.'

@@ -4,6 +4,14 @@
 
 ## [0.4.0-dev] - 2026-12-20
 
+### Added (第四阶段 · 迭代 77)
+
+- **数据许可注册表**：`datasets/registry/licenses.yaml`（5 个许可：CASIA-HWDB / SCUT-EPT / IAM / CASIA-onDo / DCOH-120K，含学术/商业/再分发/权重发布/申请要求/引用）；`datasets/registry/datasets.yaml`（9 个数据集：CASIA-HWDB1.1/1.2/2.0/2.1/2.2、SCUT-EPT、IAM、CASIA-onDo、DCOH-120K，官方 URL、文件大小、统计与访问方式）。
+- **数据集管理器**：`tools/dataset_manager.py`（validate / list / fetch / unpack）：许可门禁（需申请数据集自动下载一律拒绝；学术直连需 `--academic-research` 确认）、官方源断点续传下载、字节数与 SHA-256 校验、状态写入 `datasets/registry/downloaded.yaml`、zip 安全解压；所有原始/转换数据 gitignored。
+- **格式解析与隔离**：`tools/datasets/gnt.py`（CASIA-HWDB1.x）、`tools/datasets/dgrl.py`（CASIA-HWDB2.x 页面/行）、`tools/datasets/schema.py`（统一 16 字段样本）、`tools/datasets/splits.py`（书写者重叠/重复页/重复文本/重复图像泄漏审计）。
+- **文档**：`DATASET_AUDIT.md`（逐数据集官方来源/条款/文件大小/可达性与接入决定；CASIA-HWDB 官方直链可达，正后台下载 HWDB2.0–2.2 与 HWDB1.1 约 4.63 GB；SCUT-EPT/IAM/onDo/DCOH 需申请，记录阻塞）、`DATA_LICENSES.md`、`NOTICE`。
+- **测试**：新增 14 项 Python 单测（87 项通过）。
+
 ### Added (第四阶段 · 迭代 76)
 
 - **第四阶段启动审计**：`LINUX_ENVIRONMENT_REPORT.md`（环境实测）、`LINUX_TEST_REPORT.md`（Linux 基线复测：C++ 97 / Python 73 / 训练 10 / .NET 12 组通过）、`STAGE4_PLAN.md`（可立即执行项与外部阻塞项清单）。

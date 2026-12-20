@@ -2,7 +2,7 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.3.0-dev，2026-12-20，第四阶段进行中 / 迭代 76）**：C++ 原生 ONNX 检测（PP-OCRv4/v5/v6）+ CTC 识别 + 可选神经版面（PP-DocLayoutV3）+ **公式识别运行时**（RapidLaTeXOCR ONNX，`IFormulaRecognizer`）已接入共享管线，并经 C ABI/JNI/PInvoke 接通 Android/Windows；训练工程（`training/`）与自研 CTC-CRNN 基线已跑通（含域平衡混合实验）；Windows GPU 已有外部实测（CUDA 可运行但性能异常、DirectML 可运行需 ≥1.15.4、TensorRT 缺运行时）；模型生产门禁工具与本地标注工具已建立。**97 项 C++ 单测、73 项 Python 单测、12 组 .NET 测试、10 项训练单测**通过；Core / Android / Windows / Python Tools / Training 五条 CI 通过。真实手写准确率因缺少**人工核实**标注仍未认证（现有 `user_provided` 参考下 v6 small CER 0.2038）；第四阶段基线审计见 [LINUX_ENVIRONMENT_REPORT.md](LINUX_ENVIRONMENT_REPORT.md)、[LINUX_TEST_REPORT.md](LINUX_TEST_REPORT.md) 与 [STAGE4_PLAN.md](STAGE4_PLAN.md)；详见 [PROJECT_STATUS.md](PROJECT_STATUS.md)、[STAGE3_REPORT.md](STAGE3_REPORT.md)、[MODEL_GATE_REPORT.md](MODEL_GATE_REPORT.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
+> **当前状态（v0.3.0-dev，2026-12-20，第四阶段进行中 / 迭代 76）**：C++ 原生 ONNX 检测（PP-OCRv4/v5/v6）+ CTC 识别 + 可选神经版面（PP-DocLayoutV3）+ **公式识别运行时**（RapidLaTeXOCR ONNX，`IFormulaRecognizer`）已接入共享管线，并经 C ABI/JNI/PInvoke 接通 Android/Windows；训练工程（`training/`）与自研 CTC-CRNN 基线已跑通（含域平衡混合实验）；Windows GPU 已有外部实测（CUDA 可运行但性能异常、DirectML 可运行需 ≥1.15.4、TensorRT 缺运行时）；模型生产门禁工具与本地标注工具已建立。**97 项 C++ 单测、87 项 Python 单测、12 组 .NET 测试、10 项训练单测**通过；Core / Android / Windows / Python Tools / Training 五条 CI 通过。真实手写准确率因缺少**人工核实**标注仍未认证（现有 `user_provided` 参考下 v6 small CER 0.2038）；第四阶段基线审计见 [LINUX_ENVIRONMENT_REPORT.md](LINUX_ENVIRONMENT_REPORT.md)、[LINUX_TEST_REPORT.md](LINUX_TEST_REPORT.md) 与 [STAGE4_PLAN.md](STAGE4_PLAN.md)；详见 [PROJECT_STATUS.md](PROJECT_STATUS.md)、[STAGE3_REPORT.md](STAGE3_REPORT.md)、[MODEL_GATE_REPORT.md](MODEL_GATE_REPORT.md) 与 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
 ## 核心原则
 
@@ -32,7 +32,7 @@
 | Android | Kotlin + Compose、JNI、Room/WorkManager、模型下载校验、编辑器、`FormulaService` | ⚠️ CI 构建验证；无真机运行 |
 | Windows | .NET 6 核心库（P/Invoke/模型下载/文档仓库/`FormulaRecognizerService`）+ WinUI 3 应用 | ✅ 核心 12 组测试通过；WinUI 由 Windows CI 构建（未桌面运行验证） |
 | 训练工程 | `training/`：合成数据、CTC-CRNN、预训练/微调/冻结/域平衡混合对照、ONNX 导出/量化/评估 | ✅ 10 项训练单测 + 5 次真实实验（合成数据） |
-| 工具 | 合成样本生成、CER/WER/语言分项评估、导出校验、回归比较、公式工具、基准、模型门禁、本地标注 | ✅ 73 项 Python 单测 |
+| 工具 | 合成样本生成、CER/WER/语言分项评估、导出校验、回归比较、公式工具、基准、模型门禁、本地标注 | ✅ 87 项 Python 单测 |
 
 ## 快速开始
 

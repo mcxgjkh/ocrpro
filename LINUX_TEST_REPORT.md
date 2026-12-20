@@ -37,11 +37,11 @@ LD_LIBRARY_PATH=/tmp/ort/lib OCRPRO_REPO_ROOT=$PWD \
 ## 3. Python 工具与训练工程测试（本轮实际执行）
 
 ```bash
-python3 -m unittest discover -s tools/tests      # Ran 73 tests ... OK
+python3 -m unittest discover -s tools/tests      # Ran 87 tests ... OK（迭代 77 新增 14 项数据集工具测试后）
 python3 -m unittest discover -s training/tests   # Ran 10 tests ... OK
 ```
 
-- 工具：73 项通过（指标、评估、导出校验、公式工具、基准、模型门禁、标注工具等）。
+- 工具：**87 项通过**（迭代 76 基线 73 项 + 迭代 77 新增数据集管理器 7 项、GNT/DGRL/schema/隔离 7 项）。
 - 训练工程：10 项通过（字符表契约、模型前向、冻结、解码、加载器/域平衡混合权重等）。
 
 ## 4. .NET 核心测试（Linux，本轮实际执行）
