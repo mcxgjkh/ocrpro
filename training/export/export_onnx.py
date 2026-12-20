@@ -21,15 +21,31 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from training.datasets.classroom_dataset import Charset  # noqa: E402
 from training.datasets.synthetic_lines import CHARS, metadata_character  # noqa: E402
 from training.datasets.torch_dataset import NUM_CLASSES  # noqa: E402
-from training.models.ctc_crnn import CtcCrnn  # noqa: E402
+from training.models import build_model  # noqa: E402
 
 
 def export(checkpoint: Path, out_path: Path, model_id: str, opset: int = 17) -> dict:
     state = torch.load(checkpoint, map_location="cpu")
-    hidden = state.get("config", {}).get("hidden", 192)
-    model = CtcCrnn(NUM_CLASSES, hidden=hidden)
+    saved = state.get("config", {})
+    hidden = saved.get("hidden", 192)
+    arch = state.get("arch") or saved.get("arch") or "crnn"
+    num_classes = int(state.get("num_classes", NUM_CLASSES))
+    charset_path = state.get("charset_path") or saved.get("charset_path") or ""
+    charset_version = state.get("charset_version") or saved.get("charset_version") or "synthetic_v1"
+    if charset_path and Path(charset_path).is_file():
+        chars = Charset.load(charset_path)
+        if chars.num_classes != num_classes:
+            raise ValueError(f"charset num_classes {chars.num_classes} != checkpoint {num_classes}")
+        character_metadata = "\n".join(list(chars.characters))
+    else:
+        if num_classes != NUM_CLASSES:
+            raise ValueError("checkpoint uses a non-synthetic class count but charset_path is missing")
+        charlist = CHARS
+        character_metadata = metadata_character()
+    model = build_model(arch, num_classes, hidden=hidden)
     model.load_state_dict(state["model"])
     model.eval()
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -44,9 +60,12 @@ def export(checkpoint: Path, out_path: Path, model_id: str, opset: int = 17) -> 
     import onnx
     graph = onnx.load(str(out_path))
     meta = {entry.key: entry.value for entry in graph.metadata_props}
-    meta["character"] = metadata_character()
+    meta["character"] = character_metadata
     meta["model_id"] = model_id
-    meta["trained_by"] = "OCRPro training/ (synthetic data; not real handwriting accuracy)"
+    meta["arch"] = arch
+    meta["num_classes"] = str(num_classes)
+    meta["charset_version"] = str(charset_version)
+    meta["trained_by"] = "OCRPro training/ (stage 4; see MODEL_CARD.md / TRAINING_EXPERIMENTS.md)"
     del graph.metadata_props[:]
     for key, value in meta.items():
         entry = graph.metadata_props.add()
@@ -55,7 +74,8 @@ def export(checkpoint: Path, out_path: Path, model_id: str, opset: int = 17) -> 
     onnx.save(graph, str(out_path))
     digest = hashlib.sha256(out_path.read_bytes()).hexdigest()
     return {"path": str(out_path), "sha256": digest, "size_bytes": out_path.stat().st_size,
-            "num_classes": NUM_CLASSES, "characters": len(CHARS), "opset": opset,
+            "arch": arch, "num_classes": num_classes, "charset_version": str(charset_version),
+            "characters": num_classes - 2, "opset": opset,
             "source_checkpoint": str(checkpoint), "model_id": model_id}
 
 

@@ -22,8 +22,9 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from training.datasets.classroom_dataset import Charset  # noqa: E402
 from training.datasets.torch_dataset import NUM_CLASSES, load_image  # noqa: E402
-from training.models.ctc_crnn import CtcCrnn  # noqa: E402
+from training.models import build_model  # noqa: E402
 from training.train.ctc_trainer import build_index_to_char, greedy_decode  # noqa: E402
 
 
@@ -38,12 +39,19 @@ def main(argv: list[str] | None = None) -> int:
     import onnxruntime as ort
 
     state = torch.load(args.checkpoint, map_location="cpu")
-    model = CtcCrnn(NUM_CLASSES, hidden=state.get("config", {}).get("hidden", 192))
+    saved = state.get("config", {})
+    arch = state.get("arch") or saved.get("arch") or "crnn"
+    num_classes = int(state.get("num_classes", NUM_CLASSES))
+    charset_path = state.get("charset_path") or saved.get("charset_path") or ""
+    if charset_path and Path(charset_path).is_file():
+        index_to_char = Charset.load(charset_path).index_to_char
+    else:
+        index_to_char = build_index_to_char()
+    model = build_model(arch, num_classes, hidden=saved.get("hidden", 192))
     model.load_state_dict(state["model"])
     model.eval()
     session = ort.InferenceSession(args.onnx, providers=["CPUExecutionProvider"])
     input_name = session.get_inputs()[0].name
-    index_to_char = build_index_to_char()
 
     report = {"onnx": args.onnx, "samples": []}
     max_diff = 0.0

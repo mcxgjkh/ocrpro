@@ -4,6 +4,13 @@
 
 ## [0.4.0-dev] - 2026-12-20
 
+### Added (第四阶段 · 迭代 80)
+
+- **训练/导出/评估适配新架构与词表**：`export_onnx.py` 按 checkpoint 的 `arch/num_classes/charset_path` 导出（元数据含 `character/arch/num_classes/charset_version`），SVTR 与 Transformer-CTC 冒烟导出并在 ORT 运行通过；`verify_export.py`、`evaluate_onnx.py` 支持新架构与统一清单/词表（`--unified-dir/--charset`）。
+- **评估与诊断工具**：`tools/formula_eval.py`（公式 CER/完全匹配/空预测率/LaTeX 结构解析检查）、`tools/datasets/online_stroke.py`（DCOH JSON 轨迹解析，明确不作离线训练）、`tools/ort_profile_summary.py`（ORT profile JSON 按类别/provider/算子汇总）；`MODEL_EVALUATION.md`（统一指标口径：CER/行完全匹配/未知字符率/WER 分词规则 `wer-convention-v1`/分项指标）。
+- **CLI**：`recognize` 新增 `--threads N`（检测/识别 session 线程数）并补齐识别器 `--ort-log-level/--ort-profile` 透传。
+- **测试**：Python 100 项通过。
+
 ### Added (第四阶段 · 迭代 79)
 
 - **CASIA 真实数据转换**：`tools/convert_casia.py`（dgrl→文本行 PNG+统一 JSONL；gnt→孤立字符 PNG+JSONL；garbage/空标签显式计数不静默丢弃）；已在真实 `HWDB2.0 Test` 上运行：415 页 / 4,137 行 → 3,865 行（排除 272 garbage 行）、99,763 字符、1,172 类、173 MB 图像（17.4 s）。

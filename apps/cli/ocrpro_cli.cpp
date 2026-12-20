@@ -264,6 +264,7 @@ int main(int argc, char** argv) {
       std::string rec_zh_path, rec_en_path, rec_mixed_path;
       int rec_batch_size = 1;
       int page_threads = 1;
+      int infer_threads = 0;
       std::string layout_path;
       double layout_threshold = 0.35;
       bool allow_cpu_fallback = true;
@@ -283,6 +284,7 @@ int main(int argc, char** argv) {
         else if (arg == "--provider" && i + 1 < argc) provider_name = argv[++i];
         else if (arg == "--batch-size" && i + 1 < argc) rec_batch_size = std::stoi(argv[++i]);
         else if (arg == "--page-threads" && i + 1 < argc) page_threads = std::stoi(argv[++i]);
+        else if (arg == "--threads" && i + 1 < argc) infer_threads = std::stoi(argv[++i]);
         else if (arg == "--ort-log-level" && i + 1 < argc) ort_log_level = std::stoi(argv[++i]);
         else if (arg == "--ort-profile" && i + 1 < argc) ort_profile_prefix = argv[++i];
         else if (arg == "--layout" && i + 1 < argc) layout_path = argv[++i];
@@ -316,6 +318,7 @@ int main(int argc, char** argv) {
       det_config.thresh = det_thresh;
       det_config.box_thresh = det_box_thresh;
       det_config.box_expand = det_box_expand;
+      det_config.intra_op_threads = infer_threads;
       det_config.log_severity_level = ort_log_level;
       det_config.profile_prefix = ort_profile_prefix;
       auto detector = recognition::OnnxTextDetector::create(det_config, &error);
@@ -327,6 +330,9 @@ int main(int argc, char** argv) {
       rec_config.model_path = rec_path;
       rec_config.provider = provider;
       rec_config.allow_cpu_fallback = allow_cpu_fallback;
+      rec_config.intra_op_threads = infer_threads;
+      rec_config.log_severity_level = ort_log_level;
+      rec_config.profile_prefix = ort_profile_prefix;
       if (!model_id.empty()) rec_config.model_id = model_id;
       auto recognizer = recognition::OnnxRecognitionEngine::create(rec_config, &error);
       if (!recognizer) {
