@@ -105,14 +105,14 @@ class TrainingPipelineTest(unittest.TestCase):
 
     def test_candidate_architectures_forward_shapes_and_sizes(self):
         inputs = torch.randn(2, 3, 48, 320)
-        expected_steps = {"crnn": 80, "svtr": 240, "transformer_ctc": 80}
+        expected_steps = {"crnn": 80, "svtr": 240, "svtr_lite": 120, "transformer_ctc": 80}
         sizes = {}
         for arch, steps in expected_steps.items():
             model = build_model(arch, NUM_CLASSES)
             out = model(inputs)
             self.assertEqual(tuple(out.shape), (2, steps, NUM_CLASSES), arch)
             sizes[arch] = count_parameters(model)
-        self.assertEqual(min(sizes, key=sizes.get), "svtr")
+        self.assertEqual(min(sizes, key=sizes.get), "svtr_lite")
         self.assertTrue(all(v > 500_000 for v in sizes.values()))
 
     def test_resume_checkpoint_continues_and_detects_arch_mismatch(self):

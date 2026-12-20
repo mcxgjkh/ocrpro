@@ -23,7 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="", help="JSON config file")
     parser.add_argument("--experiment", default="")
-    parser.add_argument("--arch", default="", choices=["crnn", "svtr", "transformer_ctc"])
+    parser.add_argument("--arch", default="", choices=["crnn", "svtr", "svtr_lite", "transformer_ctc"])
     parser.add_argument("--resume-checkpoint", default="")
     parser.add_argument("--unified-manifest", default="", help="dir with train/val/test.jsonl")
     parser.add_argument("--charset", default="", help="character set JSON for unified manifests")

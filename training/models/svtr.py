@@ -111,3 +111,50 @@ class SvtrTinyCtc(nn.Module):
 
 def count_parameters(model: nn.Module) -> int:
     return sum(p.numel() for p in model.parameters())
+
+
+class SvtrLiteCtc(nn.Module):
+    """Lighter SVTR-style variant (stage 4 v2): two stride-2 stem convolutions,
+    one stage at H/4, then two downsampling stages ending at H/16 x W/8
+    (48x320 -> 3x40 = 120 CTC steps). Replaces the costly 64->64 stride-1 stem
+    convolution of SvtrTinyCtc to cut CPU training cost while keeping the same
+    local/global/MLP mixing blocks.
+    """
+
+    def __init__(self, num_classes: int, depths: tuple[int, int, int] = (1, 2, 2)):
+        super().__init__()
+        self.num_classes = num_classes
+        self.stem = nn.Sequential(
+            nn.Conv2d(3, 32, 3, stride=2, padding=1, bias=False),
+            nn.BatchNorm2d(32),
+            nn.GELU(),
+            nn.Conv2d(32, 64, 3, stride=2, padding=1, bias=False),
+            nn.BatchNorm2d(64),
+            nn.GELU(),
+        )
+        self.stage1 = nn.Sequential(*[SVTRBlock(64) for _ in range(depths[0])])
+        self.down1 = _downsample(64, 128)
+        self.stage2 = nn.Sequential(*[SVTRBlock(128) for _ in range(depths[1])])
+        self.down2 = nn.Sequential(
+            nn.Conv2d(128, 192, 3, stride=(2, 1), padding=1, bias=False),
+            nn.BatchNorm2d(192),
+            nn.GELU(),
+        )
+        self.stage3 = nn.Sequential(*[SVTRBlock(192) for _ in range(depths[2])])
+        self.norm = nn.LayerNorm(192)
+        self.head = nn.Linear(192, num_classes)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        feat = self.stage3(self.down2(self.stage2(self.down1(self.stage1(self.stem(x))))))
+        tokens = self.norm(feat.permute(0, 2, 3, 1))
+        logits = self.head(tokens)
+        n, h, w, c = logits.shape
+        return logits.reshape(n, h * w, c)
+
+    def freeze_backbone(self, freeze: bool = True) -> None:
+        for name, param in self.named_parameters():
+            param.requires_grad = (not freeze) or name.startswith("head")
+
+
+def count_lite_parameters(model: nn.Module) -> int:
+    return sum(p.numel() for p in model.parameters())

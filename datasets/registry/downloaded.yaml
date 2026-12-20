@@ -1,4 +1,4 @@
-updated_at: '2026-12-20T05:14:46+00:00'
+updated_at: '2026-12-20T05:54:06+00:00'
 downloads:
 - dataset: casia-hwdb2.0
   file: HWDB2.0Test.zip
@@ -11,9 +11,48 @@ downloads:
   path: datasets/download/casia-hwdb2.0/HWDB2.0Test.zip
   downloaded_at: '2026-12-20T05:14:24+00:00'
   license_id: CASIA-HWDB-ACADEMIC
-unpacked:
 - dataset: casia-hwdb2.0
-  dir: /workspace/OCRPro/datasets/raw/casia-hwdb2.0/2.0
-  files: 415
-  bytes: 1099321577
-  unpacked_at: '2026-12-20T05:14:46+00:00'
+  file: HWDB2.0Train.zip
+  url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.0Train.zip
+  bytes: 726855826
+  expected_bytes: 726855826
+  sha256: 36aae1c09fc988314156bdcc5a271d1a6a08e615f7cc64ba1d6121154fdcd45d
+  sha256_source: computed_on_download
+  split: train
+  path: datasets/download/casia-hwdb2.0/HWDB2.0Train.zip
+  downloaded_at: '2026-12-20T05:32:01+00:00'
+  license_id: CASIA-HWDB-ACADEMIC
+- dataset: casia-hwdb2.1
+  file: HWDB2.1Test.zip
+  url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.1Test.zip
+  bytes: 139912874
+  expected_bytes: 139912874
+  sha256: c0fdd86d4b9addddd726c399c5cf0776d8d9376f906c69c03694d2c372db8a45
+  sha256_source: computed_on_download
+  split: test
+  path: datasets/download/casia-hwdb2.1/HWDB2.1Test.zip
+  downloaded_at: '2026-12-20T05:36:34+00:00'
+  license_id: CASIA-HWDB-ACADEMIC
+- dataset: casia-hwdb2.1
+  file: HWDB2.1Train.zip
+  url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.1Train.zip
+  bytes: 553925763
+  expected_bytes: 553925763
+  sha256: 96e673049f893af4006915d124d1a2b237c86edc51da1bb51a8cc4959ede5af3
+  sha256_source: computed_on_download
+  split: train
+  path: datasets/download/casia-hwdb2.1/HWDB2.1Train.zip
+  downloaded_at: '2026-12-20T05:49:51+00:00'
+  license_id: CASIA-HWDB-ACADEMIC
+- dataset: casia-hwdb2.2
+  file: HWDB2.2Test.zip
+  url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.2Test.zip
+  bytes: 131544385
+  expected_bytes: 131544385
+  sha256: 4e7f33c083746f241aff94f16836efc84b8d7b2cc0b98c2c8f0538d916bd40fa
+  sha256_source: computed_on_download
+  split: test
+  path: datasets/download/casia-hwdb2.2/HWDB2.2Test.zip
+  downloaded_at: '2026-12-20T05:54:06+00:00'
+  license_id: CASIA-HWDB-ACADEMIC
+unpacked: []

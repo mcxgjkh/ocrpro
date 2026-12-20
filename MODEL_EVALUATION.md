@@ -43,11 +43,14 @@
 | 微调 `finetune_handwriting_v1` | synthetic | 0.0663 | 0.4177 | 0.3072 | 第三阶段，CRNN |
 | 冻结 `finetune_handwriting_frozen_v1` | synthetic | 0.1382 | 0.5323 | 0.3957 | 仅 BiLSTM/head 可训练 |
 | 域平衡 `finetune_handwriting_balanced_v1` | synthetic | 0.0799 | 0.4188 | 0.0005 | CRNN + 印刷/手写等比例混合 |
-| 候选架构对照（`stage4_synth10_*`） | synthetic | 待实测回填 | 待实测回填 | 待实测回填 | CRNN vs SVTR vs Transformer-CTC，10 epoch 同协议 |
+| 候选架构 `stage4_synth10_crnn` | synthetic | 0.9972 | 0.9940 | 0.9963 | 从零 10 epoch，2,421,628 参数，452 s |
+| 候选架构 `stage4_synth10_transformer_ctc` | synthetic | 0.7913 | 0.7977 | 0.9249 | 从零 10 epoch，1,364,764 参数，523 s |
+| 候选架构 `stage4_synth10_svtr` | synthetic | 0.2595 | 0.5432 | 0.7229 | 从零 10 epoch，999,052 参数，840 s |
+| 候选架构 `stage4_synth10_svtr_lite` | synthetic | **0.1660** | **0.4872** | 0.6529 | 从零 10 epoch，979,692 参数，316 s（最佳候选） |
 
 ### 3.2 真实手写（CASIA-HWDB）结果
 
-- 转换进度：`HWDB2.0 Test` 已转换（415 页 → 3,865 行，99,763 字符，1,172 类）；`HWDB2.0 Train` 下载完成后转换并划分 train/val；2.1/2.2 与 1.1 陆续接入。
+- 转换进度：`HWDB2.0` 已转换（train 1,677 页 → 15,296 行，402,980 字符；test 415 页 → 3,865 行，99,763 字符），`HWDB2.1` 已转换（train 1,200 页 → 13,550 行；test 300 页 → 3,432 行）；`HWDB2.2` 与 `HWDB1.1` 下载/转换进行中。HWDB2.0 划分：train 13,747 / val 1,549 / test 3,865（writer 302/34/83，泄漏审计通过）。
 - 实验（真实标注来自 CASIA 官方标注，不混入合成数据）：待训练完成后在本节回填 **官方 Test** 与 **val** 的 CER / 行完全匹配率 / 分语言 CER，并注明 checkpoint、配置、参数量、训练时间、硬件。
 - 许可限制：CASIA 学术协议未授予模型权重公开许可 → 所有基于 CASIA 训练的 checkpoint 标记 `local_only`、`weights_not_cleared`，不得进入公开发布，只报告本地研究结果。
 

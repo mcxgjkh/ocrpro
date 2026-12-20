@@ -10,6 +10,7 @@
 | --- | --- | --- | ---: | ---: |
 | `crnn`（基线） | `ctc_crnn.py::CtcCrnn` | 5 层 CNN + 2 层 BiLSTM(192×2) + Linear | 2,421,628 | 80（W/4） |
 | `svtr` | `svtr.py::SvtrTinyCtc` | 卷积 patch stem + 3 阶段（64/128/192，各含 SVTR-style block：depthwise 局部卷积 + 全局上下文门控 + 通道 MLP）+ LayerNorm + 1×1 分类头；空间网格 [6, W/8] 行主序展平为 CTC 序列 | 999,052 | 240（6×W/8） |
+| `svtr_lite`（v2，较轻量） | `svtr.py::SvtrLiteCtc` | 两层 stride-2 stem（32/64）→ 64 通道 1 block @H/4 → downsample 128 @H/8 → downsample (2,1) 192 @H/16×W/8 → 同款 mixing block；以降低 CPU 训练成本（同配置批耗时约为 svtr 的 1/4.5） | 979,692（classes=220） | 120（3×W/8） |
 | `transformer_ctc` | `transformer_ctc.py::TransformerCtc` | CNN stem（宽/4、高池化）→ 宽度方向 token 序列 + 可学习位置编码 → 2 层 pre-norm Transformer Encoder（d=192, 4 heads, FFN 384）→ Linear | 1,364,764 | 80（W/4） |
 
 说明：
@@ -33,11 +34,21 @@
 - 实验 3 `finetune_handwriting_frozen_v1`：seen 0.1382 / unseen 0.5323 / print 0.3957
 - 实验 6 `finetune_handwriting_balanced_v1`（域平衡混合）：seen 0.0799 / unseen 0.4188 / print 0.0005
 
-### 3.2 候选架构合成数据对照（待执行 → 完成后回填实测数字）
+### 3.2 候选架构合成数据对照（10 epoch、从零训练、同协议，迭代 81 实测完成）
 
-| 实验 | 架构 | 数据 | 训练配置 | seen/unseen/print CER | 训练耗时 | 参数量 | 状态 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| TBD | crnn / svtr / transformer_ctc | synthetic_handwriting_v1（同划分） | 同一 epoch/lr/batch | 待实测 | 待实测 | 已实测（见 §1） | ⏳ |
+统一协议：`training/configs/recognition/stage4_synth10_{arch}.json`；`finetune_train`（3000 行）训练、`val_hand_seen`（200）/`val_hand_unseen`（240）/`val_print`（200）验证；10 epoch（cosine, lr 1e-3, batch 24, AdamW, seed 20261220, 4 CPU 线程, 无预训练权重、无冻结）。**合成数据仅验证架构行为，不代表真实手写准确率。**
+
+| 架构 | 参数量 | val_hand_seen CER | val_hand_unseen CER | val_print CER | 训练耗时（10 epoch） | 每 epoch 耗时 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `crnn`（基线） | 2,421,628 | 0.9972 | 0.9940 | 0.9963 | 452 s | 45 s |
+| `transformer_ctc` | 1,364,764 | 0.7913 | 0.7977 | 0.9249 | 523 s | 52 s |
+| `svtr` | 999,052 | 0.2595 | 0.5432 | 0.7229 | 840 s | 84 s |
+| `svtr_lite` | 979,692 | **0.1660** | **0.4872** | 0.6529 | **316 s** | 32 s |
+
+观察（本数据、本预算内）：
+- 从零训练 10 epoch 的合成手写任务上，`svtr`/`svtr_lite` 显著优于从零训练的 CRNN 基线（CRNN 在 10 epoch 内几乎未收敛，与此前需先做印刷域预训练才在 30 epoch 达 0.0663 的现象一致）。
+- `svtr_lite` 相比 `svtr` 收敛更快（0.1660 vs 0.2595）、参数量略小、耗时约 1/2.7；据此选为真实数据主训练候选，`svtr`/`transformer_ctc`/`crnn` 保留对照。
+- 所有候选在合成 `val_hand_unseen`（留出书写者字体）上明显更差（0.49–0.99），再次说明合成字体无法代表跨书写者泛化。
 
 ### 3.3 真实手写数据（CASIA-HWDB，待下载/转换后回填）
 

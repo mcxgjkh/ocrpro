@@ -4,6 +4,13 @@
 
 ## [0.4.0-dev] - 2026-12-20
 
+### Added (第四阶段 · 迭代 81)
+
+- **轻量 SVTR 变体 `svtr_lite`**：`training/models/svtr.py::SvtrLiteCtc`（两 stride-2 stem；979,692 参数，T=120@48×320；同配置批耗时 0.39 s vs svtr 1.76 s@48×480/batch32）。
+- **合成数据 4 架构同协议对照（10 epoch 从零）**：`crnn` seen 0.9972 / `transformer_ctc` 0.7913 / `svtr` 0.2595 / `svtr_lite` **0.1660**（unseen 0.4872 / print 0.6529；耗时 452/523/840/316 s）；配置 `training/configs/recognition/stage4_synth10_*.json`。
+- **真实数据转换**：HWDB2.0 全量（train 15,296 行 / test 3,865 行）+ HWDB2.1（train 13,550 / test 3,432 行）已转换；词表重建为 1,482 类；HWDB2.0 书写者隔离划分 train/val/test = 13,747/1,549/3,865（302/34/83 writers，无泄漏）；`downloaded.yaml` 记录官方 zip 字节数与 SHA-256。
+- **文档**：`TRAINING_EXPERIMENTS.md`、`MODEL_EVALUATION.md`、`CHARACTER_INVENTORY.md` 更新。
+
 ### Added (第四阶段 · 迭代 80)
 
 - **训练/导出/评估适配新架构与词表**：`export_onnx.py` 按 checkpoint 的 `arch/num_classes/charset_path` 导出（元数据含 `character/arch/num_classes/charset_version`），SVTR 与 Transformer-CTC 冒烟导出并在 ORT 运行通过；`verify_export.py`、`evaluate_onnx.py` 支持新架构与统一清单/词表（`--unified-dir/--charset`）。
