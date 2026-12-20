@@ -281,20 +281,25 @@ def unpack_dataset(registry: dict, dataset_id: str, state_path: Path,
     state = load_state(state_path)
     download_dir = download_root / dataset_id
     raw_dir = raw_root / dataset_id / str(dataset.get("version", "v1"))
+    marker_dir = raw_dir / ".unpacked"
     total_files = 0
     for file_spec in dataset.get("files", []):
         archive = download_dir / file_spec["name"]
         if not archive.is_file():
             print(f"SKIP not downloaded: {file_spec['name']}")
             continue
-        marker = raw_dir / (archive.name + ".unpacked")
-        if marker.is_file():
+        split = str(file_spec.get("split") or "unspecified")
+        target_dir = raw_dir / split
+        marker = marker_dir / (archive.name + ".unpacked")
+        legacy_marker = raw_dir / (archive.name + ".unpacked")
+        if marker.is_file() or legacy_marker.is_file():
             print(f"SKIP already unpacked: {archive.name}")
             continue
-        extracted = safe_extract_zip(archive, raw_dir)
+        extracted = safe_extract_zip(archive, target_dir)
+        marker_dir.mkdir(parents=True, exist_ok=True)
         marker.write_text(now_iso() + "\n", encoding="utf-8")
         total_files += extracted
-        print(f"UNPACKED {archive.name}: {extracted} files -> {raw_dir}")
+        print(f"UNPACKED {archive.name}: {extracted} files -> {target_dir}")
     bytes_total = sum(p.stat().st_size for p in raw_dir.rglob("*") if p.is_file())
     _upsert(state["unpacked"], {"dataset": dataset_id},
             {"dir": str(raw_dir), "files": total_files, "bytes": bytes_total,

@@ -4,6 +4,13 @@
 
 ## [0.4.0-dev] - 2026-12-20
 
+### Added (第四阶段 · 迭代 79)
+
+- **CASIA 真实数据转换**：`tools/convert_casia.py`（dgrl→文本行 PNG+统一 JSONL；gnt→孤立字符 PNG+JSONL；garbage/空标签显式计数不静默丢弃）；已在真实 `HWDB2.0 Test` 上运行：415 页 / 4,137 行 → 3,865 行（排除 272 garbage 行）、99,763 字符、1,172 类、173 MB 图像（17.4 s）。
+- **统一格式训练链路**：`training/datasets/classroom_dataset.py`（版本化词表编码、未知字符显式报错、统一清单数据集、行宽上限）；训练器/评估器支持 `unified_manifest` + `charset_path`（`--unified-manifest/--charset/--line-max-width`），动态类别数/索引解码；`tools/datasets/make_splits.py`（官方 test 不变，train 按书写者划分 train/val 并做泄漏审计）。
+- **字符词表审计**：`tools/char_inventory.py` + `CHARACTER_INVENTORY.md`（合成+真实 Test 语料：1,204 个不同字符；`classroom_notes@1.0` 词表 1,441 类 = 基线 218 + 符号组 + 真实语料新字符；未知字符不丢弃/不换空格并统计）；真实 DGRL 解析修正（实际格式头 `DGR` 填充 + ASCII 标签 NUL 填充）。
+- **测试**：Python 93 项、训练 13 项通过。
+
 ### Added (第四阶段 · 迭代 78)
 
 - **候选识别架构**：`training/models/svtr.py`（简化 SVTR 风格：depthwise 局部卷积 + 全局上下文门控 + 通道 MLP；参数量 999,052；T=240）与 `training/models/transformer_ctc.py`（CNN stem + 2 层 Transformer Encoder + CTC；参数量 1,364,764；T=80）；`build_model(arch)` 工厂；`--arch`。

@@ -17,6 +17,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import ConcatDataset, DataLoader, WeightedRandomSampler
 
+from training.datasets.classroom_dataset import Charset, UnifiedLineDataset
 from training.datasets.torch_dataset import NUM_CLASSES, LineDataset, collate
 from training.models import build_model, count_parameters
 
@@ -26,6 +27,11 @@ class TrainConfig:
     experiment: str = "experiment"
     arch: str = "crnn"  # crnn | svtr | transformer_ctc
     data_root: str = "OCRProData/TrainingData/handwriting_v1"
+    # Unified JSONL dataset (stage 4): directory containing train.jsonl/val.jsonl/test.jsonl
+    # produced by tools/datasets/make_splits.py; when set, data_root/train_split are unused.
+    unified_manifest: str = ""
+    charset_path: str = ""
+    line_max_width: int = 640
     train_split: str = "pretrain_train"
     # Optional extra splits mixed into each epoch with equal expected sample share
     # (domain-balanced replay: e.g. mix print lines into a handwriting finetune so the
@@ -146,12 +152,37 @@ def run_training(config: TrainConfig) -> dict:
     use_amp = bool(config.amp and device.type == "cuda")
 
     root = Path(config.data_root)
-    train_loader, train_samples = build_train_loader(root, config)
-    val_loaders = {split: DataLoader(LineDataset(root, split), batch_size=config.batch_size,
-                                     shuffle=False, collate_fn=collate)
-                   for split in config.val_splits}
+    charset: Charset | None = None
+    if config.unified_manifest:
+        if config.mixed_train_splits:
+            raise ValueError("mixed_train_splits is not supported with unified_manifest")
+        if not config.charset_path:
+            raise ValueError("charset_path is required when unified_manifest is set")
+        charset = Charset.load(config.charset_path)
+        unified_dir = Path(config.unified_manifest)
+        train_ds = UnifiedLineDataset(unified_dir / f"{config.train_split}.jsonl", charset,
+                                      max_width=config.line_max_width)
+        train_loader = DataLoader(train_ds, batch_size=config.batch_size, shuffle=True,
+                                  collate_fn=collate, num_workers=0, drop_last=False)
+        train_samples = len(train_ds)
+        val_loaders = {
+            split: DataLoader(
+                UnifiedLineDataset(unified_dir / f"{split}.jsonl", charset,
+                                   max_width=config.line_max_width),
+                batch_size=config.batch_size, shuffle=False, collate_fn=collate)
+            for split in config.val_splits
+        }
+        num_classes = charset.num_classes
+        index_to_char = charset.index_to_char
+    else:
+        train_loader, train_samples = build_train_loader(root, config)
+        val_loaders = {split: DataLoader(LineDataset(root, split), batch_size=config.batch_size,
+                                         shuffle=False, collate_fn=collate)
+                       for split in config.val_splits}
+        num_classes = NUM_CLASSES
+        index_to_char = build_index_to_char()
 
-    model = build_model(config.arch, NUM_CLASSES, hidden=config.hidden).to(device)
+    model = build_model(config.arch, num_classes, hidden=config.hidden).to(device)
     if config.init_checkpoint:
         state = torch.load(config.init_checkpoint, map_location="cpu")
         model.load_state_dict(state["model"])
@@ -173,7 +204,6 @@ def run_training(config: TrainConfig) -> dict:
     out_dir = Path(config.out_dir) / config.experiment
     out_dir.mkdir(parents=True, exist_ok=True)
     log_path = out_dir / "train_log.jsonl"
-    index_to_char = build_index_to_char()
 
     history = []
     best = {"cer": float("inf"), "epoch": -1}
@@ -185,6 +215,11 @@ def run_training(config: TrainConfig) -> dict:
         if saved_arch != config.arch:
             raise ValueError(
                 f"resume checkpoint arch '{saved_arch}' does not match config arch '{config.arch}'"
+            )
+        if int(state.get("num_classes", NUM_CLASSES)) != num_classes:
+            raise ValueError(
+                f"resume checkpoint num_classes {state.get('num_classes')} != {num_classes} "
+                "(charset changed?)"
             )
         model.load_state_dict(state["model"])
         if state.get("optimizer") is not None:
@@ -240,7 +275,9 @@ def run_training(config: TrainConfig) -> dict:
         with open(log_path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
         checkpoint = {"model": model.state_dict(), "config": asdict(config), "epoch": epoch,
-                      "num_classes": NUM_CLASSES, "arch": config.arch,
+                      "num_classes": num_classes, "arch": config.arch,
+                      "charset_path": config.charset_path,
+                      "charset_version": charset.version if charset else "synthetic_v1",
                       "optimizer": optimizer.state_dict(),
                       "scheduler": scheduler.state_dict() if scheduler is not None else None,
                       "best": dict(best), "patience": patience}
@@ -260,6 +297,8 @@ def run_training(config: TrainConfig) -> dict:
         "device": str(device),
         "amp": use_amp,
         "arch": config.arch,
+        "num_classes": num_classes,
+        "charset_version": charset.version if charset else "synthetic_v1",
         "parameters": count_parameters(model),
         "trainable_parameters": sum(p.numel() for p in trainable),
         "train_samples": train_samples,

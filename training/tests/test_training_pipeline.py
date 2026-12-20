@@ -149,6 +149,57 @@ class TrainingPipelineTest(unittest.TestCase):
                 run_training(TrainConfig(experiment="r2", epochs=2, resume_checkpoint=str(last),
                                          **mismatch))
 
+    def test_unified_dataset_charset_and_training_smoke(self):
+        from PIL import Image
+
+        from training.datasets.classroom_dataset import Charset, UnifiedLineDataset
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "lines").mkdir()
+            charset_path = root / "charset.json"
+            charset_path.write_text(json.dumps({"name": "t", "version": "9.9",
+                                                "characters": "我a"}, ensure_ascii=False),
+                                    encoding="utf-8")
+            charset = Charset.load(charset_path)
+            self.assertEqual(charset.num_classes, 4)
+            ids, unknown = charset.encode("我 a?")
+            self.assertEqual(ids, [1, 3, 2])
+            self.assertEqual(unknown, ["?"])
+            for split in ("train", "val"):
+                rows = []
+                for i in range(2):
+                    name = f"lines/{split}_{i}.png"
+                    Image.new("RGB", (64, 48), (255, 255, 255)).save(root / name)
+                    rows.append(json.dumps({
+                        "sample_id": f"{split}{i}", "dataset_id": "d", "dataset_version": "1",
+                        "writer_id": f"w{split}{i}", "page_id": f"p{split}{i}",
+                        "image_path": name, "text": "我a" if i == 0 else "a",
+                        "bounding_box": {"x": 0, "y": 0, "w": 64, "h": 48},
+                        "character_labels": ["我", "a"], "language": "mixed",
+                        "script_type": "han_latin", "document_type": "doc",
+                        "sample_type": "text_line", "license_id": "L", "split": split,
+                        "source_reference": "r"}, ensure_ascii=False))
+                (root / f"{split}.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
+            ds = UnifiedLineDataset(root / "train.jsonl", charset, max_width=80)
+            image, target, text = ds[0]
+            self.assertEqual(tuple(image.shape), (3, 48, 64))
+            self.assertEqual(target.tolist(), [1, 2])
+            (root / "bad.jsonl").write_text(json.dumps({
+                "sample_id": "b", "text": "龘", "image_path": "lines/train_0.png"}) + "\n",
+                encoding="utf-8")
+            with self.assertRaises(ValueError):
+                UnifiedLineDataset(root / "bad.jsonl", charset)
+            summary = run_training(TrainConfig(
+                experiment="unified_smoke", arch="svtr", unified_manifest=str(root),
+                charset_path=str(charset_path), train_split="train", val_splits=["val"],
+                epochs=1, batch_size=2, num_threads=1, early_stopping_patience=0,
+                out_dir=str(root / "runs"), seed=3, line_max_width=80))
+            self.assertEqual(summary["num_classes"], 4)
+            self.assertEqual(summary["arch"], "svtr")
+            self.assertEqual(summary["charset_version"], "9.9")
+            self.assertEqual(summary["epochs_run"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

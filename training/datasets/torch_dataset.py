@@ -28,11 +28,15 @@ def encode_text(text: str) -> list[int]:
     return indices
 
 
-def load_image(path: Path, target_h: int = 48) -> np.ndarray:
+def load_image(path: Path, target_h: int = 48, max_width: int | None = None) -> np.ndarray:
     """Loads a line image as NCHW float32 normalized like PP-OCR ((v/127.5)-1)."""
     img = Image.open(path).convert("RGB")
+    new_w = img.width
     if img.height != target_h:
         new_w = max(8, int(round(img.width * target_h / img.height)))
+    if max_width is not None and new_w > max_width:
+        new_w = max_width
+    if img.height != target_h or new_w != img.width:
         img = img.resize((new_w, target_h), Image.BICUBIC)
     arr = np.asarray(img, dtype=np.float32) / 127.5 - 1.0
     return np.transpose(arr, (2, 0, 1))

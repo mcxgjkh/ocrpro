@@ -1,0 +1,19 @@
+updated_at: '2026-12-20T05:14:46+00:00'
+downloads:
+- dataset: casia-hwdb2.0
+  file: HWDB2.0Test.zip
+  url: https://nlpr.ia.ac.cn/databases/Download/Offline/TextlineData/HWDB2.0Test.zip
+  bytes: 179749084
+  expected_bytes: 179749084
+  sha256: aef5c7e90760b2b367721ad0ce760cff91c0937ae9fbee17d132fff323f29624
+  sha256_source: computed_on_download
+  split: test
+  path: datasets/download/casia-hwdb2.0/HWDB2.0Test.zip
+  downloaded_at: '2026-12-20T05:14:24+00:00'
+  license_id: CASIA-HWDB-ACADEMIC
+unpacked:
+- dataset: casia-hwdb2.0
+  dir: /workspace/OCRPro/datasets/raw/casia-hwdb2.0/2.0
+  files: 415
+  bytes: 1099321577
+  unpacked_at: '2026-12-20T05:14:46+00:00'

@@ -25,6 +25,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--experiment", default="")
     parser.add_argument("--arch", default="", choices=["crnn", "svtr", "transformer_ctc"])
     parser.add_argument("--resume-checkpoint", default="")
+    parser.add_argument("--unified-manifest", default="", help="dir with train/val/test.jsonl")
+    parser.add_argument("--charset", default="", help="character set JSON for unified manifests")
+    parser.add_argument("--line-max-width", type=int, default=0)
     parser.add_argument("--train-split", default="")
     parser.add_argument("--val-splits", nargs="*", default=None)
     parser.add_argument("--mix-splits", nargs="*", default=None,
@@ -43,6 +46,8 @@ def main(argv: list[str] | None = None) -> int:
                        ("train_split", args.train_split),
                        ("init_checkpoint", args.init_checkpoint),
                        ("resume_checkpoint", args.resume_checkpoint),
+                       ("unified_manifest", args.unified_manifest),
+                       ("charset_path", args.charset),
                        ("out_dir", args.out_dir)):
         if value:
             values[key] = value
@@ -60,6 +65,8 @@ def main(argv: list[str] | None = None) -> int:
         values["freeze_backbone"] = True
     if args.num_threads:
         values["num_threads"] = args.num_threads
+    if args.line_max_width:
+        values["line_max_width"] = args.line_max_width
 
     config = TrainConfig(**values)
     summary = run_training(config)

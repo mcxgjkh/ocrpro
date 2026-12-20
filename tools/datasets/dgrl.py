@@ -51,14 +51,18 @@ class DgrlPage:
 def _decode_code(raw: bytes, code_type: str) -> str:
     if not raw or all(b == 0xFF for b in raw):
         return ""
+    # ASCII labels are stored as `<ascii>\x00` in a 2-byte code slot.
+    trimmed = raw.rstrip(b"\x00")
+    if not trimmed:
+        return ""
     if code_type.upper().startswith("GB"):
         try:
-            return raw.decode("gb18030")
+            return trimmed.decode("gb18030")
         except UnicodeDecodeError:
             return ""
     if code_type.upper().startswith("ASCII"):
-        return raw.decode("ascii", errors="replace")
-    return raw.decode("latin1")
+        return trimmed.decode("ascii", errors="replace")
+    return trimmed.decode("latin1")
 
 
 def parse_dgrl(data: bytes, source: str = "<bytes>") -> DgrlPage:
@@ -74,7 +78,8 @@ def parse_dgrl(data: bytes, source: str = "<bytes>") -> DgrlPage:
     if header_size < 36 or header_size > total:
         raise DgrlFormatError(f"{source}: implausible header size {header_size}")
     fmt = bytes(view[4:12]).rstrip(b"\x00")
-    if not fmt.startswith(b"DGRL"):
+    # Official text says "DGRL", real files store "DGR" padded to 8 bytes with NULs.
+    if not (fmt.startswith(b"DGRL") or fmt == b"DGR"):
         raise DgrlFormatError(f"{source}: missing DGRL format code ({fmt!r})")
     illustr_len = header_size - 36
     if illustr_len < 0:
