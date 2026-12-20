@@ -93,7 +93,7 @@ def validate_registry(registry: dict, licenses: dict) -> list[str]:
         if lid not in license_map:
             problems.append(f"{did}: unknown license_id {lid}")
         mode = entry.get("access_mode")
-        if mode not in ("academic_direct_download", "application_required", "registration_required"):
+        if mode not in ("academic_direct_download", "mirror_direct_download", "application_required", "registration_required"):
             problems.append(f"{did}: invalid access_mode {mode}")
         if entry.get("requires_application") and mode == "academic_direct_download":
             problems.append(f"{did}: requires_application=true conflicts with direct download")
