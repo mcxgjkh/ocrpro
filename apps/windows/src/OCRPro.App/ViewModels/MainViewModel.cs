@@ -10,15 +10,19 @@ namespace OCRPro.App.ViewModels;
 public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly DocumentRepository _repository;
+    private readonly List<string> _allDocumentPaths = new();
     private OcrDocumentService? _service;
     private string? _currentDocumentPath;
     private string _title = "OCR Pro";
     private string _status = "就绪";
     private string _rawJson = "";
     private string _currentPageImagePath = "";
+    private string _searchQuery = "";
     private double _pageWidth = 1.0;
     private double _pageHeight = 1.0;
     private int _previewPageIndex;
+    private int _pageCount;
+    private int _currentPageIndex;
 
     public MainViewModel()
     {
@@ -30,10 +34,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public ObservableCollection<string> Documents { get; } = new();
     public ObservableCollection<NodeItem> Nodes { get; } = new();
+    /// <summary>Nodes of the page currently shown in the preview/editor (synced with page nav).</summary>
+    public ObservableCollection<NodeItem> CurrentPageNodes { get; } = new();
 
     public string Title { get => _title; private set { _title = value; OnPropertyChanged(); } }
     public string Status { get => _status; private set { _status = value; OnPropertyChanged(); } }
     public string StorageRoot => _repository.DocumentsDir;
+    public string SearchQuery { get => _searchQuery; private set { _searchQuery = value; OnPropertyChanged(); } }
     public string CurrentPageImagePath
     {
         get => _currentPageImagePath;
@@ -43,11 +50,38 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public double PageHeight { get => _pageHeight; private set { _pageHeight = Math.Max(1.0, value); OnPropertyChanged(); } }
     public int PreviewPageIndex => _previewPageIndex;
     public bool HasPreview => !string.IsNullOrEmpty(CurrentPageImagePath) && File.Exists(CurrentPageImagePath);
+    public int PageCount => _pageCount;
+    public int CurrentPageIndex => _currentPageIndex;
+    public string PageCounter => _pageCount > 0 ? $"{_currentPageIndex + 1} / {_pageCount}" : "0 / 0";
+    public bool HasDocument => _service is not null;
+    public bool CanGoPrev => _currentPageIndex > 0;
+    public bool CanGoNext => _currentPageIndex < _pageCount - 1;
 
     public void RefreshDocuments()
     {
+        _allDocumentPaths.Clear();
+        _allDocumentPaths.AddRange(_repository.ListDocuments());
+        ApplySearchFilter();
+    }
+
+    /// <summary>Filters the document list by file name (case-insensitive); empty = show all.</summary>
+    public void SetSearchQuery(string query)
+    {
+        SearchQuery = query ?? "";
+        ApplySearchFilter();
+    }
+
+    private void ApplySearchFilter()
+    {
         Documents.Clear();
-        foreach (var path in _repository.ListDocuments()) Documents.Add(path);
+        var q = _searchQuery.Trim();
+        foreach (var path in _allDocumentPaths)
+        {
+            if (q.Length == 0 || Path.GetFileName(path).Contains(q, StringComparison.OrdinalIgnoreCase))
+            {
+                Documents.Add(path);
+            }
+        }
     }
 
     public void OpenDocument(string path)
@@ -66,8 +100,51 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Title = string.IsNullOrWhiteSpace(model.Metadata.Title) ? "未命名笔记" : model.Metadata.Title;
         Nodes.Clear();
         foreach (var node in model.Pages.SelectMany(p => p.OcrResults)) Nodes.Add(new NodeItem(node));
-        UpdatePreviewForPage(model.Pages.Count > 0 ? model.Pages[0].Index : 0);
+        _pageCount = model.Pages.Count;
+        _currentPageIndex = 0;
+        GoToPage(0);
+        OnPropertyChanged(nameof(PageCount));
+        OnPropertyChanged(nameof(HasDocument));
         Status = $"已加载 {model.Pages.Count} 页，{Nodes.Count} 个文本区域";
+    }
+
+    /// <summary>Switches the current page: preview, page counter and text editor follow.</summary>
+    public void GoToPage(int index)
+    {
+        if (_service is null || _pageCount == 0) return;
+        var clamped = Math.Clamp(index, 0, _pageCount - 1);
+        _currentPageIndex = clamped;
+        RefreshCurrentPageNodes();
+        UpdatePreviewForPage(_currentPageIndex);
+        OnPropertyChanged(nameof(CurrentPageIndex));
+        OnPropertyChanged(nameof(PageCounter));
+        OnPropertyChanged(nameof(CanGoPrev));
+        OnPropertyChanged(nameof(CanGoNext));
+    }
+
+    public void NextPage() => GoToPage(_currentPageIndex + 1);
+
+    public void PrevPage() => GoToPage(_currentPageIndex - 1);
+
+    private void RefreshCurrentPageNodes()
+    {
+        if (_service is null) return;
+        try
+        {
+            var model = OdmJson.Parse(_service.ToJson());
+            var pages = model.Pages;
+            if (pages.Count == 0) { CurrentPageNodes.Clear(); return; }
+            var pageIndex = pages[Math.Clamp(_currentPageIndex, 0, pages.Count - 1)].Index;
+            CurrentPageNodes.Clear();
+            foreach (var item in Nodes)
+            {
+                if (item.PageIndex == pageIndex) CurrentPageNodes.Add(item);
+            }
+        }
+        catch
+        {
+            // Keep the previous page list on parse failure.
+        }
     }
 
     public void ApplyEdit(NodeItem item, string newText)
@@ -80,6 +157,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             item.Confirmed = true;
             item.NeedsReview = false;
             Status = "已修改；原始识别文本仍保留";
+            NotifySaveState();
         }
         else
         {
@@ -96,6 +174,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             item.Confirmed = true;
             item.NeedsReview = false;
             Status = "已确认";
+            NotifySaveState();
         }
     }
 
@@ -132,6 +211,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (_service is null) return;
         var count = _service.ConfirmAllReview();
         ReloadFromService();
+        IsDirty = true;
+        NotifySaveState();
         Report($"已批量确认 {count} 处低置信度文字");
     }
 
@@ -152,6 +233,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     item.Confirmed = node.Confirmed;
                 }
             }
+            IsDirty = true;
+            NotifySaveState();
             Status = "已撤销上一步";
         }
         else
@@ -163,7 +246,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>True when there are unsaved edits; the window runs a 30 s autosave timer.</summary>
     public bool IsDirty { get; private set; }
 
-    public void MarkDirty() => IsDirty = true;
+    public string SaveStateLabel => IsDirty ? "未保存" : "已保存";
+
+    private void NotifySaveState() => OnPropertyChanged(nameof(SaveStateLabel));
+
+    public void MarkDirty() { IsDirty = true; NotifySaveState(); }
 
     public void Save()
     {
@@ -173,6 +260,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var name = _currentDocumentPath is null ? Title : Path.GetFileName(_currentDocumentPath);
         _currentDocumentPath = _repository.SaveDocument(name, json);
         IsDirty = false;
+        NotifySaveState();
         RefreshDocuments();
         Status = "已保存: " + _currentDocumentPath;
     }
@@ -182,9 +270,41 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public void SelectNode(NodeItem? item)
     {
         if (item is null || _service is null) return;
+        if (item.PageIndex != CurrentPageNodes.FirstOrDefault()?.PageIndex)
+        {
+            // Selecting a node from another page (e.g. search) jumps to that page first.
+            var pagePosition = FindPagePosition(item.PageIndex);
+            if (pagePosition >= 0 && pagePosition != _currentPageIndex)
+            {
+                _currentPageIndex = pagePosition;
+                RefreshCurrentPageNodes();
+                UpdatePreviewForPage(_currentPageIndex);
+                OnPropertyChanged(nameof(CurrentPageIndex));
+                OnPropertyChanged(nameof(PageCounter));
+                OnPropertyChanged(nameof(CanGoPrev));
+                OnPropertyChanged(nameof(CanGoNext));
+            }
+        }
         UpdatePreviewForPage(item.PageIndex);
         SelectedNode = item;
         Status = $"第 {item.PageIndex + 1} 页 · 坐标 ({item.X:0}, {item.Y:0}, {item.Width:0}x{item.Height:0})";
+    }
+
+    private int FindPagePosition(int pageIndex)
+    {
+        if (_service is null) return -1;
+        try
+        {
+            var model = OdmJson.Parse(_service.ToJson());
+            for (var i = 0; i < model.Pages.Count; i++)
+            {
+                if (model.Pages[i].Index == pageIndex) return i;
+            }
+        }
+        catch
+        {
+        }
+        return -1;
     }
 
     private void UpdatePreviewForPage(int pageIndex)
@@ -288,6 +408,27 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             _service.ExportDocx(path, preserveLayout, includeReview);
             Status = "已导出 DOCX: " + path;
+            Report("已导出 DOCX: " + path);
+        }
+        catch (Exception ex)
+        {
+            Status = ex.Message;
+        }
+    }
+
+    /// <summary>Exports the searchable fidelity PDF using every page's original image.</summary>
+    public void ExportPdfFidelity(string path)
+    {
+        if (_service is null) return;
+        try
+        {
+            var model = OdmJson.Parse(_service.ToJson());
+            var images = model.Pages
+                .Select(p => p.OriginalImage)
+                .Where(p => !string.IsNullOrEmpty(p) && File.Exists(p))
+                .ToArray();
+            _service.ExportPdf(path, images);
+            Report("已导出保真 PDF: " + path);
         }
         catch (Exception ex)
         {
@@ -301,7 +442,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         try
         {
             _service.ExportPdf(path, pageImages);
-            Status = "已导出 PDF: " + path;
+            Report("已导出 PDF: " + path);
         }
         catch (Exception ex)
         {

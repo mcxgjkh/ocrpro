@@ -22,6 +22,10 @@
     <ProjectReference Include="..\OCRPro.Core\OCRPro.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Stage-6 brand font (Source Serif 4 Semibold, SIL OFL 1.1) -->
+    <Content Include="Assets\Fonts\SourceSerif4-Semibold.ttf" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Populated by scripts/fetch_onnxruntime.ps1 and tools/fetch_models.py; optional at build time. -->
     <None Include="$(MSBuildThisFileDirectory)..\..\..\..\OCRProData\Runtime\onnxruntime.dll"
           Condition="Exists('$(MSBuildThisFileDirectory)..\..\..\..\OCRProData\Runtime\onnxruntime.dll')"
