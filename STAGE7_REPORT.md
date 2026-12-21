@@ -113,3 +113,10 @@
   3. `BundledModelInstallTest`（Robolectric，1 项）验证离线安装两文件并落盘；本地全套 Android 测试 14 项通过。
 - 待用户：安装最新 Android CI APK，在模型页点「离线安装（APK 内置）」复测。
 
+## 9. 迭代 106：固定 Android 签名（解决每次安装都要卸载）
+
+- 原因：此前 CI 的 debug APK 使用构建机每次随机生成的 debug keystore，release 未配置 secrets 时无签名/不固定，导致新包签名与旧包不同，`adb install -r` 或点击安装必须卸载旧版。
+- 做法：生成个人研究用密钥库 `apps/android/keystore/ocrpro-personal.jks` 并随仓库提供（PKCS12，别名 `ocrpro`，RSA 2048，有效期至 2056-12-14，证书 SHA-256 `9ee27d4f92e71170604ed9be24a37ee0a4aaa9fed010f171d10d1eac7ca07d97`），`build.gradle.kts` 的 debug 与 release 默认均使用它；`OCRPRO_KEYSTORE*` 环境变量仍可覆盖。
+- 验证：本地 `assembleDebug` 与 `assembleRelease` 成功，`apksigner verify --print-certs` 两 APK 证书 SHA-256 一致。
+- 使用提示：旧安装需最后一次卸载 → 之后所有 CI 构建可覆盖安装；若未来配置私有发布 secrets 会再次切换签名（再卸载一次）；该密钥仅限个人研究构建，不应作为公开商店发布密钥。
+

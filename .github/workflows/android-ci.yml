@@ -42,7 +42,7 @@ jobs:
         run: gradle -p apps/android testDebugUnitTest --no-daemon --stacktrace
       - name: Build debug APK
         run: gradle -p apps/android assembleDebug --no-daemon --stacktrace
-      - name: Build unsigned release APK (signing needs secrets, so it stays unsigned here)
+      - name: Build release APK (personal key; secrets override for a private key)
         run: gradle -p apps/android assembleRelease --no-daemon --stacktrace
       - name: Build signed release APK (only when signing secrets are configured)
         env:

@@ -32,10 +32,18 @@ android {
         }
     }
 
-    // Release signing is driven by environment variables so no keystore or secret ever
-    // enters the repository. Without them the release build stays unsigned and the
-    // APK is not publishable (plan P8).
+    // Stage 7 personal signing: a fixed keystore is checked in so every CI/local build
+    // (debug and release) shares one signature and installs as an in-place upgrade.
+    // It is a personal-research key only — not for public store distribution.
+    // Environment variables (OCRPRO_KEYSTORE / _PASSWORD / _ALIAS / _KEY_PASSWORD)
+    // still override it for a private release key when configured.
     signingConfigs {
+        create("personal") {
+            storeFile = file("../keystore/ocrpro-personal.jks")
+            storePassword = "ocrpro-personal-2026"
+            keyAlias = "ocrpro"
+            keyPassword = "ocrpro-personal-2026"
+        }
         create("release") {
             val storePath = System.getenv("OCRPRO_KEYSTORE")
             if (!storePath.isNullOrBlank()) {
@@ -47,12 +55,17 @@ android {
         }
     }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("personal")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             val storePath = System.getenv("OCRPRO_KEYSTORE")
-            if (!storePath.isNullOrBlank()) {
-                signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (!storePath.isNullOrBlank()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("personal")
             }
         }
     }

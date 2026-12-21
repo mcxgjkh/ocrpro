@@ -28,6 +28,12 @@
 - **下载健壮性**：`ModelInstaller` 改为手动跟随 3xx 重定向（最多 6 跳）、加 User-Agent/Accept 头、读取超时 60s，HTTP 403/404 给出「可改用离线安装或本机导入」提示；进度回调按百分比去重，避免高频重组。
 - 原因：PP-OCR 走 ModelScope 国内 CDN 可直连；自研权重此前仅托管在 GitHub Release（302 到 GitHub 资产 CDN），国内网络首字节迟迟不到，界面停在 0%。
 
+### Changed (迭代 106 · 固定 Android 签名)
+
+- 新增个人研究用签名密钥库 `apps/android/keystore/ocrpro-personal.jks`（别名 `ocrpro`，PKCS12，有效期至 2056，证书 SHA-256 `9e:e2:7d:4f:…:7d:97`）；`build.gradle.kts` 的 debug/release 默认都用该密钥签名（`OCRPRO_KEYSTORE*` 环境变量仍可覆盖为私有发布密钥）。CI 的 `ocrpro-apk` 中 debug 与 release APK 签名一致，可互相覆盖安装，升级不必卸载。
+- 仅旧版不同签名的安装需最后卸载一次；此前 CI 每次用临时 debug keystore 导致每次都要卸载的问题解决。
+- 该密钥仅用于个人研究构建，不用于公开应用商店发布。
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)

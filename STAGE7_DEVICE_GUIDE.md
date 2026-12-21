@@ -13,6 +13,9 @@
 1. 打开 GitHub 仓库 → Actions → 最新一次成功运行的 **Android CI**（对应 `main` 最新提交）。
 2. 下载产物 `ocrpro-apk`（`app-debug.apk` 与未签名 `app-release-unsigned.apk`）；若已配置签名 secrets，另有 `ocrpro-release-signed/ocrpro-release.apk`。
 3. 安装：`adb install -r app-debug.apk`，或把 APK 传到手机点击安装（允许「安装未知应用」）。
+   - **签名已固定**：仓库内置个人研究用签名 `apps/android/keystore/ocrpro-personal.jks`（别名 `ocrpro`，密码 `ocrpro-personal-2026`，证书 SHA-256 `9ee27d4f…7ca07d97`），CI 的 debug 与 release APK 均使用它签名，之后每次新构建可直接覆盖安装，无需卸载。
+   - 仅当你此前装的是旧版不同签名的包时，需要**最后卸载一次**，之后同一签名的版本可一直覆盖升级。
+   - 若之后在仓库配置了 `OCRPRO_KEYSTORE_*` secrets（私有发布密钥），签名会切换一次，届时也只需卸载一次；不配置则一直用个人签名。
 4. 回传：设备型号、Android 版本、ABI（arm64-v8a / armeabi-v7a）、APK 文件名、截图中的设置页「关于 → 软件版本」（应为 0.7.0）。
 
 ### A2. 模型准备（先做，后面都依赖它）
