@@ -22,6 +22,12 @@
 
 ---
 
+### Fixed (迭代 105 · 自研模型国内无法下载)
+
+- **离线安装**：Android CI 构建前把自研中/英手写模型权重下载进 `app/src/main/assets/bundled/<modelId>/`（gitignore，不入库），APK 内置权重；模型页对自研模型显示「离线安装（APK 内置）」，安装时同样逐文件 SHA-256 校验，完全不依赖网络。`BundledModelInstallTest` 1 项（Robolectric，无内置资源时自动跳过）。
+- **下载健壮性**：`ModelInstaller` 改为手动跟随 3xx 重定向（最多 6 跳）、加 User-Agent/Accept 头、读取超时 60s，HTTP 403/404 给出「可改用离线安装或本机导入」提示；进度回调按百分比去重，避免高频重组。
+- 原因：PP-OCR 走 ModelScope 国内 CDN 可直连；自研权重此前仅托管在 GitHub Release（302 到 GitHub 资产 CDN），国内网络首字节迟迟不到，界面停在 0%。
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)

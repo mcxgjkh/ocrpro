@@ -102,3 +102,14 @@
 1. 用户安装最新 CI APK，按 `ANDROID_DEVICE_ACCEPTANCE.md` 实测（含模型页下载或本机导入自研模型 → 设为当前 → 识别一张手写图）。
 2. Windows 环境执行 `WINDOWS_DEVICE_ACCEPTANCE.md`。
 3. 用户提供真实笔记并授权后，进入 `private_data/` 评估流程（`docs/LOCAL_ANNOTATION.md`）。
+
+## 8. 迭代 105：修复自研模型下载卡 0%（用户真机反馈）
+
+- 现象：真机模型页自研手写模型在线下载进度停在 0%，PP-OCR 通用模型下载正常。
+- 根因：通用模型从 ModelScope 国内 CDN 下载；自研权重此前只托管 GitHub Release（重定向到 GitHub 资产 CDN），国内网络首字节无法到达，连接保持到超时才报错，界面表现为 0%。
+- 修复：
+  1. Android CI 构建前把自研中/英权重写入 `apps/android/app/src/main/assets/bundled/<modelId>/`（`.gitignore` 排除，不入库），APK 内置；模型页自研卡片新增「离线安装（APK 内置）」，离线解包后逐文件 SHA-256 校验；保留「改为在线下载并校验」与「从本机导入模型文件」。
+  2. `ModelInstaller.downloadResumable` 手动跟随 3xx（上限 6 跳）、带 UA/Accept、读超时 60s；HTTP 403/404 提示改用离线安装/本机导入；进度回调按整数百分比去重。
+  3. `BundledModelInstallTest`（Robolectric，1 项）验证离线安装两文件并落盘；本地全套 Android 测试 14 项通过。
+- 待用户：安装最新 Android CI APK，在模型页点「离线安装（APK 内置）」复测。
+

@@ -28,6 +28,16 @@ jobs:
           gradle-version: "8.9"
       - name: Install ninja (for CMake externalNativeBuild)
         run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Bundle self-trained handwriting weights into APK assets (offline install)
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/mcxgjkh/ocrpro/releases/download/personal-models-stage7"
+          mkdir -p apps/android/app/src/main/assets/bundled/stage4-hwdb2all-svtrlite \
+                   apps/android/app/src/main/assets/bundled/stage5-iam-en-svtrlite
+          curl -fsSL --retry 3 -o apps/android/app/src/main/assets/bundled/stage4-hwdb2all-svtrlite/rec.onnx "$BASE/stage4-hwdb2all-svtrlite-0.2.1-rec.onnx"
+          curl -fsSL --retry 3 -o apps/android/app/src/main/assets/bundled/stage4-hwdb2all-svtrlite/rec.onnx.data "$BASE/stage4-hwdb2all-svtrlite-0.2.1-rec.onnx.data"
+          curl -fsSL --retry 3 -o apps/android/app/src/main/assets/bundled/stage5-iam-en-svtrlite/rec.onnx "$BASE/stage5-iam-en-svtrlite-0.1.0-rec.onnx"
+          curl -fsSL --retry 3 -o apps/android/app/src/main/assets/bundled/stage5-iam-en-svtrlite/rec.onnx.data "$BASE/stage5-iam-en-svtrlite-0.1.0-rec.onnx.data"
       - name: Run Android unit tests
         run: gradle -p apps/android testDebugUnitTest --no-daemon --stacktrace
       - name: Build debug APK

@@ -134,20 +134,42 @@ object ModelInstaller {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
+    private fun openFollowing(url: String, existing: Long): Pair<HttpURLConnection, Int> {
+        var current = URL(url)
+        for (hop in 0 until 6) {
+            val connection = (current.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 30000
+                readTimeout = 60000
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "OCRPro/0.7 (Android)")
+                setRequestProperty("Accept", "*/*")
+                if (existing > 0) setRequestProperty("Range", "bytes=$existing-")
+            }
+            connection.connect()
+            val code = connection.responseCode
+            if (code in 300..399 && code != 304) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank()) throw IllegalStateException("模型下载重定向缺少 Location（HTTP $code）")
+                current = URL(current, location)
+                continue
+            }
+            return connection to code
+        }
+        throw IllegalStateException("模型下载重定向次数过多")
+    }
+
     /** Resumable download to [part] using HTTP Range; reports cumulative bytes via [onBytes]. */
     private fun downloadResumable(url: String, part: File, onBytes: ((Long) -> Unit)? = null) {
         val existing = if (part.exists()) part.length() else 0L
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 30000
-            readTimeout = 120000
-            instanceFollowRedirects = true
-            if (existing > 0) setRequestProperty("Range", "bytes=$existing-")
-        }
+        val (connection, code) = openFollowing(url, existing)
         try {
-            connection.connect()
-            val code = connection.responseCode
             if (code !in 200..299) {
-                throw IllegalStateException("模型下载失败 HTTP $code")
+                val hint = when (code) {
+                    403, 404 -> "（无法访问下载源；可改用离线安装或本机导入）"
+                    else -> ""
+                }
+                throw IllegalStateException("模型下载失败 HTTP $code$hint")
             }
             val append = existing > 0 && code == 206
             var written = if (append) existing else 0L
@@ -289,6 +311,61 @@ object ModelInstaller {
     }
 
     fun installRapidOcr(context: Context): InstallResult = install(context, "rapidocr-ppocrv4-onnx")
+
+    private fun bundledAssetNames(context: Context, modelId: String): List<String>? =
+        runCatching { context.assets.list("bundled/$modelId")?.toList() }.getOrNull()
+
+    /** True when the APK was built with this model's files under assets/bundled/<id>/. */
+    fun bundledAvailable(context: Context, modelId: String): Boolean = runCatching {
+        val model = findModel(context, modelId)
+        val specs = model.getJSONArray("files")
+        if (specs.length() == 0) return false
+        val names = bundledAssetNames(context, modelId) ?: return false
+        (0 until specs.length()).all { i -> names.contains(specs.getJSONObject(i).getString("name")) }
+    }.getOrDefault(false)
+
+    /**
+     * Stage 7 offline install from the APK's bundled copy (assets/bundled/<id>/). Weight
+     * files are verified with the same registry SHA-256 as online downloads and are
+     * never added to the repository — only the CI-built APK carries them.
+     */
+    fun installBundled(context: Context, modelId: String): InstallResult {
+        val model = findModel(context, modelId)
+        if (!model.optBoolean("license_checked", false)) {
+            throw IllegalStateException("模型许可证未核查，拒绝安装")
+        }
+        val version = model.optString("version")
+        val target = modelDir(context, modelId).apply { mkdirs() }
+        val specs = model.getJSONArray("files")
+        var installed = 0
+        for (i in 0 until specs.length()) {
+            val spec = specs.getJSONObject(i)
+            val name = spec.getString("name")
+            val part = File(target, "$name.part")
+            try {
+                context.assets.open("bundled/$modelId/$name").use { input ->
+                    FileOutputStream(part).use { out -> input.copyTo(out) }
+                }
+                val actual = sha256(part)
+                if (!actual.equals(spec.getString("sha256"), ignoreCase = true)) {
+                    part.delete()
+                    throw IllegalStateException("SHA-256 校验失败: $name")
+                }
+                val finalFile = File(target, name)
+                if (finalFile.exists()) finalFile.delete()
+                if (!part.renameTo(finalFile)) {
+                    part.delete()
+                    throw IllegalStateException("无法写入 $name")
+                }
+                installed++
+            } catch (t: Throwable) {
+                part.delete()
+                throw t
+            }
+        }
+        File(target.parentFile, "CURRENT").writeText("$version\n")
+        return InstallResult(modelId, version, installed)
+    }
 
     /**
      * Stage 7: install a model from user-picked local files (SAF content URIs, e.g. the

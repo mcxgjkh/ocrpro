@@ -40,6 +40,7 @@ private data class ModelCardState(
     val installed: Boolean = false,
     val version: String? = null,
     val downloading: Boolean = false,
+    val installing: Boolean = false,
     val progressPercent: Int = 0,
     val error: String? = null,
 )
@@ -47,8 +48,10 @@ private data class ModelCardState(
 /**
  * Model center (plan §11 + stage 7): distributable general models and the self-trained
  * Chinese/English handwriting models. Every package is SHA-256 verified; weights are
- * never bundled in the APK and nothing is uploaded. Handwriting models are
- * recognition-only and reuse the detector of an installed general model.
+ * not committed to the repository (general weights download from vendor CDN, the
+ * self-trained ones are either bundled into the CI-built APK for offline install,
+ * imported from local files, or downloaded from GitHub Release). Handwriting models
+ * are recognition-only and reuse the detector of an installed general model.
  */
 @Composable
 fun ModelsScreen() {
@@ -79,6 +82,11 @@ fun ModelsScreen() {
     val handwritingOptions = ModelInstaller.options.filter { it.category != "General" }
     val activeId = remember(refreshTick, preferredId) {
         runCatching { RecognitionService.activeModel(context)?.id }.getOrNull()
+    }
+    val bundledIds = remember(refreshTick) {
+        ModelInstaller.options.associate {
+            it.id to runCatching { ModelInstaller.bundledAvailable(context, it.id) }.getOrDefault(false)
+        }
     }
     val anyGeneralInstalled = generalOptions.any { states[it.id]?.installed == true }
 
@@ -129,6 +137,10 @@ fun ModelsScreen() {
                     onDownload = {
                         startInstall(context, option.id, registry, states) { busyId = it }
                     },
+                    bundled = bundledIds[option.id] == true,
+                    onBundledInstall = {
+                        startBundledInstall(context, option.id, registry, states) { busyId = it }
+                    },
                     onChoose = { chooseCurrent(option.id) },
                     onImport = null,
                 )
@@ -157,6 +169,10 @@ fun ModelsScreen() {
                     busy = busyId,
                     onDownload = {
                         startInstall(context, option.id, registry, states) { busyId = it }
+                    },
+                    bundled = bundledIds[option.id] == true,
+                    onBundledInstall = {
+                        startBundledInstall(context, option.id, registry, states) { busyId = it }
                     },
                     onChoose = { chooseCurrent(option.id) },
                     onImport = {
@@ -195,7 +211,9 @@ private fun ModelOptionCard(
     sizeBytes: Long,
     active: Boolean,
     busy: String?,
+    bundled: Boolean,
     onDownload: () -> Unit,
+    onBundledInstall: () -> Unit,
     onChoose: () -> Unit,
     onImport: (() -> Unit)?,
 ) {
@@ -223,6 +241,7 @@ private fun ModelOptionCard(
             )
             Spacer(Modifier.height(6.dp))
             val statusText = when {
+                state.installing -> "正在安装离线模型…"
                 state.downloading -> "下载中 ${state.progressPercent}%"
                 state.error != null -> "失败：${state.error}"
                 state.installed -> "已安装" + (state.version?.let { " · v$it" } ?: "")
@@ -278,6 +297,17 @@ private fun ModelOptionCard(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onDownload,
                 )
+            } else if (bundled) {
+                Stage6PrimaryButton(
+                    text = if (state.installing) "安装中…" else "离线安装（APK 内置）",
+                    enabled = busy == null,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onBundledInstall,
+                )
+                Spacer(Modifier.height(Stage6Space.x1))
+                TextButton(enabled = busy == null, onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (state.downloading) "在线下载中 ${state.progressPercent}%…" else "改为在线下载并校验")
+                }
             } else {
                 Stage6PrimaryButton(
                     text = if (state.downloading) "下载中…" else "下载并校验模型",
@@ -308,14 +338,18 @@ private fun startInstall(
 ) {
     setBusy(modelId)
     val previous = states[modelId] ?: ModelCardState()
-    states[modelId] = previous.copy(downloading = true, progressPercent = 0, error = null)
+    states[modelId] = previous.copy(downloading = true, installing = false, progressPercent = 0, error = null)
     Thread {
+        var lastPct = -1
         val result = runCatching {
             ModelInstaller.install(context, modelId) { done, total ->
                 val pct = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 100) else 0
-                ModelInstaller.onMain {
-                    val cur = states[modelId] ?: ModelCardState()
-                    states[modelId] = cur.copy(downloading = true, progressPercent = pct)
+                if (pct != lastPct) {
+                    lastPct = pct
+                    ModelInstaller.onMain {
+                        val cur = states[modelId] ?: ModelCardState()
+                        states[modelId] = cur.copy(downloading = true, progressPercent = pct)
+                    }
                 }
             }
         }
@@ -337,6 +371,41 @@ private fun startInstall(
                         version = registry[modelId]?.first,
                         downloading = false,
                         progressPercent = 0,
+                        error = t.message ?: "未知错误",
+                    )
+                },
+            )
+        }
+    }.start()
+}
+
+private fun startBundledInstall(
+    context: android.content.Context,
+    modelId: String,
+    registry: Map<String, Pair<String, Long>>,
+    states: androidx.compose.runtime.snapshots.SnapshotStateMap<String, ModelCardState>,
+    setBusy: (String?) -> Unit,
+) {
+    setBusy(modelId)
+    val previous = states[modelId] ?: ModelCardState()
+    states[modelId] = previous.copy(downloading = false, installing = true, error = null)
+    Thread {
+        val result = runCatching { ModelInstaller.installBundled(context, modelId) }
+        ModelInstaller.onMain {
+            setBusy(null)
+            result.fold(
+                onSuccess = {
+                    states[modelId] = ModelCardState(
+                        installed = true,
+                        version = it.version,
+                        progressPercent = 100,
+                    )
+                },
+                onFailure = { t ->
+                    val stillInstalled = runCatching { ModelInstaller.isInstalled(context, modelId) }.getOrDefault(false)
+                    states[modelId] = ModelCardState(
+                        installed = stillInstalled,
+                        version = registry[modelId]?.first,
                         error = t.message ?: "未知错误",
                     )
                 },

@@ -17,9 +17,10 @@
 
 ### A2. 模型准备（先做，后面都依赖它）
 1. 打开「模型」页 → 「印刷文字（通用，含检测）」→ 安装 **PP-OCRv6 tiny**（约 6 MB），等待「已安装」。
-2. 同页「手写识别（自研，仅识别）」→ 自研中文手写 SVTR-Lite 0.2.1 → 点「下载并校验模型」（约 14 MB，来自 GitHub Release）。
-   - 如果下载失败/超时：把 `stage4-hwdb2all-svtrlite-0.2.1-rec.onnx` 重命名为 `rec.onnx`、`stage4-hwdb2all-svtrlite-0.2.1-rec.onnx.data` 重命名为 `rec.onnx.data`，复制到手机 `Download/`；再在模型卡片点「从本机导入模型文件」多选这两个文件。
-   - 同样方法可安装自研英文手写 SVTR-Lite 0.1.0（`stage5-iam-en-svtrlite-0.1.0-*`）。
+2. 同页「手写识别（自研，仅识别）」→ 自研中文手写 SVTR-Lite 0.2.1 → **优先点「离线安装（APK 内置）」**（CI 构建的 APK 已内置权重，无需联网，约 14 MB）。
+   - 国内网络访问 GitHub Release 往往卡在 0%：若当前 APK 没有内置（本地自行构建），或想在线下载，可点「改为在线下载并校验」（已支持重定向跟随与超时提示）；下载失败时用下一条。
+   - 本机导入：把 `stage4-hwdb2all-svtrlite-0.2.1-rec.onnx` 重命名为 `rec.onnx`、`stage4-hwdb2all-svtrlite-0.2.1-rec.onnx.data` 重命名为 `rec.onnx.data`，复制到手机 `Download/`；在模型卡片点「从本机导入模型文件」多选这两个文件。
+   - 同样方法安装自研英文手写 SVTR-Lite 0.1.0（`stage5-iam-en-svtrlite-0.1.0-*`）。
 3. 安装成功后点「设为当前识别模型」，卡片应显示「当前使用」；通用模型的「当前使用」标签消失。
 4. 回传：模型页截图（含两个自研模型卡片的状态/标签）、下载耗时与是否出现校验失败提示。
 
