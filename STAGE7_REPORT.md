@@ -64,7 +64,7 @@
 
 ## 5. CI 结果
 
-（见提交后最终确认）
+最终代码提交 `0ae1ff7` 实跑：Core Engine CI #50729343338 success、Windows CI #50729343345 success、Android CI #50729343403 success（含 assembleDebug 与 testDebugUnitTest）。
 
 ## 6. 未完成 / 阻塞（与规划一致，如实）
 
