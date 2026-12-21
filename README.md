@@ -2,7 +2,9 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.6.0-dev，2026-12-20，第六阶段完成 / 迭代 101）**：应用层全面重设计——Android 按 **Graphite Editorial** 设计系统（深/浅主题、SmoothCornerShape 连续曲率圆角、Source Serif 4 品牌字标）重写全部 12 个页面与统一导航栈；修复用户真机反馈的三个问题（多页导航 LazyRow + 稳定 pageId + 总览、统一返回+自动保存、SAF 导出 content:// 打开/分享）；识别任务页逐页进度；模型中心真实下载进度；设置五组。Windows 端重做为**三栏专业桌面编辑器**（左文档+搜索 / 中可缩放原图预览 / 右当前页文本编辑，可拖分隔条、响应式三档、浅/深主题、快捷键、三种导出）。模型/训练/引擎/许可保持第五阶段冻结状态（中文 test CER 0.2928、英文 0.374，`benchmark_verified`×2，`weights_not_cleared`）。**Android CI（含新增单测）与 Windows CI 构建全绿**；真机多尺寸截图与 Windows 桌面运行验收因无设备阻塞（如实记录于 `ANDROID_DEVICE_ACCEPTANCE.md` / `WINDOWS_DEVICE_ACCEPTANCE.md`）。详见 [STAGE6_REPORT.md](STAGE6_REPORT.md)。
+> **当前状态（v0.7.0-dev，2026-12-21，第七阶段进行中 / 迭代 103）**：第七阶段完成文档统一，并落地用户要求的**自研手写模型上架模型页**——Android 模型页新增「手写识别（自研）」分类，提供自研中文手写 `stage4-hwdb2all-svtrlite@0.2.1`（HWDB2.x test CER 0.2928）与自研英文手写 `stage5-iam-en-svtrlite@0.1.0`（IAM 锁定 test CER 0.374）的下载（GitHub Release `personal-models-stage7`，逐文件 SHA-256 校验）或从本机 SAF 导入，识别时复用已安装通用模型的检测器，可设为当前识别模型；权重仅限作者个人研究使用、仍不随仓库/APK 分发。真机与 Windows 桌面验收仍阻塞（无设备），未伪造结果；详见 [STAGE7_REPORT.md](STAGE7_REPORT.md)。
+>
+> **第六阶段状态（v0.6.0-dev，2026-12-20，迭代 101）**：应用层全面重设计——Android 按 **Graphite Editorial** 设计系统（深/浅主题、SmoothCornerShape 连续曲率圆角、Source Serif 4 品牌字标）重写全部 12 个页面与统一导航栈；修复用户真机反馈的三个问题（多页导航 LazyRow + 稳定 pageId + 总览、统一返回+自动保存、SAF 导出 content:// 打开/分享）；识别任务页逐页进度；模型中心真实下载进度；设置五组。Windows 端重做为**三栏专业桌面编辑器**（左文档+搜索 / 中可缩放原图预览 / 右当前页文本编辑，可拖分隔条、响应式三档、浅/深主题、快捷键、三种导出）。模型/训练/引擎/许可保持第五阶段冻结状态（中文 test CER 0.2928、英文 0.374，`benchmark_verified`×2，`weights_not_cleared`）。**Android CI（含新增单测）与 Windows CI 构建全绿**；真机多尺寸截图与 Windows 桌面运行验收因无设备阻塞（如实记录于 `ANDROID_DEVICE_ACCEPTANCE.md` / `WINDOWS_DEVICE_ACCEPTANCE.md`）。详见 [STAGE6_REPORT.md](STAGE6_REPORT.md)。
 
 ## 核心原则
 

@@ -93,14 +93,30 @@ OCRPRO_ONNXRUNTIME_LIB=OCRProData/Runtime/libonnxruntime.so \
 ```
 
 - Windows App：`onnxruntime.dll` 放到 `OCRPro.App.exe` 同目录或设置 `OCRPRO_ONNXRUNTIME_LIB`；模型放到 `%LOCALAPPDATA%\OCRProData\Models\General\rapidocr-ppocrv4-onnx\1.4.4\`，导入图片即可识别。
-- Android：`onnxruntime-android:1.22.0` 已随 APK 打包 `libonnxruntime.so`；在「模型」页点击「下载并校验模型」（从 PyPI 下载 wheel 并逐文件 SHA-256 校验）。
+- Android：`onnxruntime-android:1.22.0` 已随 APK 打包 `libonnxruntime.so`；在「模型」页点击「下载并校验模型」，目录内文件逐项 SHA-256 校验后安装（通用模型来自官方 CDN，自研手写模型见 6c）。
 - 若运行时或模型缺失，应用会明确提示，不会输出假结果。
 
 ## 7. 常见问题
 
-- **为什么导入图片后没有文字？** 当前未接入 OCR 模型，原图会保存但不生成结果；接入模型后才会产生 ODM 节点。
+- **为什么导入图片后没有文字？** Android 需先在「模型」页安装至少一个通用模型（含文字检测）；未安装时应用会明确提示，不会输出假结果。
 - **为什么导出的 PDF 在某些阅读器中文显示不一样？** 当前未嵌入字体文件，使用阅读器内置 CJK 字体替换；文本层提取已验证正常。计划后续嵌入 TrueType 并按需子集化。
-- **能离线用吗？** 引擎与平台代码不含任何网络上传逻辑；模型下载是唯一网络行为（尚未接入 UI）。
+- **能离线用吗？** 能。引擎与平台代码不含任何网络上传逻辑；仅点击下载模型时联网，识别全程离线。
+
+## 6c. 自研手写模型（Android 模型页 · 第七阶段，仅限个人研究）
+
+模型页「手写识别（自研，仅识别）」提供：
+
+| 模型 | 数据/指标 | 大小 |
+| --- | --- | --- |
+| 自研中文手写 SVTR-Lite 0.2.1 (`stage4-hwdb2all-svtrlite`) | CASIA-HWDB2.x 官方 test CER 0.2928（实验） | 约 14 MB（rec.onnx + rec.onnx.data） |
+| 自研英文手写 SVTR-Lite 0.1.0 (`stage5-iam-en-svtrlite`) | IAM 锁定 test CER 0.374（实验） | 约 14 MB（rec.onnx + rec.onnx.data） |
+
+使用方法：
+1. 先在「印刷文字（通用）」安装任意一个通用模型（如 PP-OCRv6 tiny），自研模型复用它做文字检测。
+2. 自研模型卡片点「下载并校验模型」（来自 GitHub Release `personal-models-stage7`，逐文件 SHA-256 校验）；若手机访问 GitHub 不便，也可把 `rec.onnx` 与 `rec.onnx.data` 复制到手机存储，再点「从本机导入模型文件」多选这两个文件。
+3. 安装后点「设为当前识别模型」，卡片出现「当前使用」标签即生效；之后识别即使用该模型。切回其他模型在对应卡片点「设为当前识别模型」即可。
+
+注意：权重由项目作者在个人研究用途下提供，训练数据许可（CASIA-HWDB 学术、IAM 非商业）限制仍适用，不得再分发或商用；模型为实验状态，尚未在真机验证推理耗时。
 
 ## PDF 中文字体嵌入（迭代 40）
 

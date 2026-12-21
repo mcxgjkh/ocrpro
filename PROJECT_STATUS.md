@@ -1,6 +1,6 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-20 · 版本：0.6.0-dev（第六阶段迭代 101；审计 `STAGE4_AUDIT_REPORT.md`、基线 `STAGE5_BASELINE.md` / `BASELINE_MODEL_MANIFEST.json`、阶段报告 `STAGE5_REPORT.md`、许可 `MODEL_LICENSE_AUDIT.md` / `MODEL_RELEASE_GATE.md` / `DATASET_LICENSE_REGISTRY.json`）
+更新时间：2026-12-21 · 版本：0.7.0-dev（第七阶段迭代 102–103；第六阶段迭代 101；审计 `STAGE4_AUDIT_REPORT.md`、基线 `STAGE5_BASELINE.md` / `BASELINE_MODEL_MANIFEST.json`、阶段报告 `STAGE5_REPORT.md`、许可 `MODEL_LICENSE_AUDIT.md` / `MODEL_RELEASE_GATE.md` / `DATASET_LICENSE_REGISTRY.json`）
 
 ## 1. 开发环境实测
 
@@ -15,7 +15,7 @@
 | Android 构建（CI） | ✅ 已验证 | assembleDebug 成功（含 onnxruntime-android 1.22、JNI 原生引擎、模型下载校验 UI）；未做真机下载/推理验证 |
 | GPU 执行提供程序 | 🟡 已实测（外部 Windows 机器） | RTX 2060 6GB / Win11：CUDA 可运行（结果与 CPU 一致，但 8 页 138 s vs CPU 7.4 s，性能异常待查）；DirectML 可运行（9.98 s，需 DirectML.dll ≥1.15.4）；TensorRT 缺 TensorRT 10 运行时不可用；沙箱本机仍无 GPU |
 | ONNX Runtime 推理 | 🟢 双端已接入原生引擎 | C++ det+rec（PP-OCRv4/v5/v6 ONNX）+ CTC + 版面 + 校准 + 分块接缝拼接 + 低内存会话；C ABI/JNI/PInvoke 全链路；Android 直链/断点续传模型下载、Room/WorkManager；Windows 模型注册表加载/URL 下载与运行时打包 |
-| OCR 模型文件 | 🟢 8 个可下载清单 + 1 个自研实验模型 | PP-OCRv4、v5 mobile/server、v6 tiny/small/medium、RapidLaTeXOCR（Apache-2.0/MIT，SHA-256 全核对，不入库）；手写专用、版面、深度复核仍候选 |
+| OCR 模型文件 | 🟢 10 个可下载清单（含 2 个自研手写识别模型） | 通用：PP-OCRv4、v5 mobile/server、v6 tiny/small/medium（Apache-2.0，SHA-256 全核对，不入库）；自研：中文手写 stage4-hwdb2all-svtrlite@0.2.1、英文手写 stage5-iam-en-svtrlite@0.1.0（GitHub Release personal-models-stage7，个人研究用途，模型页可下载或本机导入，复用通用检测器）；公式 RapidLaTeXOCR（MIT）；版面、深度复核仍候选 |
 | 真实手写笔记样本 | 🟡 已有 1 份 + 用户提供参考 | 8 页中英混合 PDF 本地 gitignored；`user_provided` 参考（未独立核实）下 6 模型 CER/WER：v6 small 0.222 最佳、v4 0.475 最差；仍无 `verified_human` 与框标注 |
 
 ## 2. 阶段进度（对应规划第十八章）

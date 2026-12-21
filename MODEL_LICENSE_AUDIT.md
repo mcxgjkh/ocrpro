@@ -1,6 +1,6 @@
 # 模型许可审计（MODEL_LICENSE_AUDIT）
 
-更新时间：2026-12-20 · 第五阶段 §10 · 与 `DATA_LICENSES.md`、`datasets/registry/licenses.yaml` 配套
+更新时间：2026-12-21 · 第五阶段 §10 + 第七阶段补充 · 与 `DATA_LICENSES.md`、`datasets/registry/licenses.yaml` 配套
 
 ## 1. 代码与权重的许可边界（核心原则）
 
@@ -26,3 +26,10 @@
 ## 4. 模型卡与溯源
 
 `MODEL_PROVENANCE.json`/`MODEL_CARD.md` 包含 license_review 字段（数据许可矩阵 + release_allowed=false + weights_not_cleared）；每次重训自动生成，人工核对后提交。
+
+## 5. 第七阶段补充：自研手写模型个人研究下载渠道（2026-12-21）
+
+- 项目作者（即用户）明确要求把自研中文/英文手写模型放入 Android 模型页供其**个人研究使用**，并确认不按公开发布许可条框限制处理。
+- 落地方式：GitHub Release `personal-models-stage7`（prerelease）由作者账号上传 4 个权重文件；注册表登记 `license_checked=true` 并在 `license_notes`/`notes` 中注明「仅限作者个人研究使用，底层 CASIA-HWDB 学术协议 / IAM 非商业许可仍适用，不得再分发或商用」。
+- 许可状态不变：两者仍是 `weights_not_cleared`（未获数据方公开发布授权）、`deployment_ready=false`、`experimental`；此 Release 不改变代码 AGPL-3.0 与权重的许可边界，也不构成向第三方的再分发许可。
+- 权重文件仍不提交到 git 仓库、不打包进 APK；应用内下载逐文件 SHA-256 校验，支持本地导入。

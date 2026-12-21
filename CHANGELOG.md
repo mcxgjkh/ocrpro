@@ -2,6 +2,21 @@
 
 遵循 [Keep a Changelog](https://keepachangelog.com/) 风格；本项目当前处于 0.1.x 预发布阶段。
 
+## [0.7.0-dev] - 2026-12-21
+
+### Added (第七阶段 · 迭代 102–103)
+
+- **自研手写模型上架 Android 模型页**（用户明确要求，个人研究用途）：模型页新增「手写识别（自研，仅识别）」分组，列出 `stage4-hwdb2all-svtrlite@0.2.1`（中文手写，HWDB2.x test CER 0.2928）与 `stage5-iam-en-svtrlite@0.1.0`（英文手写，IAM 锁定 test CER 0.374）。
+  - 权重经 GitHub Release `personal-models-stage7` 提供（4 个文件：中/英各 `rec.onnx` + `rec.onnx.data`），注册表逐文件登记 URL/大小/SHA-256；权重不入库、不随 APK 打包。
+  - `ModelInstaller`：新增自研模型选项与 `importLocal`（SAF 多选本机文件，按文件名匹配 + SHA-256 校验后落盘）。
+  - `RecognitionService` + `ModelSelection`：自研模型为仅识别模型，复用已安装通用模型的检测器；支持「设为当前识别模型」（`AppPreferences.recognitionModelId`），无通用检测模型时明确判为不可用。
+  - `ModelsScreen`：分组卡片、当前使用标签、下载/重新下载、本机导入按钮、无检测模型提示；移除旧的「因许可不提供下载」说明卡。
+  - `Stage7ModelTest`（5 项）：选择规则、无检测器不可用、回退最轻通用模型、选项暴露、注册表可下载性。
+- **文档统一（P0）**：`STAGE7_PLAN.md`、`STAGE7_REPORT.md`；README/PROJECT_STATUS/KNOWN_ISSUES/USER_GUIDE/MODEL_LICENSE_AUDIT/AI_ITERATION_LOG 同步，修正第六阶段已修复问题（M4/M6）的过期记录。
+- **诚实阻塞**：Android 真机验收（含新模型下载/导入/推理）、Windows 桌面验收、真实笔记人工核实评估、签名安装包——本环境无设备/桌面/标注条件，未伪造结果。
+
+---
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)
