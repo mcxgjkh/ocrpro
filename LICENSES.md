@@ -61,3 +61,13 @@
 | 组件 | 版本 | 许可证 | 用途 | 许可全文 |
 | --- | --- | --- | --- | --- |
 | Source Serif 4 Semibold（Adobe） | 4.005 | SIL OFL 1.1 | OCR Pro 品牌字标（Android res/font） | `third_party/fonts/SourceSerif4-OFL.txt` |
+
+## 第七阶段新增（测试与发布工程）
+
+| 组件 | 版本 | 许可证 | 用途 | 说明 |
+| --- | --- | --- | --- | --- |
+| JUnit 4 | 4.13.2 | EPL-1.0 | Android JVM 单元测试 | 仅测试期依赖，不随 APK 分发 |
+| Robolectric | 4.14.1 | MIT | JVM 渲染/集成测试（`ModelsScreenRenderTest`） | 仅测试期依赖，CI 运行 |
+| AndroidX Compose UI Test (`ui-test-junit4` / `ui-test-manifest`) | Compose BOM 2024.09.03 | Apache-2.0 | Compose 集成测试 | 仅测试期依赖 |
+| 自研手写模型权重（stage4-hwdb2all-svtrlite 0.2.1 / stage5-iam-en-svtrlite 0.1.0） | — | 底层数据许可：CASIA-HWDB 学术协议 / IAM 非商业研究；**不随仓库/APK 分发** | Android 模型页下载或本机导入（GitHub Release `personal-models-stage7`） | 仅限作者个人研究使用，不得再分发或商用；详见 `MODEL_LICENSE_AUDIT.md` §5 |
+

@@ -16,10 +16,10 @@
 | 2 | 自研手写模型接入模型页（用户追加） | P0 | ✅ | 完成（Release 权重 + 注册表 + 模型页下载/本地导入/切换当前模型 + 单测） |
 | 3 | Android 修复后真机验收 | P0 | ❌ 阻塞（无设备/模拟器） | 待用户真机执行 `ANDROID_DEVICE_ACCEPTANCE.md` |
 | 4 | Windows 桌面实际运行验收 | P0 | ❌ 阻塞（无 Windows 桌面） | 待用户在 Windows 执行 `WINDOWS_DEVICE_ACCEPTANCE.md` |
-| 5 | 双端问题修复和回归 | P0 | 🟡 部分 | 已对自研模型接入做回归；其余待真机反馈 |
+| 5 | 双端问题修复和回归 | P0 | 🟡 部分 | 已补 Robolectric Compose 集成测试 + JVM 渲染截图（`docs/screenshots/stage7/`）+ 诊断日志；真机反馈问题待回传 |
 | 6 | 真实笔记数据评估 | P1 | ❌ 阻塞（需用户笔记与人工核实标注） | 框架与 `private_data/` 守卫已就绪 |
 | 7 | 识别质量专项改进 | P1 | ❌ 按规划推迟（先验收后训练） | 未启动 |
-| 8 | 安装包、签名和发布准备 | P2 | 🟡 部分 | 签名环境变量、SHA-256 校验已有；签名/安装包待双端验收通过后进行 |
+| 8 | 安装包、签名和发布准备 | P2 | 🟡 部分（不需真机部分完成） | 版本号统一 0.7.0；本地崩溃日志（双端）；Windows CI 自动产出 zip 包；Android CI 支持 secrets 自动签名并上传 `ocrpro-release-signed`；`LICENSES.md` 更新；keystore 需用户配置 |
 
 ## 2. 本阶段落地的具体设计（Android 模型页 · 自研手写模型）
 
@@ -27,3 +27,7 @@
 2. **模型页展示**：分「印刷文字（通用，含检测）」与「手写识别（自研，仅识别）」两组；已安装模型显示「设为当前识别模型」；支持「从本机导入模型文件」（SAF 多选 `rec.onnx` 与 `rec.onnx.data`，逐文件 SHA-256 校验后落盘）。
 3. **识别链路**：自研模型只有识别部分（48px 高动态宽、内嵌 `character` 词表），复用已安装通用模型的检测器；`ModelSelection.pick` 决定生效模型（用户选择 → 已安装 → 最轻通用模型），保存在 `AppPreferences.recognitionModelId`。
 4. **测试**：新增 `Stage7ModelTest`（模型选择规则 ×3、选项暴露 ×1、注册表可下载性 ×1）。
+
+## 3. 真机部分操作指引
+
+不在本环境执行的部分（Android 真机、Windows 桌面、真实笔记、签名 secrets）已整理为逐步操作清单：`STAGE7_DEVICE_GUIDE.md`。

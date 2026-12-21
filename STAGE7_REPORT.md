@@ -1,6 +1,6 @@
 # 第七阶段报告（STAGE7_REPORT）
 
-> 状态：Linux 侧可执行部分完成（迭代 102–103）· 更新时间：2026-12-21 · 仓库：mcxgjkh/ocrpro
+> 状态：**第七阶段中所有不需要真机的部分已完成**（迭代 102–104），真机部分操作指南见 `STAGE7_DEVICE_GUIDE.md` · 更新时间：2026-12-21 · 仓库：mcxgjkh/ocrpro
 > 依据：第七阶段规划书（真实环境验收、产品稳定性与发布准备）+ 用户追加要求（自研手写模型上架模型页，个人研究用途）
 > 诚实边界：本环境无 Android 真机/模拟器、无 Windows 桌面、无人工核实标注条件；依赖这些条件的验收项保持阻塞，未伪造任何设备/截图/准确率数据。
 
@@ -12,7 +12,7 @@
 | 追加 | 自研手写模型上架模型页（用户要求） | ✅ 代码与单测 | 见 §2 |
 | P0-2 | Android 修复后真机验收 | 🔴 阻塞（无设备/模拟器） | 清单 `ANDROID_DEVICE_ACCEPTANCE.md`；新模型下载/导入/推理实测待用户真机执行 |
 | P0-3 | Windows 桌面实际运行验收 | 🔴 阻塞（无 Windows 桌面） | 清单 `WINDOWS_DEVICE_ACCEPTANCE.md`；Windows 模型页尚未接自研模型 |
-| P0-4 | 双端问题修复和回归 | 🟡 部分 | 本轮对自研模型接入做了 Android 编译+单测与四套回归；其他修复需等真机反馈 |
+| P0-4 | 双端问题修复和回归 | 🟡 部分（可做部分完成） | Robolectric Compose 集成测试（模型页渲染/自研分组）、JVM 渲染截图（深/浅两套）、本地崩溃日志（Android/Windows）、修复设置页过期许可文案；其余需真机反馈 |
 | P1 | 真实笔记数据评估 | 🔴 阻塞（需用户笔记与人工核实标注） | `private_data/` + `check_private_data.py` 守卫保持通过；不混入官方测试集 |
 | P1 | 识别质量专项改进 | ⏸ 按规划未启动 | 先验收后训练；本轮未改模型/训练 |
 | P2 | 安装包、签名和发布准备 | 🟡 部分 | 签名环境变量与 SHA-256 校验已有；Release 签名/安装包待双端验收通过 |
@@ -47,9 +47,25 @@
 - 权重公开在作者自己的 GitHub Release 属作者决定，许可状态仍为 `weights_not_cleared`、`deployment_ready=false`；
 - Windows 端尚无模型页，未接入自研模型。
 
+## 2b. 第七阶段其余不需真机的部分（迭代 104）
+
+1. **测试补强（回应评审"测试覆盖偏向逻辑层"）**：
+   - 引入 Robolectric 4.14.1 + Compose UI Test，JVM 内实际组合并渲染 `ModelsScreen`：验证「模型」标题、「手写识别（自研，仅识别）」分组与两个自研模型卡片存在；`ModelsScreenRenderTest` 2 项，随 CI 运行。
+   - 生成 JVM 渲染截图 `docs/screenshots/stage7/models_dark.png`（411×1600dp）与 `models_light_360x800.png`（360×800dp），仅作为无设备下的 UI 渲染证据，**不等于真机截图**（Robolectric 字体与真机不同）。
+   - 新增 `Stage7DiagnosticsTest` 2 项（崩溃记录格式、日志尾部截断）。
+   - Android 单测合计 13 项（4 原有 + 5 模型 + 2 集成渲染 + 2 诊断）。
+2. **发布工程**：
+   - 版本统一：Android `versionName 0.7.0` / `versionCode 7`；Windows `Version 0.7.0`；设置页关于版本动态读取。
+   - 崩溃日志（纯本地、不上传）：Android `CrashLog`（链式 UncaughtExceptionHandler 写 `OCRProData/diagnostics/crash.log`，256 KB 上限），设置→关于→「诊断日志」查看/复制；Windows `App.xaml.cs` 捕获 UI/域/未观察任务异常写 `%LOCALAPPDATA%\OCRPro\logs\crash.log`。
+   - Windows CI 增加打包步骤与 `ocrpro-windows-x64` zip 产物（免安装，仍需用户放置 onnxruntime.dll 与模型）。
+   - Android CI 增加可选签名发布步骤：配置 secrets `OCRPRO_KEYSTORE_BASE64`/`OCRPRO_KEYSTORE_PASSWORD`/`OCRPRO_KEY_ALIAS`/`OCRPRO_KEY_PASSWORD` 后自动产出 `ocrpro-release-signed`，未配置时跳过（不伪造签名）。
+   - `LICENSES.md` 补充测试依赖与自研模型权重说明；修正设置页「模型许可证」过期文案（自研模型已可在模型页获取，仅限个人研究）。
+3. **真机验收指导**：新增 `STAGE7_DEVICE_GUIDE.md`（Android A1–A11、Windows W1–W3、真实笔记与签名说明），把操作步骤、测量项和回传格式写成可照做的清单。
+4. **未做且不应在无设备情况下伪造的项**：真机截图与多尺寸实测、实际安装/升级/卸载、真实耗电/温度/内存、Windows 桌面交互、人工核实真实笔记、正式签名 APK（无 keystore）。
+
 ## 3. 回归测试结果（本轮实跑）
 
-- Android：`compileDebugKotlin` 通过；`testDebugUnitTest` 9 项通过（原 4 项 + 新增 `Stage7ModelTest` 5 项）。
+- Android：`compileDebugKotlin` 通过；`testDebugUnitTest` 13 项通过（原 4 + `Stage7ModelTest` 5 + `ModelsScreenRenderTest` 2 + `Stage7DiagnosticsTest` 2）。
 - C++ core 97 项通过；Python tools 107 项通过；training 17 项通过；.NET 12 组通过（核心未改）。
 - `tools/check_private_data.py`：ok；`tools/model_gate.py`：12 模型，artifact 11 / runtime 10 / benchmark 2 / deployment_ready 0 / experimental 4（未因注册表更新虚增门禁）。
 - CI：见 §5（推送后填写实跑结果）。
@@ -65,6 +81,13 @@
 ## 5. CI 结果
 
 最终代码提交 `0ae1ff7` 实跑：Core Engine CI #50729343338 success、Windows CI #50729343345 success、Android CI #50729343403 success（含 assembleDebug 与 testDebugUnitTest）。
+
+## 5b. 真机部分（需要用户执行）
+
+按 `STAGE7_DEVICE_GUIDE.md` 操作即可，执行完把各节「回传内容」发回：
+- Android：A1 安装 → A2 模型（通用 + 自研手写）→ A3 识别对比 → A4 多页导航 → A5 返回/自动保存 → A6 三种导出 → A7 编辑 → A8 后台/进程恢复 → A9 性能 → A10 截图与诊断日志 → A11 模板回传。
+- Windows：W1 运行包 + onnxruntime.dll + 模型 → W2 清单 → W3 回传。
+- 可选：真实笔记评估（放入 `private_data/`）、正式签名 secrets。
 
 ## 6. 未完成 / 阻塞（与规划一致，如实）
 

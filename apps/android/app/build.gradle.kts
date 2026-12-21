@@ -12,8 +12,8 @@ android {
         applicationId = "com.ocrpro.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 7
+        versionName = "0.7.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
@@ -73,6 +73,15 @@ android {
         jniLibs.useLegacyPackaging = true
     }
     sourceSets["main"].assets.srcDir("../../../ml/models")
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Optional screenshot output dir (JVM-rendered UI evidence, stage 7).
+            System.getProperty("ocrpro.screenshotDir")?.let { dir ->
+                it.systemProperty("ocrpro.screenshotDir", dir)
+            }
+        }
+    }
 }
 
 dependencies {
@@ -93,4 +102,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

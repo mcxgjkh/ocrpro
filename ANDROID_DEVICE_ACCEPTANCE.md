@@ -39,3 +39,5 @@
 
 - 当前执行沙箱无 Android 模拟器/真机 → **§16.5 截图验收无法在本环境产出**；界面通过代码审查 + `compileDebugKotlin` + `testDebugUnitTest` + Android CI `assembleDebug`（含 JNI/NDK 三 ABI 构建）+ Windows/Linux 侧规格文档验证。
 - 单台设备反馈不构成"所有 Android 设备均已通过"的结论（规划 §17 明确要求）。
+
+> 第七阶段补充（2026-12-21）：逐步操作、测量项与回传格式见 `STAGE7_DEVICE_GUIDE.md`；无设备可执行的补强（Robolectric 集成测试、JVM 渲染截图、崩溃日志、发布工程）已记录于 `STAGE7_REPORT.md` §2b。

@@ -13,7 +13,12 @@
   - `ModelsScreen`：分组卡片、当前使用标签、下载/重新下载、本机导入按钮、无检测模型提示；移除旧的「因许可不提供下载」说明卡。
   - `Stage7ModelTest`（5 项）：选择规则、无检测器不可用、回退最轻通用模型、选项暴露、注册表可下载性。
 - **文档统一（P0）**：`STAGE7_PLAN.md`、`STAGE7_REPORT.md`；README/PROJECT_STATUS/KNOWN_ISSUES/USER_GUIDE/MODEL_LICENSE_AUDIT/AI_ITERATION_LOG 同步，修正第六阶段已修复问题（M4/M6）的过期记录。
-- **诚实阻塞**：Android 真机验收（含新模型下载/导入/推理）、Windows 桌面验收、真实笔记人工核实评估、签名安装包——本环境无设备/桌面/标注条件，未伪造结果。
+- **测试与发布工程（不需真机部分）**：
+  - Robolectric 4.14.1 + Compose UI Test 集成测试 `ModelsScreenRenderTest`（模型页渲染自研分组/卡片，2 项）+ `Stage7DiagnosticsTest`（2 项）；JVM 渲染截图 `docs/screenshots/stage7/*.png`。
+  - 版本统一 0.7.0（Android versionCode 7 / Windows 0.7.0）；双端本地崩溃日志（Android `CrashLog` + 设置→关于→诊断日志；Windows `%LOCALAPPDATA%\OCRPro\logs\crash.log`）。
+  - Windows CI 增加 `ocrpro-windows-x64` zip 产物；Android CI 增加 secrets 驱动的签名发布步骤（`ocrpro-release-signed`，未配置时跳过）；`LICENSES.md` 补充测试依赖与自研权重说明；修正设置页模型许可/诊断日志/版本文案。
+  - 新增 `STAGE7_DEVICE_GUIDE.md`（Android A1–A11 / Windows W1–W3 逐步操作与回传格式）。
+- **诚实阻塞**：真机截图/安装卸载/耗电温度/Windows 桌面交互/真实笔记人工核实/正式签名 APK——本环境无设备/桌面/标注/keystore 条件，未伪造结果。
 
 ---
 

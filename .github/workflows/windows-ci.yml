@@ -44,3 +44,16 @@ jobs:
           dotnet run --project apps/windows/tests/OCRPro.Core.Tests/OCRPro.Core.Tests.csproj
       - name: Build WinUI 3 app
         run: dotnet build apps/windows/src/OCRPro.App/OCRPro.App.csproj -c Release -p:Platform=x64
+      - name: Package Windows build (zip, no installer)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem apps/windows/src/OCRPro.App/bin -Recurse -Filter OCRPro.App.exe |
+            Where-Object { $_.FullName -like "*Release*" } | Select-Object -First 1
+          if (-not $exe) { throw "OCRPro.App.exe not found under bin/Release" }
+          Compress-Archive -Path (Join-Path $exe.DirectoryName "*") -DestinationPath ocrpro-windows-x64.zip -Force
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocrpro-windows-x64
+          path: ocrpro-windows-x64.zip
+          if-no-files-found: error

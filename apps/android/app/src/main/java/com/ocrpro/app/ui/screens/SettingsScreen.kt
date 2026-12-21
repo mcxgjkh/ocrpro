@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ocrpro.app.data.AppPreferences
+import com.ocrpro.app.data.CrashLog
 import com.ocrpro.app.data.DocumentStore
 import com.ocrpro.app.data.RecognitionService
 import com.ocrpro.app.ui.clearThumbnailCache
@@ -194,6 +195,9 @@ fun SettingsScreen(
                     Column(Modifier.clickable { aboutDialog = "models" }) {
                         Stage6Tag("模型许可证")
                     }
+                    Column(Modifier.clickable { aboutDialog = "diagnostics" }) {
+                        Stage6Tag("诊断日志")
+                    }
                 }
             }
         }
@@ -208,11 +212,18 @@ fun SettingsScreen(
                 "ONNX Runtime（Android）：MIT\n" +
                 "Room / WorkManager：Apache-2.0\n" +
                 "Source Serif 4 Semibold（品牌字标）：SIL Open Font License 1.1\n" +
-                "第三方模型（PP-OCRv4/v5/v6、RapidLaTeXOCR 等）：按各自许可（Apache-2.0 / MIT），下载时校验 SHA-256。"
+                "第三方模型（PP-OCRv4/v5/v6、RapidLaTeXOCR 等）：按各自许可（Apache-2.0 / MIT），下载时校验 SHA-256。\n" +
+                "完整清单见仓库 LICENSES.md。"
+            "diagnostics" -> "诊断日志" to run {
+                val log = CrashLog.read(context)
+                "仅保存在本机应用私有目录，不会自动上传。\n\n" +
+                    if (log.isBlank()) "暂无崩溃记录。"
+                    else "最近崩溃记录（可长按复制给开发者）：\n\n" + log.takeLast(4000)
+            }
             else -> "模型许可证" to
-                "模型权重不随 APK 打包，仅在「模型」页按需下载并校验。\n\n" +
+                "模型权重不随 APK 打包，仅在「模型」页按需下载，逐文件校验 SHA-256。\n\n" +
                 "印刷文字模型（PP-OCRv4/v5/v6）：Apache-2.0。\n" +
-                "自研中文手写 / 英文手写模型：训练数据许可不允许公开发布权重，因此不在应用内提供下载。\n" +
+                "自研中文手写 / 英文手写模型：仅识别模型，复用已装通用模型的检测器；权重由作者在个人研究用途下提供（GitHub Release personal-models-stage7），底层 CASIA-HWDB 学术协议 / IAM 非商业许可仍适用，仅限个人研究，不得再分发或商用。\n" +
                 "公式模型：暂未公开分发。"
         }
         AlertDialog(
