@@ -19,6 +19,10 @@ class AppPreferences(context: Context) {
     var fontSize by mutableStateOf(prefs.getString(KEY_FONT, FONT_DEFAULT) ?: FONT_DEFAULT)
         private set
 
+    /** Preferred recognition model id ("auto" = lightest installed general model) — stage 7. */
+    var recognitionModelId by mutableStateOf(prefs.getString(KEY_REC_MODEL, REC_AUTO) ?: REC_AUTO)
+        private set
+
     fun updateThemeMode(mode: String) {
         val normalized = if (mode in listOf(THEME_SYSTEM, THEME_DARK, THEME_LIGHT)) mode else THEME_SYSTEM
         themeMode = normalized
@@ -31,7 +35,15 @@ class AppPreferences(context: Context) {
         prefs.edit().putString(KEY_FONT, normalized).apply()
     }
 
+    fun updateRecognitionModelId(modelId: String) {
+        val normalized = modelId.trim().ifEmpty { REC_AUTO }
+        recognitionModelId = normalized
+        prefs.edit().putString(KEY_REC_MODEL, normalized).apply()
+    }
+
     companion object {
+        const val KEY_REC_MODEL = "recognition_model_id"
+        const val REC_AUTO = "auto"
         const val KEY_THEME = "theme_mode"
         const val KEY_FONT = "font_scale"
         const val THEME_SYSTEM = "system"

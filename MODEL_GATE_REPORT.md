@@ -1,6 +1,6 @@
 # 模型门禁报告（MODEL_GATE_REPORT）
 
-生成时间：2026-12-20T13:41:24+00:00；由 `tools/model_gate.py` 从模型注册表与 `ml/models/gate_evidence/*.json` 生成。
+生成时间：2026-12-21T04:35:48+00:00；由 `tools/model_gate.py` 从模型注册表与 `ml/models/gate_evidence/*.json` 生成。
 
 ## 状态区分
 

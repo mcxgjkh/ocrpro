@@ -26,6 +26,8 @@ object ModelInstaller {
         val recommended: Boolean = false,
         /** Model tier shown to the user (plan 7.1). */
         val tier: String = "Standard",
+        /** Registry category: General (det+rec) or *Handwriting (rec only, stage 7). */
+        val category: String = "General",
     )
 
     class InstallResult(val modelId: String, val version: String, val installedCount: Int)
@@ -56,7 +58,27 @@ object ModelInstaller {
             "检测+识别+方向分类 ONNX · 约 15 MB · 旧基线，Apache-2.0",
             tier = "Standard",
         ),
+        ModelOption(
+            "stage4-hwdb2all-svtrlite",
+            "自研中文手写 SVTR-Lite 0.2.1",
+            "识别模型 · 约 14 MB · HWDB2.x test CER 0.2928 · 需搭配已安装的通用检测模型",
+            tier = "Handwriting",
+            category = "ChineseHandwriting",
+        ),
+        ModelOption(
+            "stage5-iam-en-svtrlite",
+            "自研英文手写 SVTR-Lite 0.1.0",
+            "识别模型 · 约 14 MB · IAM test CER 0.374 · 需搭配已安装的通用检测模型",
+            tier = "Handwriting",
+            category = "EnglishHandwriting",
+        ),
     )
+
+    /** Registry categories of rec-only self-trained models paired with a general detector. */
+    val handwritingCategories = setOf("ChineseHandwriting", "EnglishHandwriting")
+
+    fun isHandwriting(modelId: String): Boolean =
+        options.firstOrNull { it.id == modelId }?.category in handwritingCategories
 
     private fun loadRegistry(context: Context): JSONObject {
         val text = context.assets.open("model_registry.json").bufferedReader().use { it.readText() }
@@ -267,6 +289,64 @@ object ModelInstaller {
     }
 
     fun installRapidOcr(context: Context): InstallResult = install(context, "rapidocr-ppocrv4-onnx")
+
+    /**
+     * Stage 7: install a model from user-picked local files (SAF content URIs, e.g. the
+     * weights copied to the phone's Download folder). Every file name must match the
+     * registry entry and is verified against its SHA-256 before moving into place.
+     * Keeps weights on-device; nothing is uploaded.
+     */
+    fun importLocal(context: Context, modelId: String, uris: List<android.net.Uri>): InstallResult {
+        val model = findModel(context, modelId)
+        if (!model.optBoolean("license_checked", false)) {
+            throw IllegalStateException("模型许可证未核查，拒绝安装")
+        }
+        val version = model.optString("version")
+        val target = modelDir(context, modelId).apply { mkdirs() }
+        val fileSpecs = model.getJSONArray("files")
+        val specs = (0 until fileSpecs.length()).map { fileSpecs.getJSONObject(it) }
+        val resolver = context.contentResolver
+        var installed = 0
+        for (spec in specs) {
+            val name = spec.getString("name")
+            val uri = uris.firstOrNull { u ->
+                runCatching { queryDisplayName(context, u) }.getOrNull() == name
+            } ?: throw IllegalStateException("缺少模型文件：$name（请同时选择 ${specs.joinToString("、") { it.getString("name") }}）")
+            val part = File(target, "$name.part")
+            try {
+                resolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(part).use { out -> input.copyTo(out) }
+                } ?: throw IllegalStateException("无法读取 $name")
+                val actual = sha256(part)
+                if (!actual.equals(spec.getString("sha256"), ignoreCase = true)) {
+                    part.delete()
+                    throw IllegalStateException("SHA-256 校验失败: $name")
+                }
+                val finalFile = File(target, name)
+                if (finalFile.exists()) finalFile.delete()
+                if (!part.renameTo(finalFile)) {
+                    part.delete()
+                    throw IllegalStateException("无法写入 $name")
+                }
+                installed++
+            } catch (t: Throwable) {
+                part.delete()
+                throw t
+            }
+        }
+        File(target.parentFile, "CURRENT").writeText("$version\n")
+        return InstallResult(modelId, version, installed)
+    }
+
+    private fun queryDisplayName(context: Context, uri: android.net.Uri): String? {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0) return c.getString(idx)
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/')
+    }
 
     fun onMain(block: () -> Unit) = Handler(Looper.getMainLooper()).post(block)
 }

@@ -32,6 +32,23 @@ object RecognitionService {
         val tier: Tier,
     )
 
+    // Rec-only self-trained handwriting models (stage 7). They reuse the detector of an
+    // installed general package and swap in their own recognizer.
+    private data class HandwritingCandidate(
+        val id: String,
+        val displayName: String,
+        val category: String,
+        val version: String,
+        val recName: String,
+    )
+
+    private val handwritingCandidates = listOf(
+        HandwritingCandidate("stage4-hwdb2all-svtrlite", "自研中文手写 SVTR-Lite 0.2.1",
+            "ChineseHandwriting", "0.2.1", "rec.onnx"),
+        HandwritingCandidate("stage5-iam-en-svtrlite", "自研英文手写 SVTR-Lite 0.1.0",
+            "EnglishHandwriting", "0.1.0", "rec.onnx"),
+    )
+
     // Android light models first; Windows-only server models are intentionally not offered here.
     private val candidates = listOf(
         Candidate("ppocrv6-tiny-onnx", "PP-OCRv6 tiny", "General", "3.10.0",
@@ -68,10 +85,40 @@ object RecognitionService {
 
     fun tierOf(modelId: String): Tier? = candidates.firstOrNull { it.id == modelId }?.tier
 
-    /** Picks the installed model for [tier]; falls back to the lightest installed model. */
-    fun activeModel(context: Context, tier: Tier = Tier.Lite): ModelFiles? {
-        val installed = installedModels(context)
-        return installed.firstOrNull { tierOf(it.id) == tier } ?: installed.firstOrNull()
+    private fun handwritingDir(context: Context, c: HandwritingCandidate): File =
+        File(File(context.filesDir, "OCRProData"),
+            "Models/${c.category}/${c.id}/${c.version}")
+
+    /** Handwriting models whose rec.onnx is installed (usable only with a detector present). */
+    fun installedHandwritingModels(context: Context): List<ModelFiles> {
+        val detector = installedModels(context).firstOrNull()?.det
+        return handwritingCandidates.mapNotNull { c ->
+            val rec = File(handwritingDir(context, c), c.recName)
+            if (!rec.isFile || detector == null) null
+            else ModelFiles(c.id, c.displayName, detector, rec)
+        }
+    }
+
+    /**
+     * Picks the active model. Order: user-selected model (if usable) -> installed model
+     * for [tier] -> lightest installed general model. Rec-only handwriting models need an
+     * installed general package for text detection.
+     */
+    fun activeModel(
+        context: Context,
+        tier: Tier = Tier.Lite,
+        preferredId: String = AppPreferences(context).recognitionModelId,
+    ): ModelFiles? {
+        val general = installedModels(context)
+        val supported = general.map { it.id }
+        val handwriting = installedHandwritingModels(context)
+        val picked = ModelSelection.pick(preferredId, supported, handwriting.map { it.id }) ?: return null
+        if (ModelSelection.usesSharedDetector(picked, handwriting.map { it.id }.toSet())) {
+            return handwriting.firstOrNull { it.id == picked }
+        }
+        return general.firstOrNull { it.id == picked }
+            ?: general.firstOrNull { tierOf(it.id) == tier }
+            ?: general.firstOrNull()
     }
 
     fun recognize(context: Context, imageFile: File): Result<String> =
@@ -104,7 +151,8 @@ object RecognitionService {
         if (images.isEmpty()) return Result.failure(EngineNotAvailableException("没有可识别的图片"))
         val model = activeModel(context) ?: return Result.failure(
             EngineNotAvailableException(
-                "尚未安装 OCR 模型包。请到「模型」页下载并校验模型（原图已保存在本地，不会上传）。"
+                "尚未安装可用的 OCR 模型：请到「模型」页下载并校验通用模型；" +
+                    "自研手写模型需要搭配至少一个通用模型提供文字检测（原图已保存在本地，不会上传）。"
             )
         )
         val engine = NativeBridge.engineCreateOnnxEx(
