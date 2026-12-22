@@ -90,10 +90,15 @@ jobs:
           # Self-contained Windows App Runtime must ship its runtime DLLs next to the exe.
           $wrt = Get-ChildItem $stage -Filter "Microsoft.WindowsAppRuntime*.dll" -ErrorAction SilentlyContinue
           if (-not $wrt) { Write-Host "Files in stage:"; Get-ChildItem $stage | Select-Object -ExpandProperty Name; throw "Windows App Runtime self-contained files missing" }
+          # App-local MSVC runtime (ocrpro.dll links VCRUNTIME140/MSVCP140).
+          foreach ($pattern in @("vcruntime140*.dll", "msvcp140*.dll")) {
+            Get-ChildItem (Join-Path $env:SystemRoot "System32") -Filter $pattern -File -ErrorAction SilentlyContinue |
+              ForEach-Object { Copy-Item $_.FullName -Destination $stage -Force }
+          }
           # Tidy: drop symbols/docs, non-used locales and other-architecture runtime folders.
           Get-ChildItem $stage -Recurse -Include *.pdb,*.xml -File | Remove-Item -Force
           $keepLocales = @("en-US", "zh-CN", "zh-TW")
-          Get-ChildItem $stage -Directory | Where-Object { $_.Name -match "^[a-z]{2}(-[A-Za-z]+)*$" -and $_.Name -notin $keepLocales } | Remove-Item -Recurse -Force
+          Get-ChildItem $stage -Directory | Where-Object { $_.Name -match "^[A-Za-z]{2,3}(-[A-Za-z0-9]+)*$" -and $_.Name -notin $keepLocales } | Remove-Item -Recurse -Force
           $rt = Join-Path $stage "runtimes"
           if (Test-Path $rt) {
             Get-ChildItem $rt -Directory | Where-Object { $_.Name -match "^(win|win10)-(arm64|x86)$|^win-(arm64|x86)$" } | Remove-Item -Recurse -Force
