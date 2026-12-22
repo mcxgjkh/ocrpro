@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -24,6 +26,10 @@ public sealed partial class MainWindow : Window
     private double _leftPreferredWidth = 260;
     private double _rightPreferredWidth = 380;
 
+    // Thumbnail strip cache (rebuilt only when the document/page list changes).
+    private string _thumbKey = "";
+    private readonly List<Border> _thumbBorders = new();
+
     public MainWindow()
     {
         // Autosave every 30 s while there are unsaved edits.
@@ -44,6 +50,16 @@ public sealed partial class MainWindow : Window
                 or nameof(MainViewModel.CurrentPageIndex))
             {
                 UpdatePageNav();
+                RefreshThumbnails();
+            }
+            if (e.PropertyName is nameof(MainViewModel.PageCount)
+                or nameof(MainViewModel.PageImagePaths))
+            {
+                RefreshThumbnails();
+            }
+            if (e.PropertyName is nameof(MainViewModel.HasDocument))
+            {
+                UpdateWelcome();
             }
         };
         ViewModel.Documents.CollectionChanged += (_, _) => UpdateEmptyHint();
@@ -53,6 +69,9 @@ public sealed partial class MainWindow : Window
             ApplyResponsiveLayout(RootGrid.ActualWidth);
             UpdateEmptyHint();
             UpdatePageNav();
+            ApplyTheme();
+            UpdateWelcome();
+            RefreshThumbnails();
         };
         // Ctrl+wheel (and touch pinch) zoom inside the page preview.
         PreviewScroller.AddHandler(UIElement.PointerWheelChangedEvent,
@@ -69,6 +88,172 @@ public sealed partial class MainWindow : Window
     {
         PrevPageButton.IsEnabled = ViewModel.CanGoPrev;
         NextPageButton.IsEnabled = ViewModel.CanGoNext;
+    }
+
+    private void UpdateWelcome()
+    {
+        WelcomePanel.Visibility = ViewModel.HasDocument ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ApplyTheme()
+    {
+        var dark = ViewModel.Theme == "dark";
+        RootGrid.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
+        ThemeButtonLabel.Text = dark ? "浅色" : "深色";
+        UpdatePreview();
+    }
+
+    private void SetTheme(string theme)
+    {
+        ViewModel.SetTheme(theme);
+        ApplyTheme();
+    }
+
+    /// <summary>Runs recognition off the UI thread, then applies the ODM on the UI thread.</summary>
+    private async Task RunRecognitionAsync(string[] paths, string title)
+    {
+        ViewModel.Report($"正在本地识别 {paths.Length} 页…");
+        var outcome = await Task.Run(() => ViewModel.RecognizeToJson(paths, title));
+        ViewModel.ApplyRecognition(outcome, paths.Length);
+        UpdatePreview();
+        UpdatePageNav();
+        RefreshThumbnails();
+        UpdateWelcome();
+    }
+
+    private Windows.UI.Color Surface1Color() => ViewModel.Theme == "dark"
+        ? Windows.UI.Color.FromArgb(255, 0x14, 0x17, 0x14)
+        : Windows.UI.Color.FromArgb(255, 0xFF, 0xFE, 0xFA);
+
+    private Windows.UI.Color Surface2Color() => ViewModel.Theme == "dark"
+        ? Windows.UI.Color.FromArgb(255, 0x1C, 0x20, 0x1C)
+        : Windows.UI.Color.FromArgb(255, 0xEB, 0xEA, 0xE3);
+
+    private Windows.UI.Color BorderColor() => ViewModel.Theme == "dark"
+        ? Windows.UI.Color.FromArgb(255, 0x30, 0x36, 0x30)
+        : Windows.UI.Color.FromArgb(255, 0xDC, 0xDC, 0xD3);
+
+    private void RefreshThumbnails()
+    {
+        var paths = ViewModel.PageImagePaths;
+        var key = ViewModel.Title + "|" + paths.Count + "|" + string.Join(";", paths);
+        if (key != _thumbKey)
+        {
+            _thumbKey = key;
+            _thumbBorders.Clear();
+            ThumbnailStrip.Children.Clear();
+            for (var i = 0; i < paths.Count; i++)
+            {
+                var index = i;
+                var image = new Image { Width = 84, Height = 58, Stretch = Stretch.UniformToFill };
+                try
+                {
+                    if (!string.IsNullOrEmpty(paths[i]) && File.Exists(paths[i]))
+                    {
+                        image.Source = new BitmapImage(new Uri(paths[i])) { DecodePixelWidth = 168 };
+                    }
+                }
+                catch
+                {
+                    // Unreadable image: keep an empty thumbnail tile.
+                }
+                var border = new Border
+                {
+                    Width = 94,
+                    Height = 68,
+                    CornerRadius = new CornerRadius(8),
+                    BorderThickness = new Thickness(1),
+                    Background = new SolidColorBrush(Surface2Color()),
+                    Child = image,
+                    Tag = index,
+                };
+                ToolTipService.SetToolTip(border, $"第 {index + 1} 页");
+                border.Tapped += (_, _) => ViewModel.GoToPage(index);
+                _thumbBorders.Add(border);
+                ThumbnailStrip.Children.Add(border);
+            }
+        }
+        var accent = RootGrid.RequestedTheme == ElementTheme.Dark
+            ? Windows.UI.Color.FromArgb(255, 0xBD, 0x7D, 0x5D)
+            : Windows.UI.Color.FromArgb(255, 0x98, 0x63, 0x4B);
+        for (var i = 0; i < _thumbBorders.Count; i++)
+        {
+            var current = i == ViewModel.CurrentPageIndex;
+            _thumbBorders[i].BorderThickness = new Thickness(current ? 3 : 1);
+            _thumbBorders[i].BorderBrush = current
+                ? new SolidColorBrush(accent)
+                : new SolidColorBrush(BorderColor());
+        }
+        ThumbnailScroller.Visibility = _thumbBorders.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void OnPageOverview(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.HasDocument || ViewModel.PageCount == 0)
+        {
+            ViewModel.Report("请先打开或识别一篇文档，再查看页面总览。");
+            return;
+        }
+        var grid = new Grid { ColumnSpacing = 10, RowSpacing = 10, Padding = new Thickness(4) };
+        for (var c = 0; c < 4; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var rows = (ViewModel.PageCount + 3) / 4;
+        for (var r = 0; r < rows; r++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        ContentDialog? dialog = null;
+        for (var i = 0; i < ViewModel.PageCount; i++)
+        {
+            var index = i;
+            var stack = new StackPanel { Spacing = 4 };
+            var image = new Image { Width = 150, Height = 104, Stretch = Stretch.UniformToFill };
+            try
+            {
+                var path = ViewModel.PageImagePaths.ElementAtOrDefault(i);
+                if (!string.IsNullOrEmpty(path) && File.Exists(path))
+                    image.Source = new BitmapImage(new Uri(path)) { DecodePixelWidth = 300 };
+            }
+            catch
+            {
+            }
+            stack.Children.Add(image);
+            stack.Children.Add(new TextBlock { Text = $"第 {i + 1} 页", FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center });
+            var button = new Button
+            {
+                Content = stack,
+                Padding = new Thickness(6),
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(i == ViewModel.CurrentPageIndex ? 2 : 1),
+                Background = new SolidColorBrush(Surface1Color()),
+            };
+            button.Click += (_, _) =>
+            {
+                ViewModel.GoToPage(index);
+                RefreshThumbnails();
+                dialog?.Hide();
+            };
+            Grid.SetRow(button, r);
+            Grid.SetColumn(button, i % 4);
+            grid.Children.Add(button);
+        }
+        dialog = new ContentDialog
+        {
+            XamlRoot = RootGrid.XamlRoot,
+            Title = $"页面总览（共 {ViewModel.PageCount} 页）",
+            Content = new ScrollViewer { Content = grid, MaxHeight = 460, MaxWidth = 720 },
+            CloseButtonText = "关闭",
+        };
+        await dialog.ShowAsync();
+    }
+
+    private void OpenFolder(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ViewModel.Report("无法打开目录: " + ex.Message);
+        }
     }
 
     private void UpdatePreview()
@@ -242,17 +427,169 @@ public sealed partial class MainWindow : Window
         UpdateEmptyHint();
     }
 
-    private void OnModelToggle(object sender, RoutedEventArgs e)
+    private async void OnModelToggle(object sender, RoutedEventArgs e)
     {
-        ViewModel.CycleModelMode();
+        var panel = new StackPanel { Spacing = 8, MinWidth = 460 };
+        var options = new (int Mode, string Title, string Desc)[]
+        {
+            (0, "通用 · PP-OCRv6 tiny（内置，检测 + 识别）", "印刷体与一般手写；提供文字检测，自研手写模型也复用它。"),
+            (1, "自研中文手写 SVTR-Lite 0.2.1（内置，仅识别）", "CASIA-HWDB2.x 官方 test CER 0.2928（实验）；复用通用检测器。"),
+            (2, "自研英文手写 SVTR-Lite 0.1.0（内置，仅识别）", "IAM 锁定 test CER 0.374（实验）；复用通用检测器。"),
+        };
+        var radios = new List<RadioButton>();
+        foreach (var option in options)
+        {
+            var available = ViewModel.IsModelAvailable(option.Mode);
+            var radio = new RadioButton
+            {
+                Content = option.Title,
+                GroupName = "ocrproModelMode",
+                IsChecked = ViewModel.CurrentModelMode == option.Mode,
+                IsEnabled = available,
+                Tag = option.Mode,
+            };
+            radios.Add(radio);
+            panel.Children.Add(radio);
+            panel.Children.Add(new TextBlock
+            {
+                Text = $"{option.Desc}  [{(available ? "可用" : "未找到模型文件")}]",
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                Opacity = 0.75,
+                Margin = new Thickness(28, -4, 0, 2),
+            });
+        }
+        panel.Children.Add(new TextBlock
+        {
+            Text = "自研手写模型为仅识别模型，复用通用模型的检测器；权重仅限个人研究使用，不得再分发或商用。",
+            FontSize = 11,
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.65,
+            Margin = new Thickness(0, 4, 0, 0),
+        });
+        var openDir = new Button { Content = "打开模型目录" };
+        openDir.Click += (_, _) => OpenFolder(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OCRProData", "Models"));
+        panel.Children.Add(openDir);
+        var dialog = new ContentDialog
+        {
+            XamlRoot = RootGrid.XamlRoot,
+            Title = "模型中心",
+            Content = new ScrollViewer { Content = panel, MaxHeight = 420 },
+            PrimaryButtonText = "使用所选模型",
+            CloseButtonText = "关闭",
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        dialog.PrimaryButtonClick += (_, _) =>
+        {
+            var chosen = radios.FirstOrDefault(r => r.IsChecked == true);
+            if (chosen?.Tag is int mode) ViewModel.SetModelMode(mode);
+        };
+        await dialog.ShowAsync();
     }
 
     private void OnThemeToggle(object sender, RoutedEventArgs e)
     {
-        var next = RootGrid.RequestedTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
-        RootGrid.RequestedTheme = next;
-        ThemeButtonLabel.Text = next == ElementTheme.Dark ? "浅色" : "深色";
-        UpdatePreview();
+        SetTheme(ViewModel.Theme == "dark" ? "light" : "dark");
+    }
+
+    private async void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        var panel = new StackPanel { Spacing = 8, MinWidth = 480 };
+        void Header(string text) => panel.Children.Add(new TextBlock
+        {
+            Text = text,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Margin = new Thickness(0, 8, 0, 0),
+        });
+
+        Header("外观");
+        var themeRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var btnLight = new Button { Content = "浅色" };
+        var btnDark = new Button { Content = "深色" };
+        btnLight.Click += (_, _) => { SetTheme("light"); ViewModel.Report("主题：浅色（已保存）"); };
+        btnDark.Click += (_, _) => { SetTheme("dark"); ViewModel.Report("主题：深色（已保存）"); };
+        themeRow.Children.Add(btnLight);
+        themeRow.Children.Add(btnDark);
+        panel.Children.Add(themeRow);
+
+        Header("识别模型");
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"当前：{ViewModel.ModelModeLabel}（在工具栏「模型」中切换）",
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        Header("数据与隐私");
+        panel.Children.Add(new TextBlock
+        {
+            Text = "识别、编辑、导出全部在本机完成，笔记与原文不会自动上传；已保存文档位于本机数据目录。",
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.8,
+        });
+        var dataRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var openData = new Button { Content = "打开数据目录" };
+        openData.Click += (_, _) => OpenFolder(ViewModel.DataRoot);
+        var clearCache = new Button { Content = "清理缓存" };
+        clearCache.Click += (_, _) => { ViewModel.ClearCache(); ViewModel.Report(ViewModel.Status); };
+        dataRow.Children.Add(openData);
+        dataRow.Children.Add(clearCache);
+        panel.Children.Add(dataRow);
+
+        Header("诊断");
+        var crashPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OCRPro", "logs", "crash.log");
+        string crashText = "暂无崩溃记录。";
+        try
+        {
+            if (File.Exists(crashPath))
+            {
+                crashText = File.ReadAllText(crashPath);
+                if (crashText.Length > 2000) crashText = crashText[^2000..];
+            }
+        }
+        catch
+        {
+        }
+        panel.Children.Add(new TextBlock
+        {
+            Text = "本地崩溃日志（不会自动上传）：" + crashPath,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.8,
+        });
+        panel.Children.Add(new TextBox
+        {
+            Text = crashText,
+            IsReadOnly = true,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            MaxHeight = 90,
+            FontSize = 11,
+        });
+        var openLog = new Button { Content = "打开日志目录" };
+        openLog.Click += (_, _) => OpenFolder(Path.GetDirectoryName(crashPath)!);
+        panel.Children.Add(openLog);
+
+        Header("关于");
+        panel.Children.Add(new TextBlock
+        {
+            Text = "OCR Pro 0.7.0 · 代码 AGPL-3.0-only · 模型许可见仓库 LICENSES.md 与 docs/models/MODEL_LICENSE_AUDIT.md\n自研中英文手写模型仅限个人研究使用，不得再分发或商用。",
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.8,
+        });
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = RootGrid.XamlRoot,
+            Title = "设置",
+            Content = new ScrollViewer { Content = panel, MaxHeight = 520 },
+            CloseButtonText = "关闭",
+        };
+        await dialog.ShowAsync();
     }
 
     // ---------------- Document / import / edit handlers ----------------
@@ -303,9 +640,8 @@ public sealed partial class MainWindow : Window
                 {
                     ViewModel.Report($"PDF 无文字层，正在渲染 {file.Name} …");
                     var pages = await PdfPageRenderer.RenderAsync(file);
-                    ViewModel.Report($"正在本地识别 {pages.Count} 页 …");
                     var pagePaths = pages.ToArray();
-                    await Task.Run(() => ViewModel.RecognizeImages(pagePaths, "OCR Pro PDF"));
+                    await RunRecognitionAsync(pagePaths, "OCR Pro PDF");
                 }
             }
             catch (Exception ex)
@@ -315,9 +651,7 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            ViewModel.Report($"正在识别 {file.Name} …");
-            var path = file.Path;
-            await Task.Run(() => ViewModel.RecognizeImage(path));
+            await RunRecognitionAsync(new[] { file.Path }, "OCR Pro");
         }
         UpdatePreview();
         UpdatePageNav();
@@ -332,39 +666,23 @@ public sealed partial class MainWindow : Window
         var files = await picker.PickMultipleFilesAsync();
         if (files is null || files.Count == 0) return;
         var paths = files.Select(f => f.Path).ToArray();
-        ViewModel.Report($"正在本地批量识别 {paths.Length} 张图片 …");
-        await Task.Run(() => ViewModel.RecognizeImages(paths, "OCR Pro 批量"));
-        UpdatePreview();
-        UpdatePageNav();
+        await RunRecognitionAsync(paths, "OCR Pro 批量");
     }
 
     private void OnDocumentSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox { SelectedItem: string path })
+        if (sender is not ListView { SelectedItem: DocumentEntry entry }) return;
+        try
         {
-            try
-            {
-                ViewModel.OpenDocument(path);
-                UpdatePreview();
-                UpdatePageNav();
-            }
-            catch (Exception ex)
-            {
-                ViewModel.Report("加载失败: " + ex.Message);
-            }
+            ViewModel.OpenDocument(entry.Path);
+            UpdatePreview();
+            UpdatePageNav();
+            RefreshThumbnails();
+            UpdateWelcome();
         }
-        else if (sender is ListView { SelectedItem: string path2 })
+        catch (Exception ex)
         {
-            try
-            {
-                ViewModel.OpenDocument(path2);
-                UpdatePreview();
-                UpdatePageNav();
-            }
-            catch (Exception ex)
-            {
-                ViewModel.Report("加载失败: " + ex.Message);
-            }
+            ViewModel.Report("加载失败: " + ex.Message);
         }
     }
 

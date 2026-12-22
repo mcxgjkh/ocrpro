@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using OCRPro.Core.Models;
 using OCRPro.Core.Native;
 using OCRPro.Core.Services;
@@ -23,16 +24,25 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private int _previewPageIndex;
     private int _pageCount;
     private int _currentPageIndex;
+    private List<string> _pageImagePaths = new();
+    private readonly string _settingsPath;
 
     public MainViewModel()
     {
         var root = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OCRProData");
         _repository = new DocumentRepository(root);
+        _settingsPath = Path.Combine(root, "settings.json");
+        LoadSettings();
         RefreshDocuments();
     }
 
-    public ObservableCollection<string> Documents { get; } = new();
+    public ObservableCollection<DocumentEntry> Documents { get; } = new();
+    /// <summary>Original page image paths of the open document (thumbnails / overview).</summary>
+    public IReadOnlyList<string> PageImagePaths => _pageImagePaths;
+    public int CurrentModelMode => _modelMode;
+    public string DataRoot => Path.GetDirectoryName(_repository.DocumentsDir) ?? _repository.DocumentsDir;
+    public string DocumentsDir => _repository.DocumentsDir;
     public ObservableCollection<NodeItem> Nodes { get; } = new();
     /// <summary>Nodes of the page currently shown in the preview/editor (synced with page nav).</summary>
     public ObservableCollection<NodeItem> CurrentPageNodes { get; } = new();
@@ -77,10 +87,41 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var q = _searchQuery.Trim();
         foreach (var path in _allDocumentPaths)
         {
-            if (q.Length == 0 || Path.GetFileName(path).Contains(q, StringComparison.OrdinalIgnoreCase))
+            var fileName = Path.GetFileName(path);
+            var display = fileName.EndsWith(".odm.json", StringComparison.OrdinalIgnoreCase)
+                ? fileName[..^".odm.json".Length]
+                : fileName;
+            var match = q.Length == 0
+                || fileName.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || display.Contains(q, StringComparison.OrdinalIgnoreCase);
+            if (!match && q.Length > 0)
             {
-                Documents.Add(path);
+                // Full-text search over the saved ODM JSON (notes stay local).
+                try
+                {
+                    var info = new FileInfo(path);
+                    if (info.Exists && info.Length < 4 * 1024 * 1024)
+                    {
+                        match = File.ReadAllText(path).Contains(q, StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+                catch
+                {
+                    // Unreadable document: skip content search.
+                }
             }
+            if (!match) continue;
+            var meta = "";
+            try
+            {
+                var info = new FileInfo(path);
+                meta = $"{info.LastWriteTime:yyyy-MM-dd HH:mm} · {info.Length / 1024.0:0.#} KB";
+            }
+            catch
+            {
+                // Metadata is best-effort.
+            }
+            Documents.Add(new DocumentEntry { Path = path, Name = display, Meta = meta });
         }
     }
 
@@ -102,9 +143,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         foreach (var node in model.Pages.SelectMany(p => p.OcrResults)) Nodes.Add(new NodeItem(node));
         _pageCount = model.Pages.Count;
         _currentPageIndex = 0;
+        _pageImagePaths = model.Pages.Select(p => p.OriginalImage ?? "").ToList();
         GoToPage(0);
         OnPropertyChanged(nameof(PageCount));
         OnPropertyChanged(nameof(HasDocument));
+        OnPropertyChanged(nameof(PageImagePaths));
         Status = $"已加载 {model.Pages.Count} 页，{Nodes.Count} 个文本区域";
     }
 
@@ -367,14 +410,72 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Path.Combine(AppContext.BaseDirectory, "Assets", "BundledModels"),
     };
 
-    public void CycleModelMode()
+    public void CycleModelMode() => SetModelMode((_modelMode + 1) % 3);
+
+    /// <summary>Selects and persists the recognition model mode (0 general, 1 zh hand, 2 en hand).</summary>
+    public void SetModelMode(int mode)
     {
-        _modelMode = (_modelMode + 1) % 3;
+        mode = Math.Clamp(mode, 0, 2);
+        _modelMode = mode;
         OnPropertyChanged(nameof(ModelModeLabel));
+        OnPropertyChanged(nameof(CurrentModelMode));
+        SaveSettings();
         var hand = HandwritingCandidates[Math.Max(0, _modelMode - 1)];
         Report(_modelMode == 0
             ? "识别模型：通用（PP-OCR 通用模型）"
             : $"识别模型：{(_modelMode == 1 ? "自研中文手写" : "自研英文手写")}（{hand.Id}@{hand.Version}，复用通用检测器）");
+    }
+
+    /// <summary>True when the selected model mode has its required files (general detector + optional rec).</summary>
+    public bool IsModelAvailable(int mode)
+    {
+        if (FindGeneralModel() is null) return false;
+        if (mode == 0) return true;
+        var hand = HandwritingCandidates[Math.Clamp(mode, 1, 2) - 1];
+        return FindHandwritingRec(hand.Id, hand.Version) is not null;
+    }
+
+    /// <summary>UI theme preference ("light" | "dark"), persisted with the model choice.</summary>
+    private string _theme = "light";
+    public string Theme => _theme;
+
+    public void SetTheme(string theme)
+    {
+        _theme = string.Equals(theme, "dark", StringComparison.OrdinalIgnoreCase) ? "dark" : "light";
+        OnPropertyChanged(nameof(Theme));
+        SaveSettings();
+    }
+
+    private void LoadSettings()
+    {
+        try
+        {
+            if (!File.Exists(_settingsPath)) return;
+            using var doc = JsonDocument.Parse(File.ReadAllText(_settingsPath));
+            var root = doc.RootElement;
+            if (root.TryGetProperty("modelMode", out var mode) && mode.TryGetInt32(out var m))
+                _modelMode = Math.Clamp(m, 0, 2);
+            if (root.TryGetProperty("theme", out var theme) && theme.ValueKind == JsonValueKind.String)
+                _theme = string.Equals(theme.GetString(), "dark", StringComparison.OrdinalIgnoreCase) ? "dark" : "light";
+        }
+        catch
+        {
+            // Corrupt settings fall back to defaults.
+        }
+    }
+
+    private void SaveSettings()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
+            var dict = new Dictionary<string, object> { ["modelMode"] = _modelMode, ["theme"] = _theme };
+            File.WriteAllText(_settingsPath, JsonSerializer.Serialize(dict));
+        }
+        catch
+        {
+            // Settings persistence is best-effort.
+        }
     }
 
     private static (string Det, string Rec)? FindGeneralModel()
@@ -436,33 +537,45 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public void RecognizeImage(string imagePath) => RecognizeImages(new[] { imagePath }, "OCR Pro");
 
-    /// <summary>Recognizes one or more page images into a new multi-page ODM and saves it.</summary>
-    public void RecognizeImages(IReadOnlyList<string> imagePaths, string title = "OCR Pro PDF")
+    public sealed record RecognitionOutcome(string? Json, string? Error);
+
+    /// <summary>
+    /// Thread-safe engine-only recognition: does not touch bound collections, so callers may
+    /// run it on a worker thread and then call <see cref="ApplyRecognition"/> on the UI thread.
+    /// </summary>
+    public RecognitionOutcome RecognizeToJson(IReadOnlyList<string> imagePaths, string title = "OCR Pro PDF")
     {
-        if (imagePaths.Count == 0)
-        {
-            Report("没有可识别的页面图片。");
-            return;
-        }
+        if (imagePaths.Count == 0) return new RecognitionOutcome(null, "没有可识别的页面图片。");
         var model = FindInstalledModel();
-        if (model is null)
-        {
-            Report(ModelMissingMessage());
-            return;
-        }
+        if (model is null) return new RecognitionOutcome(null, ModelMissingMessage());
         try
         {
             using var engine = OcrEngineService.CreateOnnx(model.Value.Det, model.Value.Rec, 2);
             using var document = engine.ProcessImages(imagePaths, title);
-            LoadJson(document.ToJson(), null);
-            Save();
-            Report($"识别完成：{imagePaths.Count} 页，{Nodes.Count} 个文本区域");
+            return new RecognitionOutcome(document.ToJson(), null);
         }
         catch (Exception ex)
         {
-            Report("识别失败: " + ex.Message);
+            return new RecognitionOutcome(null, "识别失败: " + ex.Message);
         }
     }
+
+    /// <summary>Applies a recognition result on the UI thread and saves the ODM document.</summary>
+    public void ApplyRecognition(RecognitionOutcome outcome, int pageCount)
+    {
+        if (outcome.Json is null)
+        {
+            Report(outcome.Error ?? "识别失败");
+            return;
+        }
+        LoadJson(outcome.Json, null);
+        Save();
+        Report($"识别完成：{pageCount} 页，{Nodes.Count} 个文本区域");
+    }
+
+    /// <summary>Recognizes one or more page images into a new multi-page ODM and saves it.</summary>
+    public void RecognizeImages(IReadOnlyList<string> imagePaths, string title = "OCR Pro PDF")
+        => ApplyRecognition(RecognizeToJson(imagePaths, title), imagePaths.Count);
 
     public void ExportDocx(string path, bool preserveLayout, bool includeReview)
     {
