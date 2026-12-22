@@ -65,14 +65,20 @@ jobs:
         run: dotnet build apps/windows/src/OCRPro.App/OCRPro.App.csproj -c Release -p:Platform=x64
       - name: Publish WinUI 3 app (self-contained .NET + Windows App Runtime 1.5)
         run: dotnet publish apps/windows/src/OCRPro.App/OCRPro.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -p:WindowsAppSDKSelfContained=true -p:PublishReadyToRun=false -o publish/win-x64
-      - name: Package Windows build (zip, no installer)
+      - name: Package Windows build (tidy zip with top-level folder, no installer)
         shell: pwsh
         run: |
-          $stage = "pkg-windows"
-          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          $dist = "dist"
+          $stage = "dist/OCRPro-Windows-x64"
+          if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
           New-Item -ItemType Directory -Path $stage | Out-Null
           if (-not (Test-Path "publish/win-x64/OCRPro.App.exe")) { throw "OCRPro.App.exe not found in self-contained publish output" }
           Copy-Item -Path "publish/win-x64/*" -Destination $stage -Recurse -Force
+          # Native OCR engine + its vcpkg runtime DLLs built earlier in this job.
+          $native = "build/Release"
+          if (-not (Test-Path "$native/ocrpro.dll")) { Write-Host "Release dir:"; Get-ChildItem $native | Select-Object -ExpandProperty Name; throw "ocrpro.dll not found in build/Release" }
+          Copy-Item -Path "$native/*.dll" -Destination $stage -Force
+          if (-not (Test-Path "$stage/ocrpro.dll")) { throw "ocrpro.dll missing from package" }
           $bundled = "apps/windows/src/OCRPro.App/Assets/BundledModels"
           if (Test-Path $bundled) {
             New-Item -ItemType Directory -Force -Path "$stage/Assets/BundledModels" | Out-Null
@@ -84,7 +90,28 @@ jobs:
           # Self-contained Windows App Runtime must ship its runtime DLLs next to the exe.
           $wrt = Get-ChildItem $stage -Filter "Microsoft.WindowsAppRuntime*.dll" -ErrorAction SilentlyContinue
           if (-not $wrt) { Write-Host "Files in stage:"; Get-ChildItem $stage | Select-Object -ExpandProperty Name; throw "Windows App Runtime self-contained files missing" }
-          Compress-Archive -Path "$stage/*" -DestinationPath ocrpro-windows-x64.zip -Force
+          # Tidy: drop symbols/docs, non-used locales and other-architecture runtime folders.
+          Get-ChildItem $stage -Recurse -Include *.pdb,*.xml -File | Remove-Item -Force
+          $keepLocales = @("en-US", "zh-CN", "zh-TW")
+          Get-ChildItem $stage -Directory | Where-Object { $_.Name -match "^[a-z]{2}(-[A-Za-z]+)*$" -and $_.Name -notin $keepLocales } | Remove-Item -Recurse -Force
+          $rt = Join-Path $stage "runtimes"
+          if (Test-Path $rt) {
+            Get-ChildItem $rt -Directory | Where-Object { $_.Name -match "^(win|win10)-(arm64|x86)$|^win-(arm64|x86)$" } | Remove-Item -Recurse -Force
+            if (Test-Path "$rt/win-x86") { Remove-Item "$rt/win-x86" -Recurse -Force }
+          }
+          @"
+          OCR Pro 0.7.0 (Windows x64)
+
+          1. 解压整个文件夹到任意位置（路径尽量不要含特殊字符）。
+          2. 双击 OCRPro.App.exe 运行；无需安装 .NET 运行时或 Windows App Runtime。
+          3. 首次使用：点击工具栏「模型」选择识别模型（默认通用 PP-OCRv6 tiny）；
+             自研中文/英文手写模型已内置，可随时切换。识别全程本地完成，不上传。
+          4. 依赖与许可：AGPL-3.0-only；模型权重仅限个人研究使用，详见仓库 LICENSES.md
+             与 docs/models/MODEL_LICENSE_AUDIT.md。
+          5. 崩溃日志：%LOCALAPPDATA%\OCRPro\logs\crash.log（不会自动上传）。
+          6. 需要 Windows 10 1809 及以上 / Windows 11 x64。
+          "@ | Set-Content -Path (Join-Path $stage "README.txt") -Encoding UTF8
+          Compress-Archive -Path $stage -DestinationPath ocrpro-windows-x64.zip -Force
       - name: Upload Windows package
         uses: actions/upload-artifact@v4
         with:

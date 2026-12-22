@@ -52,6 +52,11 @@
 - 原因：此前包是框架依赖（framework-dependent），目标机必须预装 Windows App Runtime 1.5 与 .NET 运行时。
 - 修复：Windows CI 增加 `dotnet publish -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true`，打包改为取自包含发布目录，并校验 `Microsoft.WindowsAppRuntime*.dll` 与 `OCRPro.App.exe`、`onnxruntime.dll` 均在包内；解压即运行，无需安装任何运行时。
 
+### Fixed (迭代 110 · Windows 导入 PDF 报找不到 ocrpro.dll；压缩包整理)
+
+- **PDF 导入失败 `Unable to load DLL 'ocrpro' (0x8007007E)`**：打包步骤漏拷 C++ 原生引擎 `ocrpro.dll`。CI 现在把 `build/Release/*.dll`（`ocrpro.dll` 及 vcpkg 的 zlib 等运行时 DLL）复制进发布目录并校验 `ocrpro.dll` 存在。
+- **压缩包整理**：zip 顶层改为单一文件夹 `OCRPro-Windows-x64/`（解压不再散落一地）；删除 `*.pdb`、`*.xml` 文档、除 `en-US`/`zh-CN`/`zh-TW` 外的语言资源目录、非 x64 的 `runtimes/` 子目录；新增 `README.txt` 快速上手与许可说明。
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)
