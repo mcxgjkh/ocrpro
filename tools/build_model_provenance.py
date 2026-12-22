@@ -214,7 +214,7 @@ def render_card(p: dict) -> str:
         "",
         "## 状态与限制",
         "",
-        "- 状态：experimental；未通过 `benchmark_verified`/`deployment_ready`（见 `MODEL_GATE_REPORT.md`）。",
+        "- 状态：experimental；未通过 `benchmark_verified`/`deployment_ready`（见 `docs/models/MODEL_GATE_REPORT.md`）。",
         "- 数据许可：CASIA-HWDB 仅学术研究使用，权重公开发布未获授权 → **不得公开发布该权重**，仅本地研究评估。",
         "- 训练环境：Linux 云端 CPU，无 GPU；未做量化与真机部署验证。",
         "- 训练集/测试集按书写者隔离；官方 test 集未参与训练或模型选择。",
@@ -237,8 +237,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--licenses", default=str(Path(__file__).resolve().parent.parent / "datasets" / "registry" / "licenses.yaml"))
     parser.add_argument("--license-status", default="weights_not_cleared")
     parser.add_argument("--release-allowed", action="store_true")
-    parser.add_argument("--out-json", default="MODEL_PROVENANCE.json")
-    parser.add_argument("--out-md", default="MODEL_CARD.md")
+    parser.add_argument("--out-json", default="docs/models/MODEL_PROVENANCE.json")
+    parser.add_argument("--out-md", default="docs/models/MODEL_CARD.md")
     args = parser.parse_args(argv)
     p = build_provenance(
         model_id=args.model_id, model_version=args.model_version, repo=Path(args.repo),

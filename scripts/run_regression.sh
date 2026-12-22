@@ -3,7 +3,7 @@
 #
 # Runs the C++ tests, then (when the local real sample and models are present) the
 # native OCR pipeline on the 8-page sample, compares CER/WER with the stored baseline
-# and appends the result to SOFTWARE_REGRESSION_LOG.md. Nothing is uploaded; the
+# and appends the result to docs/status/SOFTWARE_REGRESSION_LOG.md. Nothing is uploaded; the
 # sample stays under the gitignored testdata/real directory.
 set -euo pipefail
 
@@ -52,7 +52,7 @@ metrics = json.loads(pathlib.Path(metrics_path).read_text(encoding="utf-8"))["mo
 cer, wer = metrics["cer"], metrics["latin_wer"]
 status = metrics["reference_status"]
 print(f"current CER={cer} WER={wer} reference={status} verified={metrics['verified_reference']}")
-log = pathlib.Path("SOFTWARE_REGRESSION_LOG.md")
+log = pathlib.Path("docs/status/SOFTWARE_REGRESSION_LOG.md")
 line = (f"| {datetime.date.today().isoformat()} | v6 small | {cer} | {wer} | {status} | "
         f"{'baseline' if not pathlib.Path(baseline_path).exists() else 'compared'} |")
 if not log.exists():

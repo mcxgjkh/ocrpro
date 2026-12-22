@@ -646,7 +646,7 @@
       "status": "experimental",
       "notes": "第四阶段最终模型（两阶段训练+轻度增强续训）：官方 test CER 0.2928（从零基线 0.6519 改善 55%）；PyTorch↔ORT 2.8e-05；C++ 端到端 8 页 271 节点 9.15 s；溯源 MODEL_PROVENANCE.json 权重由作者在个人研究用途下经 GitHub Release（tag personal-models-stage7）提供，应用模型页可下载或本地导入；底层 CASIA-HWDB 学术协议未授予公开发布权，不得再分发或商用。",
       "accuracy_verified": true,
-      "provenance": "MODEL_PROVENANCE.json"
+      "provenance": "docs/models/MODEL_PROVENANCE.json"
     },
     {
       "id": "stage5-iam-en-svtrlite",
@@ -697,7 +697,7 @@
         "wer": -1.0,
         "reference_status": "official_dataset_human_labels",
         "verified": true,
-        "notes": "val 0.3190；10 epoch CPU；错误分析见 ERROR_ANALYSIS_REPORT.md（o/a、m/n 小字形混淆，数字样本仅 243 字符）"
+        "notes": "val 0.3190；10 epoch CPU；错误分析见 docs/evaluation/ERROR_ANALYSIS_REPORT.md（o/a、m/n 小字形混淆，数字样本仅 243 字符）"
       },
       "speed": {
         "notes": "推理速度待基准（与 v0.2.1 同架构 1.3M 级参数）"
@@ -707,7 +707,7 @@
       "status": "experimental",
       "notes": "第五阶段语言路由方案：与中文 v0.2.1 组成 zh/en 双模型；IAM test CER 0.374（统一模型路线失败后的方案 2）；ONNX 内嵌词表 权重由作者在个人研究用途下经 GitHub Release（tag personal-models-stage7）提供，应用模型页可下载或本地导入；底层 IAM 非商业研究许可仍适用，不得再分发或商用。",
       "accuracy_verified": true,
-      "provenance": "MODEL_PROVENANCE_stage5_en.json"
+      "provenance": "docs/models/MODEL_PROVENANCE_stage5_en.json"
     }
   ],
   "status_vocabulary": [

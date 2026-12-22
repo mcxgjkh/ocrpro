@@ -12,12 +12,12 @@
   - `RecognitionService` + `ModelSelection`：自研模型为仅识别模型，复用已安装通用模型的检测器；支持「设为当前识别模型」（`AppPreferences.recognitionModelId`），无通用检测模型时明确判为不可用。
   - `ModelsScreen`：分组卡片、当前使用标签、下载/重新下载、本机导入按钮、无检测模型提示；移除旧的「因许可不提供下载」说明卡。
   - `Stage7ModelTest`（5 项）：选择规则、无检测器不可用、回退最轻通用模型、选项暴露、注册表可下载性。
-- **文档统一（P0）**：`STAGE7_PLAN.md`、`STAGE7_REPORT.md`；README/PROJECT_STATUS/KNOWN_ISSUES/USER_GUIDE/MODEL_LICENSE_AUDIT/AI_ITERATION_LOG 同步，修正第六阶段已修复问题（M4/M6）的过期记录。
+- **文档统一（P0）**：`docs/stages/STAGE7_PLAN.md`、`docs/stages/STAGE7_REPORT.md`；README/PROJECT_STATUS/KNOWN_ISSUES/USER_GUIDE/MODEL_LICENSE_AUDIT/AI_ITERATION_LOG 同步，修正第六阶段已修复问题（M4/M6）的过期记录。
 - **测试与发布工程（不需真机部分）**：
   - Robolectric 4.14.1 + Compose UI Test 集成测试 `ModelsScreenRenderTest`（模型页渲染自研分组/卡片，2 项）+ `Stage7DiagnosticsTest`（2 项）；JVM 渲染截图 `docs/screenshots/stage7/*.png`。
   - 版本统一 0.7.0（Android versionCode 7 / Windows 0.7.0）；双端本地崩溃日志（Android `CrashLog` + 设置→关于→诊断日志；Windows `%LOCALAPPDATA%\OCRPro\logs\crash.log`）。
   - Windows CI 增加 `ocrpro-windows-x64` zip 产物；Android CI 增加 secrets 驱动的签名发布步骤（`ocrpro-release-signed`，未配置时跳过）；`LICENSES.md` 补充测试依赖与自研权重说明；修正设置页模型许可/诊断日志/版本文案。
-  - 新增 `STAGE7_DEVICE_GUIDE.md`（Android A1–A11 / Windows W1–W3 逐步操作与回传格式）。
+  - 新增 `docs/stages/STAGE7_DEVICE_GUIDE.md`（Android A1–A11 / Windows W1–W3 逐步操作与回传格式）。
 - **诚实阻塞**：真机截图/安装卸载/耗电温度/Windows 桌面交互/真实笔记人工核实/正式签名 APK——本环境无设备/桌面/标注/keystore 条件，未伪造结果。
 
 ---
@@ -40,11 +40,17 @@
 - Windows `MainViewModel`：模型查找支持 `%LOCALAPPDATA%\OCRProData\Models` 与包内 `Assets/BundledModels` 两个根目录；自研手写模式复用通用检测器 + 自定义 `rec.onnx`/`.onnx.data`；工具栏新增「模型」按钮（通用 / 中文手写 / 英文手写循环切换），缺模型给出明确提示。
 - README 重写状态、获取安装包、模型来源、签名、许可证与文档索引。
 
+### Changed (迭代 108 · 文档整理 + Windows 包内置 onnxruntime.dll)
+
+- **文档归档**：根目录只保留 `README.md`、`AGENTS.md`、`CHANGELOG.md`、`LICENSES.md`（以及 `LICENSE`、`NOTICE`）；原 60+ 份根目录文档迁入 `docs/`：`stages/`（阶段计划/报告/审计/Linux 报告/STAGE7_DEVICE_GUIDE）、`status/`（PROJECT_STATUS、KNOWN_ISSUES、TODO、HANDOFF、AI_ITERATION_LOG、TEST_REPORT、SOFTWARE_REGRESSION_LOG）、`models/`（模型卡/溯源/评估/门禁/许可审计/训练实验，含 MODEL_PROVENANCE*.json、BASELINE_MODEL_MANIFEST.json）、`datasets/`（数据许可/审计/调查/字符表，含 DATASET_PROVENANCE.json、DATASET_LICENSE_REGISTRY.json）、`evaluation/`（识别/公式/版面/导出/错误分析）、`platforms/`（Android/Windows 验收、基准、GPU、规格）、`design/`（设计系统与 UI 规格）、`architecture/`（架构/训练/网络策略/模型注册表）。所有文档内相对链接与工具默认输出路径同步更新，内部链接 0 失效。
+- **Windows CI 内置运行时**：`windows-ci.yml` 下载 ONNX Runtime 1.18.1 win-x64，将 `onnxruntime.dll` 一并放入 `ocrpro-windows-x64.zip` 根目录（与 `OCRPro.App.exe` 同级），解压即可运行，无需用户再单独放置 DLL。
+- README 补充文档中心目录树；工具默认输出改为新位置（`tools/model_gate.py` → `docs/models/MODEL_GATE_REPORT.md`、`tools/char_inventory.py` → `docs/datasets/CHARACTER_INVENTORY.md`、`tools/error_analysis_stage5.py` → `docs/evaluation/ERROR_ANALYSIS_REPORT.md`、`tools/build_model_provenance.py` 默认输出到 `docs/models/`）。
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)
 
-- **审计与规格**：`STAGE6_PLAN.md`、`STAGE6_UI_AUDIT.md`、`STAGE6_SCREEN_INVENTORY.md`、`UI_SPEC_STAGE6.md`、`ANDROID_INTERACTION_SPEC.md`、`WINDOWS_UI_SPEC_STAGE6.md`、`ANDROID_BUGFIX_REPORT.md`、`ANDROID_DEVICE_ACCEPTANCE.md`、`WINDOWS_DEVICE_ACCEPTANCE.md`、`STAGE6_REPORT.md`。
+- **审计与规格**：`docs/stages/STAGE6_PLAN.md`、`docs/stages/STAGE6_UI_AUDIT.md`、`docs/stages/STAGE6_SCREEN_INVENTORY.md`、`docs/design/UI_SPEC_STAGE6.md`、`docs/platforms/ANDROID_INTERACTION_SPEC.md`、`docs/design/WINDOWS_UI_SPEC_STAGE6.md`、`docs/platforms/ANDROID_BUGFIX_REPORT.md`、`docs/platforms/ANDROID_DEVICE_ACCEPTANCE.md`、`docs/platforms/WINDOWS_DEVICE_ACCEPTANCE.md`、`docs/stages/STAGE6_REPORT.md`。
 - **Android 设计系统**：Graphite Editorial 深/浅色板、`SmoothCornerShape`（超椭圆 n=4.2 连续曲率）、Source Serif 4 品牌字标（OFL，许可入 `LICENSES.md`）、字体缩放叠加、`Stage6Components.kt` 全套共享组件、`AppPreferences` 主题/字号持久化、Edge-to-edge + safeDrawing insets。
 - **Android 页面全部重写（12 页）**：首页（主卡+2×2+最近项目+来源面板）、所有文档、搜索、导入确认（图片列表/PDF 信息页）、识别任务（逐页进度/取消/后台继续）、编辑器（顶栏/保存三态/LazyRow 缩略图/总览网格/文本·原图/缩放与框命中/底栏/30s 自动保存）、导出 SAF 面板+成功页（打开/分享）、模型中心（分类+真实字节进度+校验失败）、设置五组（外观/识别/文件/隐私/关于弹窗）。
 - **三项真机反馈修复**：多页 LazyRow+稳定 pageId（`Stage6Logic.pageIdentityKey`）；统一导航栈+分层 BackHandler（规划 §9 优先级、编辑自动保存）；SAF `CreateDocument`+`ContentResolver` 导出（content:// 打开/分享，取消保留输入，失败重试）。
@@ -58,14 +64,14 @@
 
 ### Added (第五阶段 · 迭代 88–93)
 
-- **基线冻结与审计**：`STAGE4_AUDIT_REPORT.md` / `BASELINE_MODEL_MANIFEST.json` / `STAGE5_BASELINE.md`；5 处文档不一致修复；HWDB test 降级为开发参考集并建立锁定测试集策略。
+- **基线冻结与审计**：`docs/stages/STAGE4_AUDIT_REPORT.md` / `docs/models/BASELINE_MODEL_MANIFEST.json` / `docs/stages/STAGE5_BASELINE.md`；5 处文档不一致修复；HWDB test 降级为开发参考集并建立锁定测试集策略。
 - **IAM 英文数据**：Teklia/IAM-line 经 hf-mirror 渠道（10,373 行，官方划分保留；底层非商业许可逐项登记）；`tools/convert_iam.py`；字符表 100% 覆盖。
 - **英文专用模型** `stage5-iam-en-svtrlite@0.1.0`：IAM val 0.3190 / **锁定 test CER 0.374**（较 v0.2.1 基线 0.9802 −62%）；`benchmark_verified`；ONNX（PyTorch↔ORT 1e-05）+ C++ 引擎加载。
 - **统一混合模型失败记录**：zh+en 等份额混合 1-2 epoch 内崩塌中文（0.2878→1.37–1.54）；collate 灰色填充 bug 修复（白色 + 回归测试）后仍失败——域差距根因确认，切换语言路由方案。
-- **错误分析体系**：`tools/error_analysis_stage5.py` + `ERROR_ANALYSIS_REPORT.md`（混淆/最差字符/分类别/书写者/行长/最难样本）。
-- **许可与发布**：`MODEL_LICENSE_AUDIT.md`、`MODEL_RELEASE_GATE.md`（deployment_ready 与 weights_cleared 分立）；`DATASET_SURVEY_STAGE5.md`、`DATASET_LICENSE_REGISTRY.json`、`DATASET_PROVENANCE.json`。
+- **错误分析体系**：`tools/error_analysis_stage5.py` + `docs/evaluation/ERROR_ANALYSIS_REPORT.md`（混淆/最差字符/分类别/书写者/行长/最难样本）。
+- **许可与发布**：`docs/models/MODEL_LICENSE_AUDIT.md`、`docs/models/MODEL_RELEASE_GATE.md`（deployment_ready 与 weights_cleared 分立）；`docs/datasets/DATASET_SURVEY_STAGE5.md`、`docs/datasets/DATASET_LICENSE_REGISTRY.json`、`docs/datasets/DATASET_PROVENANCE.json`。
 - **私有数据接口**：`private_data/`（gitignored）+ `tools/check_private_data.py` 守卫 + 单测。
-- **评测框架**：公式/版面/导出回归报告（导出实跑 ok、黄色零泄漏）；`LINUX_STAGE5_TEST_REPORT.md`（稳定性矩阵 + 性能基准）。
+- **评测框架**：公式/版面/导出回归报告（导出实跑 ok、黄色零泄漏）；`docs/stages/LINUX_STAGE5_TEST_REPORT.md`（稳定性矩阵 + 性能基准）。
 - 训练器：`mixed_unified_manifests`、`resolve_manifest`、`--predictions-out`。
 - 测试：Python 107（+6）、训练 17（+1）；12 个注册模型中 2 个 `benchmark_verified`。
 
@@ -76,13 +82,13 @@
 ### Added (第四阶段 · 迭代 86–87)
 
 - **数据增强（§4.3）**：`training/datasets/augment.py`（seeded、结构保持：轻旋转/透视抖动/轻模糊/亮度对比度/Gaussian 噪声/笔画加粗；参数逐样本记录）；`TrainConfig.augment_train`/`--augment-train`；3 项单测（训练 16 项）。
-- **最终模型 v0.2.1**：增强续训 4 epoch 后官方 test CER **0.2928**（zh 0.2913 / mixed 0.3697，较 0.2.0 再降 2.2%、累计较从零 −55%）；重新导出 ONNX（PyTorch↔ORT 2.8e-05）+ C++ 端到端（8 页 271 节点 9.15 s）；注册表/门禁证据/`MODEL_PROVENANCE.json`/`MODEL_CARD.md` 全部更新至 0.2.1，保持 `benchmark_verified`。
+- **最终模型 v0.2.1**：增强续训 4 epoch 后官方 test CER **0.2928**（zh 0.2913 / mixed 0.3697，较 0.2.0 再降 2.2%、累计较从零 −55%）；重新导出 ONNX（PyTorch↔ORT 2.8e-05）+ C++ 端到端（8 页 271 节点 9.15 s）；注册表/门禁证据/`docs/models/MODEL_PROVENANCE.json`/`docs/models/MODEL_CARD.md` 全部更新至 0.2.1，保持 `benchmark_verified`。
 - **文档收尾**：README/PROJECT_STATUS/STAGE4_REPORT/TRAINING_EXPERIMENTS/MODEL_EVALUATION 同步至第四阶段实测状态。
 
 ### Added (第四阶段 · 迭代 85)
 
 - **真实手写模型成果**：两阶段训练（HWDB1.1 孤立字符预训练 8×30,000 → HWDB2.0–2.2 连续文本微调 16×12,000）最终官方独立书写者 test CER **0.2993**（从零基线 0.6519，改善 **54%**；zh 0.2979 / mixed 0.3708），val/test 差距 0.005。
-- **模型注册与门禁**：`stage4-hwdb2all-svtrlite@0.2.0` 注册（第 11 个模型）；ONNX 导出（7.4 MB，内嵌 4,239 字符词表）；PyTorch↔ORT 最大差 5.6e-05；C++ 引擎真实 8 页端到端（271 节点）→ **项目首个 `benchmark_verified`**；`MODEL_PROVENANCE.json` + `MODEL_CARD.md`（权重 `weights_not_cleared`，不公开发布）；门禁 `official_dataset_human_labels` 真值状态扩展。
+- **模型注册与门禁**：`stage4-hwdb2all-svtrlite@0.2.0` 注册（第 11 个模型）；ONNX 导出（7.4 MB，内嵌 4,239 字符词表）；PyTorch↔ORT 最大差 5.6e-05；C++ 引擎真实 8 页端到端（271 节点）→ **项目首个 `benchmark_verified`**；`docs/models/MODEL_PROVENANCE.json` + `docs/models/MODEL_CARD.md`（权重 `weights_not_cleared`，不公开发布）；门禁 `official_dataset_human_labels` 真值状态扩展。
 - **Linux CPU 性能基准**：`tools/benchmark_linux_cpu.py` 实测（8 页 × 3 重复）：ORT 1/2/4 线程中位 14.23/9.88/9.37 s，峰值 RSS 508–555 MB（4 线程推荐）。
 - **门禁汇总**：artifact 10 / runtime 9 / benchmark 1 / deployment_ready 0 / production 0 / experimental 3（共 11）。
 
@@ -91,7 +97,7 @@
 - **分语言评估**：`evaluate()` 输出按 script 分组（zh/en/mixed/symbols）的样本数/CER/字符数。
 - **真实数据预训练**：`stage4_gnt11_pretrain_svtrlite`（8 epoch × 30,000，24 万曝光）：val CER 0.7808；官方 GNT test（234,228 字符/60 独立书写者）CER 0.802、单字符完全匹配 19.8%（zh 0.8098 / en 0.6761 / symbols 0.5968）。首轮 8 万曝光失败（CER 0.9989）确因为欠训练，已记录。
 - **两阶段微调**：`stage4_hwdb2all_from_gnt_svtrlite` 从预训练 checkpoint 初始化（进行中，与从零对照）。
-- **文档**：`STAGE4_REPORT.md` 骨架（迭代 76–84 汇总与 §14 完成标准对照）、`MODEL_EVALUATION.md`/`TRAINING_EXPERIMENTS.md` 回填实测。
+- **文档**：`docs/stages/STAGE4_REPORT.md` 骨架（迭代 76–84 汇总与 §14 完成标准对照）、`docs/models/MODEL_EVALUATION.md`/`docs/models/TRAINING_EXPERIMENTS.md` 回填实测。
 
 ### Added (第四阶段 · 迭代 83)
 
@@ -106,7 +112,7 @@
 ### Added (第四阶段 · 迭代 82)
 
 - **完整 HWDB2.x 数据合并**：HWDB2.2 转换完成（train 10,226 行 / test 2,541 行）；`tools/merge_manifests.py` 合并 2.0–2.2：训练 39,072 行、测试 9,838 行（约 126.1 万字符）；词表重建为 **2,919 类**（观测 2,697 不同字符，1,482→2,919）；合并划分 train/val/test = **35,131 / 3,941 / 9,838**（734/82/203 书写者，泄漏审计通过）。
-- **训练采样与溯源**：`TrainConfig.samples_per_epoch`（每轮无放回随机采样，便于大训练集预算内多轮覆盖）；`tools/build_model_provenance.py`（生成 `MODEL_PROVENANCE.json`/`MODEL_CARD.md`：commit、checkpoint/ONNX/数据划分/词表哈希、指标、许可审查、状态）；真实训练配置 `stage4_hwdb2all_svtrlite.json`（svtr_lite，10 epoch × 12,000 样本，48×480）。
+- **训练采样与溯源**：`TrainConfig.samples_per_epoch`（每轮无放回随机采样，便于大训练集预算内多轮覆盖）；`tools/build_model_provenance.py`（生成 `docs/models/MODEL_PROVENANCE.json`/`docs/models/MODEL_CARD.md`：commit、checkpoint/ONNX/数据划分/词表哈希、指标、许可审查、状态）；真实训练配置 `stage4_hwdb2all_svtrlite.json`（svtr_lite，10 epoch × 12,000 样本，48×480）。
 - **CI 修复**：Core CI #57 的 Python 测试失败因缺少 PyYAML → `core-ci.yml`/`python-tools.yml` 安装 `pyyaml`。
 - **测试**：Python 101 项、训练 13 项通过。
 
@@ -115,12 +121,12 @@
 - **轻量 SVTR 变体 `svtr_lite`**：`training/models/svtr.py::SvtrLiteCtc`（两 stride-2 stem；979,692 参数，T=120@48×320；同配置批耗时 0.39 s vs svtr 1.76 s@48×480/batch32）。
 - **合成数据 4 架构同协议对照（10 epoch 从零）**：`crnn` seen 0.9972 / `transformer_ctc` 0.7913 / `svtr` 0.2595 / `svtr_lite` **0.1660**（unseen 0.4872 / print 0.6529；耗时 452/523/840/316 s）；配置 `training/configs/recognition/stage4_synth10_*.json`。
 - **真实数据转换**：HWDB2.0 全量（train 15,296 行 / test 3,865 行）+ HWDB2.1（train 13,550 / test 3,432 行）已转换；词表重建为 1,482 类；HWDB2.0 书写者隔离划分 train/val/test = 13,747/1,549/3,865（302/34/83 writers，无泄漏）；`downloaded.yaml` 记录官方 zip 字节数与 SHA-256。
-- **文档**：`TRAINING_EXPERIMENTS.md`、`MODEL_EVALUATION.md`、`CHARACTER_INVENTORY.md` 更新。
+- **文档**：`docs/models/TRAINING_EXPERIMENTS.md`、`docs/models/MODEL_EVALUATION.md`、`docs/datasets/CHARACTER_INVENTORY.md` 更新。
 
 ### Added (第四阶段 · 迭代 80)
 
 - **训练/导出/评估适配新架构与词表**：`export_onnx.py` 按 checkpoint 的 `arch/num_classes/charset_path` 导出（元数据含 `character/arch/num_classes/charset_version`），SVTR 与 Transformer-CTC 冒烟导出并在 ORT 运行通过；`verify_export.py`、`evaluate_onnx.py` 支持新架构与统一清单/词表（`--unified-dir/--charset`）。
-- **评估与诊断工具**：`tools/formula_eval.py`（公式 CER/完全匹配/空预测率/LaTeX 结构解析检查）、`tools/datasets/online_stroke.py`（DCOH JSON 轨迹解析，明确不作离线训练）、`tools/ort_profile_summary.py`（ORT profile JSON 按类别/provider/算子汇总）；`MODEL_EVALUATION.md`（统一指标口径：CER/行完全匹配/未知字符率/WER 分词规则 `wer-convention-v1`/分项指标）。
+- **评估与诊断工具**：`tools/formula_eval.py`（公式 CER/完全匹配/空预测率/LaTeX 结构解析检查）、`tools/datasets/online_stroke.py`（DCOH JSON 轨迹解析，明确不作离线训练）、`tools/ort_profile_summary.py`（ORT profile JSON 按类别/provider/算子汇总）；`docs/models/MODEL_EVALUATION.md`（统一指标口径：CER/行完全匹配/未知字符率/WER 分词规则 `wer-convention-v1`/分项指标）。
 - **CLI**：`recognize` 新增 `--threads N`（检测/识别 session 线程数）并补齐识别器 `--ort-log-level/--ort-profile` 透传。
 - **测试**：Python 100 项通过。
 
@@ -128,26 +134,26 @@
 
 - **CASIA 真实数据转换**：`tools/convert_casia.py`（dgrl→文本行 PNG+统一 JSONL；gnt→孤立字符 PNG+JSONL；garbage/空标签显式计数不静默丢弃）；已在真实 `HWDB2.0 Test` 上运行：415 页 / 4,137 行 → 3,865 行（排除 272 garbage 行）、99,763 字符、1,172 类、173 MB 图像（17.4 s）。
 - **统一格式训练链路**：`training/datasets/classroom_dataset.py`（版本化词表编码、未知字符显式报错、统一清单数据集、行宽上限）；训练器/评估器支持 `unified_manifest` + `charset_path`（`--unified-manifest/--charset/--line-max-width`），动态类别数/索引解码；`tools/datasets/make_splits.py`（官方 test 不变，train 按书写者划分 train/val 并做泄漏审计）。
-- **字符词表审计**：`tools/char_inventory.py` + `CHARACTER_INVENTORY.md`（合成+真实 Test 语料：1,204 个不同字符；`classroom_notes@1.0` 词表 1,441 类 = 基线 218 + 符号组 + 真实语料新字符；未知字符不丢弃/不换空格并统计）；真实 DGRL 解析修正（实际格式头 `DGR` 填充 + ASCII 标签 NUL 填充）。
+- **字符词表审计**：`tools/char_inventory.py` + `docs/datasets/CHARACTER_INVENTORY.md`（合成+真实 Test 语料：1,204 个不同字符；`classroom_notes@1.0` 词表 1,441 类 = 基线 218 + 符号组 + 真实语料新字符；未知字符不丢弃/不换空格并统计）；真实 DGRL 解析修正（实际格式头 `DGR` 填充 + ASCII 标签 NUL 填充）。
 - **测试**：Python 93 项、训练 13 项通过。
 
 ### Added (第四阶段 · 迭代 78)
 
 - **候选识别架构**：`training/models/svtr.py`（简化 SVTR 风格：depthwise 局部卷积 + 全局上下文门控 + 通道 MLP；参数量 999,052；T=240）与 `training/models/transformer_ctc.py`（CNN stem + 2 层 Transformer Encoder + CTC；参数量 1,364,764；T=80）；`build_model(arch)` 工厂；`--arch`。
 - **断点恢复**：`TrainConfig.resume_checkpoint` / `--resume-checkpoint`，checkpoint 保存 model/optimizer/scheduler/epoch/best/patience，从 epoch+1 续训至目标 epochs 并校验架构一致；`evaluate_recognition.py` 自动按 checkpoint `arch` 构建模型。
-- **文档与测试**：`TRAINING_EXPERIMENTS.md`；训练单测 12 项（新增架构前向/参数量与 resume/架构不匹配测试）。
+- **文档与测试**：`docs/models/TRAINING_EXPERIMENTS.md`；训练单测 12 项（新增架构前向/参数量与 resume/架构不匹配测试）。
 
 ### Added (第四阶段 · 迭代 77)
 
 - **数据许可注册表**：`datasets/registry/licenses.yaml`（5 个许可：CASIA-HWDB / SCUT-EPT / IAM / CASIA-onDo / DCOH-120K，含学术/商业/再分发/权重发布/申请要求/引用）；`datasets/registry/datasets.yaml`（9 个数据集：CASIA-HWDB1.1/1.2/2.0/2.1/2.2、SCUT-EPT、IAM、CASIA-onDo、DCOH-120K，官方 URL、文件大小、统计与访问方式）。
 - **数据集管理器**：`tools/dataset_manager.py`（validate / list / fetch / unpack）：许可门禁（需申请数据集自动下载一律拒绝；学术直连需 `--academic-research` 确认）、官方源断点续传下载、字节数与 SHA-256 校验、状态写入 `datasets/registry/downloaded.yaml`、zip 安全解压；所有原始/转换数据 gitignored。
 - **格式解析与隔离**：`tools/datasets/gnt.py`（CASIA-HWDB1.x）、`tools/datasets/dgrl.py`（CASIA-HWDB2.x 页面/行）、`tools/datasets/schema.py`（统一 16 字段样本）、`tools/datasets/splits.py`（书写者重叠/重复页/重复文本/重复图像泄漏审计）。
-- **文档**：`DATASET_AUDIT.md`（逐数据集官方来源/条款/文件大小/可达性与接入决定；CASIA-HWDB 官方直链可达，正后台下载 HWDB2.0–2.2 与 HWDB1.1 约 4.63 GB；SCUT-EPT/IAM/onDo/DCOH 需申请，记录阻塞）、`DATA_LICENSES.md`、`NOTICE`。
+- **文档**：`docs/datasets/DATASET_AUDIT.md`（逐数据集官方来源/条款/文件大小/可达性与接入决定；CASIA-HWDB 官方直链可达，正后台下载 HWDB2.0–2.2 与 HWDB1.1 约 4.63 GB；SCUT-EPT/IAM/onDo/DCOH 需申请，记录阻塞）、`docs/datasets/DATA_LICENSES.md`、`NOTICE`。
 - **测试**：新增 14 项 Python 单测（87 项通过）。
 
 ### Added (第四阶段 · 迭代 76)
 
-- **第四阶段启动审计**：`LINUX_ENVIRONMENT_REPORT.md`（环境实测）、`LINUX_TEST_REPORT.md`（Linux 基线复测：C++ 97 / Python 73 / 训练 10 / .NET 12 组通过）、`STAGE4_PLAN.md`（可立即执行项与外部阻塞项清单）。
+- **第四阶段启动审计**：`docs/stages/LINUX_ENVIRONMENT_REPORT.md`（环境实测）、`docs/stages/LINUX_TEST_REPORT.md`（Linux 基线复测：C++ 97 / Python 73 / 训练 10 / .NET 12 组通过）、`docs/stages/STAGE4_PLAN.md`（可立即执行项与外部阻塞项清单）。
 - **许可证**：`LICENSE` 更新为 gnu.org 官方 AGPL-3.0 原文（仅修正 3 处 http→https 差异，内容一致）。
 - **修复**：Windows CI 自迭代 66 起 `Build C++ engine` 失败（MSVC 未定义 `M_PI`）——公式识别器改用本地 `constexpr double kPi` 并补 `<cstddef>`。
 
@@ -157,16 +163,16 @@
 
 ### Docs (第三阶段 · 迭代 75)
 
-- 新增 `STAGE3_REPORT.md`：迭代 61–75 汇总、测试与实测数据、12 条结束条件对照、阻塞项与复现命令。
+- 新增 `docs/stages/STAGE3_REPORT.md`：迭代 61–75 汇总、测试与实测数据、12 条结束条件对照、阻塞项与复现命令。
 
 ### Added (第三阶段 · 迭代 74)
 
 - **ORT 诊断开关**：`OnnxSessionConfig.log_severity_level`（`SetSessionLogSeverityLevel`）与 `profile_prefix`（`EnableProfiling`，析构时 `SessionEndProfiling` 写出剖析 JSON）；透传至检测/识别引擎配置（`OnnxDetectorConfig`/`OnnxRecognitionConfig`）；CLI `recognize --ort-log-level N`、`--ort-profile <prefix>`。
-- **测试**：env-gated 测试验证启用 profiling 后会话结束时生成 profile 文件，97 项 C++ 测试；`WINDOWS_GPU_BACKENDS.md` 增加诊断章节。
+- **测试**：env-gated 测试验证启用 profiling 后会话结束时生成 profile 文件，97 项 C++ 测试；`docs/platforms/WINDOWS_GPU_BACKENDS.md` 增加诊断章节。
 
 ### Docs (第三阶段 · 迭代 73)
 
-- 全量同步 `README.md`、`PROJECT_STATUS.md`（实测数据、阻塞项、下一步与任务 0-11 进度表）、`docs/USER_GUIDE.md`（C++ 公式命令、多页并发/GPU、PDF 图片块与 OTF 回退）到迭代 72 的实际代码与测试计数。
+- 全量同步 `README.md`、`docs/status/PROJECT_STATUS.md`（实测数据、阻塞项、下一步与任务 0-11 进度表）、`docs/USER_GUIDE.md`（C++ 公式命令、多页并发/GPU、PDF 图片块与 OTF 回退）到迭代 72 的实际代码与测试计数。
 
 ### Added (第三阶段 · 迭代 72)
 
@@ -177,7 +183,7 @@
 ### Added (第三阶段 · 迭代 71)
 
 - **域平衡混合采样**：`TrainConfig.mixed_train_splits`（`build_train_loader`：ConcatDataset + 等期望份额 WeightedRandomSampler，epoch 长度 = 主 split）+ `--mix-splits` CLI + 单测。
-- **实验 6**：`finetune_handwriting_balanced_v1`（印刷/手写等比例混合）——`val_hand_seen` CER 0.0799、`val_hand_unseen` 0.4188、`val_print` **0.0005**（对照单域微调 0.0663 / 0.4177 / 0.3072）：印刷域遗忘基本消除，跨书写者泛化无改善；记录于 `MODEL_EXPERIMENT_LOG.md` 与 `training/experiments/eval_finetune_handwriting_balanced_v1.json`。
+- **实验 6**：`finetune_handwriting_balanced_v1`（印刷/手写等比例混合）——`val_hand_seen` CER 0.0799、`val_hand_unseen` 0.4188、`val_print` **0.0005**（对照单域微调 0.0663 / 0.4177 / 0.3072）：印刷域遗忘基本消除，跨书写者泛化无改善；记录于 `docs/models/MODEL_EXPERIMENT_LOG.md` 与 `training/experiments/eval_finetune_handwriting_balanced_v1.json`。
 
 ### Fixed (第三阶段 · 迭代 70)
 
@@ -215,7 +221,7 @@
 
 ### Added (第三阶段 · 迭代 64)
 
-- **模型生产门禁**：`tools/model_gate.py`（许可证/文件哈希门禁、`artifact_verified → runtime_verified → benchmark_verified → deployment_ready → production` 与 `experimental` 判定、7 项 deployment 条件、证据模板生成）；证据目录 `ml/models/gate_evidence/`；生成 `ml/models/model_gate_report.json` 与 `MODEL_GATE_REPORT.md`。
+- **模型生产门禁**：`tools/model_gate.py`（许可证/文件哈希门禁、`artifact_verified → runtime_verified → benchmark_verified → deployment_ready → production` 与 `experimental` 判定、7 项 deployment 条件、证据模板生成）；证据目录 `ml/models/gate_evidence/`；生成 `ml/models/model_gate_report.json` 与 `docs/models/MODEL_GATE_REPORT.md`。
 - **证据约束**：`user_provided_unverified` / `pseudo_label` / `verified_synthetic` 不得计入 `benchmark_verified`；`handwriting-zh-specialized` 无文件/许可证；公式模型仅 Python 工具链验证不计 C++ runtime。
 - **当前门禁结果**：artifact 9 / runtime 8 / benchmark 0 / deployment_ready 0 / production 0 / experimental 2。
 
@@ -235,7 +241,7 @@
 - **错误传播**：`ITextDetector::detect_checked()` 返回调用级 `DetectResult`（含本次错误）；检测运行时失败抛 `text detection failed`，整页所有区域识别失败抛 `text recognition failed`，部分失败计入 `PipelineStats::primary_failures`；移除 `OnnxTextDetector` 共享 `last_error_`，多页并发无数据竞争。
 - **DirectML 版本门禁与 WinML**：追加 provider 前读取 `DirectML.dll` 版本（未加载时先加载），`<1.13` 拒绝并提示（外部实测 1.15.4 可用、系统 1.8.0 失败）；新增 `WinML` provider 枚举与探测（代码路径，未实测）。
 - **多页并发**：`pipeline::process_pages()` 有界线程池（输出顺序与输入一致、首个异常传播）+ CLI `--page-threads N`（默认 1）；真实 8 页 CPU 实测 1/2/4 线程 10.54/11.81/8.96 s、583/972/1755 MB，文本完全一致。
-- **Windows GPU 外部实测资料**：入仓 `WINDOWS_GPU_TEST_REPORT.md`、`benchmarks/results/windows_gpu.json`、`windows_gpu_script_sample.json`（报告与路径已脱敏）；`WINDOWS_GPU_BACKENDS.md` 增补外部实测结果、DirectML 门禁与未完成项。
+- **Windows GPU 外部实测资料**：入仓 `docs/platforms/WINDOWS_GPU_TEST_REPORT.md`、`benchmarks/results/windows_gpu.json`、`windows_gpu_script_sample.json`（报告与路径已脱敏）；`docs/platforms/WINDOWS_GPU_BACKENDS.md` 增补外部实测结果、DirectML 门禁与未完成项。
 
 ### Added (P7)
 
@@ -259,14 +265,14 @@
 
 - **批量识别**：`recognize_batch` 接口与 ONNX 实现，管线两阶段（先批量识别再级联/语言路由），CLI `--batch-size`（默认 1）。
 - **模型预热**：session 创建后一次哑推理。
-- **文档/脚本**：`WINDOWS_GPU_BACKENDS.md`、`scripts/run_windows_benchmark.ps1`。
+- **文档/脚本**：`docs/platforms/WINDOWS_GPU_BACKENDS.md`、`scripts/run_windows_benchmark.ps1`。
 
 ### Added (P2)
 
 - **训练工程**：`training/`（合成数据集构建与按书写者隔离、CTC-CRNN 模型、训练/微调/评估/导出/量化脚本、预标注与人工复核工具、9 项单测）。
 - **真实微调实验**：印刷域预训练 → 手写风格域微调 → 冻结对照；导出 ONNX 并通过 Python/ORT/C++ 一致性验证；动态 INT8 量化评估（不采用）。
 - **模型注册表**：新增 `ocrpro-ctc-crnn-synthetic`（`status=experimental`、`local_only`）。
-- **文档**：`DEEP_LEARNING_TRAINING.md`、`MODEL_EXPERIMENT_LOG.md`、`NEURAL_NETWORK_STRATEGY.md`。
+- **文档**：`docs/architecture/DEEP_LEARNING_TRAINING.md`、`docs/models/MODEL_EXPERIMENT_LOG.md`、`docs/architecture/NEURAL_NETWORK_STRATEGY.md`。
 
 ### Added (P1)
 
@@ -278,7 +284,7 @@
 
 - **GPU Backend Manager**：`ExecutionProvider`（cpu/cuda/tensorrt/openvino/dml/xnnpack/nnapi）探测、追加、显式 CPU 回退与真实后端记录；`OnnxSession::active_provider()` / `provider_fallback_reason()`；CLI `ocrpro_cli backends`、`recognize --provider <p> [--no-cpu-fallback]`；C ABI `ocrpro_engine_create_onnx_ex`。
 - **ODM 1.1.0**：新增 `engine_info`（detector_id / recognizer_id / backend / provider / fallback_reason），1.0.x 文档读入自动迁移；识别节点 `backend` 记录 `onnxruntime:<provider>`。
-- **审计**：`STAGE2_AUDIT.md`（第二阶段 P0 真实调用路径与现状清单）。
+- **审计**：`docs/stages/STAGE2_AUDIT.md`（第二阶段 P0 真实调用路径与现状清单）。
 
 ### Changed
 

@@ -65,7 +65,7 @@ def export(checkpoint: Path, out_path: Path, model_id: str, opset: int = 17) -> 
     meta["arch"] = arch
     meta["num_classes"] = str(num_classes)
     meta["charset_version"] = str(charset_version)
-    meta["trained_by"] = "OCRPro training/ (stage 4; see MODEL_CARD.md / TRAINING_EXPERIMENTS.md)"
+    meta["trained_by"] = "OCRPro training/ (stage 4; see docs/models/MODEL_CARD.md / docs/models/TRAINING_EXPERIMENTS.md)"
     del graph.metadata_props[:]
     for key, value in meta.items():
         entry = graph.metadata_props.add()

@@ -197,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--predictions", nargs="+", required=True)
     parser.add_argument("--manifests", nargs="*", default=[])
     parser.add_argument("--out-json", default="benchmarks/results/error_analysis_stage5.json")
-    parser.add_argument("--out-md", default="ERROR_ANALYSIS_REPORT.md")
+    parser.add_argument("--out-md", default="docs/evaluation/ERROR_ANALYSIS_REPORT.md")
     args = parser.parse_args(argv)
     rows: list[dict] = []
     for path in args.predictions:

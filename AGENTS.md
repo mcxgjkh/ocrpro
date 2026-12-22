@@ -4,10 +4,10 @@
 
 ## 每次迭代前必须读取
 
-1. `PROJECT_STATUS.md`：当前阶段、已验证/未验证边界。
-2. `TODO.md`：按 P0 → P1 → P2 选最高优先级且可执行的任务。
-3. `KNOWN_ISSUES.md`：避免把已知限制误报为已完成。
-4. `AI_ITERATION_LOG.md` 最后几条：避免重复劳动。
+1. `docs/status/PROJECT_STATUS.md`：当前阶段、已验证/未验证边界。
+2. `docs/status/TODO.md`：按 P0 → P1 → P2 选最高优先级且可执行的任务。
+3. `docs/status/KNOWN_ISSUES.md`：避免把已知限制误报为已完成。
+4. `docs/status/AI_ITERATION_LOG.md` 最后几条：避免重复劳动。
 
 ## 迭代流程（对应规划 14.3）
 
@@ -16,7 +16,7 @@
 3. 修改导出/图像/版面时，额外运行基准与导出校验：
    `scripts/run_ocr_benchmark.sh`、`tools/validate_exports.py`。
 4. 通过后提交一个独立 commit（message 说明改了什么、验证结果）。
-5. 更新 `AI_ITERATION_LOG.md`、`CHANGELOG.md`、`PROJECT_STATUS.md`、`TODO.md`。
+5. 更新 `docs/status/AI_ITERATION_LOG.md`、`CHANGELOG.md`、`docs/status/PROJECT_STATUS.md`、`docs/status/TODO.md`。
 6. 若环境缺少工具（Android SDK、Windows、模型文件等），**如实记录为未验证**，不得声称构建/测试通过。
 
 ## 硬性红线

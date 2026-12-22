@@ -7,7 +7,7 @@ contains {writer, label, points}; each point is a 7-value list
 NOTE: online trajectory data (DCOH-120K, CASIA-OLHWDB / CASIA-onDo) is NOT
 offline page image data and must never be mixed into the offline OCR training
 set. This parser exists for trajectory studies and schema tests only; the
-datasets are blocked on manual application/registration (see DATASET_AUDIT.md).
+datasets are blocked on manual application/registration (see docs/datasets/DATASET_AUDIT.md).
 """
 
 from __future__ import annotations

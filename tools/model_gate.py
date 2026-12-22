@@ -36,7 +36,7 @@ DEFAULT_REGISTRY = ROOT / "ml" / "models" / "model_registry.json"
 DEFAULT_MODELS_ROOT = ROOT / "OCRProData" / "Models"
 DEFAULT_EVIDENCE_DIR = ROOT / "ml" / "models" / "gate_evidence"
 DEFAULT_OUT_JSON = ROOT / "ml" / "models" / "model_gate_report.json"
-DEFAULT_OUT_MD = ROOT / "MODEL_GATE_REPORT.md"
+DEFAULT_OUT_MD = ROOT / "docs" / "models" / "MODEL_GATE_REPORT.md"
 
 VOCABULARY = [
     "artifact_verified",

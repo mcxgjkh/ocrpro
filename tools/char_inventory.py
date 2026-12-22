@@ -190,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--converted-manifests", nargs="*", default=[],
                         help="converted JSONL manifests (lines/chars) whose text fields join the corpus")
     parser.add_argument("--out", default=str(ROOT / "training" / "datasets" / "char_sets" / "classroom_notes_v1.json"))
-    parser.add_argument("--report", default=str(ROOT / "CHARACTER_INVENTORY.md"))
+    parser.add_argument("--report", default=str(ROOT / "docs" / "datasets" / "CHARACTER_INVENTORY.md"))
     args = parser.parse_args(argv)
 
     texts: list[str] = []

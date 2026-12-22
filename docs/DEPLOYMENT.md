@@ -23,7 +23,7 @@ scripts\package_windows.ps1         # 打包为可分发 zip（含运行时与�
 scripts\run_windows_benchmark.ps1 -Cli build\Release\ocrpro_cli.exe -Det <det> -Rec <rec> -Images <pages...> -Providers cpu,cuda
 ```
 
-GPU 后端验证步骤见 `WINDOWS_GPU_BACKENDS.md`。**在真实 GPU 上必须用 `--no-cpu-fallback` 复测并记录 `engine_info.provider`。**
+GPU 后端验证步骤见 `platforms/WINDOWS_GPU_BACKENDS.md`。**在真实 GPU 上必须用 `--no-cpu-fallback` 复测并记录 `engine_info.provider`。**
 
 ## 3. Android
 
@@ -54,6 +54,6 @@ scripts/rollback.sh --apply <ref>  # 显式回滚（工作区脏时拒绝）
 
 - [ ] `LICENSES.md` 中所有模型 `license_checked=true`。
 - [ ] 目标模型状态为 `deployment_ready`（当前**没有模型满足**，缺人工核实标注）。
-- [ ] Windows/Android 目标设备实测报告写入 `WINDOWS_BENCHMARK.md` / `ANDROID_BENCHMARK.md`。
+- [ ] Windows/Android 目标设备实测报告写入 `platforms/WINDOWS_BENCHMARK.md` / `platforms/ANDROID_BENCHMARK.md`。
 - [ ] 导出验收：`tools/validate_exports.py`、`tools/validate_odm.py`。
 - [ ] 隐私：确认没有样本或笔记正文进入日志与仓库（`docs/PRIVACY.md`）。

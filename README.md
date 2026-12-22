@@ -4,12 +4,12 @@
 
 > **当前状态（v0.7.0-dev，2026-12-22，第七阶段不需真机部分完成 / 迭代 106）**：
 > - **自研手写模型已在双端可用**：自研中文手写 `stage4-hwdb2all-svtrlite@0.2.1`（HWDB2.x test CER 0.2928）与英文手写 `stage5-iam-en-svtrlite@0.1.0`（IAM 锁定 test CER 0.374）。Android 模型页支持「离线安装（APK 内置）」、在线下载、本机导入和设为当前识别模型；Windows 安装包直接内置 PP-OCRv6 tiny 通用模型与两个自研手写模型，工具栏「模型」按钮在 通用 / 中文手写 / 英文手写 间切换。权重不提交进仓库，仅随 CI 构建产物分发（仅限个人研究，见下）。
-> - **测试与工程**：Android JVM/Robolectric 测试 14 项（模型页渲染、内置模型离线安装校验、模型选择、崩溃日志），C++ 97、Python 工具 107、训练 17、.NET 12 组全通过；版本 0.7.0；双端本地崩溃日志（不上传）；Android **固定个人签名**（debug/release 同签名，可覆盖升级）；Windows CI 产出 `ocrpro-windows-x64` zip；真机/桌面实测操作见 [STAGE7_DEVICE_GUIDE.md](STAGE7_DEVICE_GUIDE.md)，完整记录见 [STAGE7_REPORT.md](STAGE7_REPORT.md)。
+> - **测试与工程**：Android JVM/Robolectric 测试 14 项（模型页渲染、内置模型离线安装校验、模型选择、崩溃日志），C++ 97、Python 工具 107、训练 17、.NET 12 组全通过；版本 0.7.0；双端本地崩溃日志（不上传）；Android **固定个人签名**（debug/release 同签名，可覆盖升级）；Windows CI 产出 `ocrpro-windows-x64` zip；真机/桌面实测操作见 [STAGE7_DEVICE_GUIDE.md](docs/stages/STAGE7_DEVICE_GUIDE.md)，完整记录见 [STAGE7_REPORT.md](docs/stages/STAGE7_REPORT.md)。
 > - **仍未执行（需真实环境）**：Android 真机实测、Windows 桌面实测、真实笔记人工核实、商店/公开签名；无伪造数据。
 >
-> 第六阶段（v0.6.0-dev，2026-12-20，迭代 101）：Android Graphite Editorial 全页面重设计、三问题修复（LazyRow 多页、返回栈、SAF 导出）；Windows 三栏编辑器；详见 [STAGE6_REPORT.md](STAGE6_REPORT.md)。
+> 第六阶段（v0.6.0-dev，2026-12-20，迭代 101）：Android Graphite Editorial 全页面重设计、三问题修复（LazyRow 多页、返回栈、SAF 导出）；Windows 三栏编辑器；详见 [STAGE6_REPORT.md](docs/stages/STAGE6_REPORT.md)。
 >
-> **第六阶段状态（v0.6.0-dev，2026-12-20，迭代 101）**：应用层全面重设计——Android 按 **Graphite Editorial** 设计系统（深/浅主题、SmoothCornerShape 连续曲率圆角、Source Serif 4 品牌字标）重写全部 12 个页面与统一导航栈；修复用户真机反馈的三个问题（多页导航 LazyRow + 稳定 pageId + 总览、统一返回+自动保存、SAF 导出 content:// 打开/分享）；识别任务页逐页进度；模型中心真实下载进度；设置五组。Windows 端重做为**三栏专业桌面编辑器**（左文档+搜索 / 中可缩放原图预览 / 右当前页文本编辑，可拖分隔条、响应式三档、浅/深主题、快捷键、三种导出）。模型/训练/引擎/许可保持第五阶段冻结状态（中文 test CER 0.2928、英文 0.374，`benchmark_verified`×2，`weights_not_cleared`）。**Android CI（含新增单测）与 Windows CI 构建全绿**；真机多尺寸截图与 Windows 桌面运行验收因无设备阻塞（如实记录于 `ANDROID_DEVICE_ACCEPTANCE.md` / `WINDOWS_DEVICE_ACCEPTANCE.md`）。详见 [STAGE6_REPORT.md](STAGE6_REPORT.md)。
+> **第六阶段状态（v0.6.0-dev，2026-12-20，迭代 101）**：应用层全面重设计——Android 按 **Graphite Editorial** 设计系统（深/浅主题、SmoothCornerShape 连续曲率圆角、Source Serif 4 品牌字标）重写全部 12 个页面与统一导航栈；修复用户真机反馈的三个问题（多页导航 LazyRow + 稳定 pageId + 总览、统一返回+自动保存、SAF 导出 content:// 打开/分享）；识别任务页逐页进度；模型中心真实下载进度；设置五组。Windows 端重做为**三栏专业桌面编辑器**（左文档+搜索 / 中可缩放原图预览 / 右当前页文本编辑，可拖分隔条、响应式三档、浅/深主题、快捷键、三种导出）。模型/训练/引擎/许可保持第五阶段冻结状态（中文 test CER 0.2928、英文 0.374，`benchmark_verified`×2，`weights_not_cleared`）。**Android CI（含新增单测）与 Windows CI 构建全绿**；真机多尺寸截图与 Windows 桌面运行验收因无设备阻塞（如实记录于 `docs/platforms/ANDROID_DEVICE_ACCEPTANCE.md` / `docs/platforms/WINDOWS_DEVICE_ACCEPTANCE.md`）。详见 [STAGE6_REPORT.md](docs/stages/STAGE6_REPORT.md)。
 
 ## 核心原则
 
@@ -50,7 +50,7 @@
   - `ocrpro-release-signed`：仅在仓库配置 `OCRPRO_KEYSTORE_BASE64` / `OCRPRO_KEYSTORE_PASSWORD` / `OCRPRO_KEY_ALIAS` / `OCRPRO_KEY_PASSWORD` secrets 时额外产出（切换为私有密钥，届时也只需再卸载一次）。
   - CI 构建时会自动把两个自研手写模型权重打包进 APK 的 `assets/bundled/`（约 28 MB），在模型页点「离线安装（APK 内置）」即可使用，无需联网。
 - **Windows**（Actions → 最新成功的 **Windows CI** → `ocrpro-windows-x64`）：解压即得 `OCRPro.App.exe` 及内置的 `Assets/BundledModels/`（PP-OCRv6 tiny + 自研中文/英文手写模型）。ONNX Runtime 动态库不随仓库分发，请把 `onnxruntime.dll` 放到 exe 同目录（`scripts/fetch_onnxruntime.ps1`）或设置 `OCRPRO_ONNXRUNTIME_LIB`。
-- 真机/桌面验收步骤、性能记录项与问题回传格式见 [STAGE7_DEVICE_GUIDE.md](STAGE7_DEVICE_GUIDE.md)。
+- 真机/桌面验收步骤、性能记录项与问题回传格式见 [STAGE7_DEVICE_GUIDE.md](docs/stages/STAGE7_DEVICE_GUIDE.md)。
 
 ## 模型与下载来源
 
@@ -84,7 +84,7 @@ Windows 核心测试（需先构建 `ocrpro.dll` 或使用 Linux 上的 `libocrp
 OCRPRO_LIBRARY_PATH=$PWD/build/libocrpro.so dotnet run --project apps/windows/tests/OCRPro.Core.Tests
 ```
 
-更多说明见 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)。
+更多说明见 [USER_GUIDE.md](docs/USER_GUIDE.md)。
 
 ## 仓库结构
 
@@ -101,35 +101,43 @@ OCRPro/
 ├── tools/         Python 评估、合成样本、导出校验、回归比较
 ├── testdata/      合成样本、参考标注、输出与报告目录
 ├── scripts/       构建/测试/基准/校验脚本（.sh + .ps1）
-├── docs/          使用说明、隐私说明、仓库元数据
-└── .github/       CI 工作流（core / windows / android / python-tools）
+├── docs/          文档中心（根目录仅保留 README/AGENTS/CHANGELOG/LICENSES）
+│   ├── stages/    各阶段计划/报告/审计、Linux 报告、STAGE7_DEVICE_GUIDE
+│   ├── status/    项目状态、已知问题、待办、交接、迭代日志、软回归日志
+│   ├── models/    模型卡/溯源/评估/门禁/许可审计/训练实验
+│   ├── datasets/  数据许可、数据集审计与调查、字符表清单
+│   ├── evaluation/ 识别/公式/版面/导出/错误分析评估报告
+│   ├── platforms/ Android/Windows 验收记录、基准、GPU 与规格
+│   ├── design/    Graphite Editorial 设计系统与 UI 规格
+│   └── architecture/ 架构、训练、网络策略、模型注册表
+└── .github/       CI 工作流（core / windows / android / python-tools / training）
 ```
 
 ## 关键文档
 
-- [架构说明](ARCHITECTURE.md)
-- [项目状态](PROJECT_STATUS.md) · [待办](TODO.md) · [已知问题](KNOWN_ISSUES.md)
-- [测试报告](TEST_REPORT.md) · [OCR 评估](OCR_EVALUATION.md)
-- [Windows 基准](WINDOWS_BENCHMARK.md) · [Android 基准](ANDROID_BENCHMARK.md)
-- [模型注册表](MODEL_REGISTRY.md) · [模型许可审计](MODEL_LICENSE_AUDIT.md) · [第三方许可证](LICENSES.md)
-- [第七阶段计划](STAGE7_PLAN.md) · [第七阶段报告](STAGE7_REPORT.md) · [真机/桌面验收指南](STAGE7_DEVICE_GUIDE.md)
-- [AI 迭代日志](AI_ITERATION_LOG.md) · [开发代理约定](AGENTS.md) · [变更日志](CHANGELOG.md)
+- [架构说明](docs/architecture/ARCHITECTURE.md)
+- [项目状态](docs/status/PROJECT_STATUS.md) · [待办](docs/status/TODO.md) · [已知问题](docs/status/KNOWN_ISSUES.md)
+- [测试报告](docs/status/TEST_REPORT.md) · [OCR 评估](docs/evaluation/OCR_EVALUATION.md)
+- [Windows 基准](docs/platforms/WINDOWS_BENCHMARK.md) · [Android 基准](docs/platforms/ANDROID_BENCHMARK.md)
+- [模型注册表](docs/architecture/MODEL_REGISTRY.md) · [模型许可审计](docs/models/MODEL_LICENSE_AUDIT.md) · [第三方许可证](LICENSES.md)
+- [第七阶段计划](docs/stages/STAGE7_PLAN.md) · [第七阶段报告](docs/stages/STAGE7_REPORT.md) · [真机/桌面验收指南](docs/stages/STAGE7_DEVICE_GUIDE.md)
+- [AI 迭代日志](docs/status/AI_ITERATION_LOG.md) · [开发代理约定](AGENTS.md) · [变更日志](CHANGELOG.md)
 - [使用说明](docs/USER_GUIDE.md) · [隐私说明](docs/PRIVACY.md)
 
 ## 许可证
 
-本项目代码以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-only）发布。第三方组件与测试依赖许可（nlohmann/json、stb、zlib、ONNX Runtime、AndroidX/Compose、Robolectric、JUnit、字体等）见 [third_party/README.md](third_party/README.md) 与 [LICENSES.md](LICENSES.md)。模型权重不随仓库分发；下载或内置分发范围见上方「模型与下载来源」，自研手写模型仅限个人研究使用，训练数据许可限制仍适用（见 [MODEL_LICENSE_AUDIT.md](MODEL_LICENSE_AUDIT.md)）。
+本项目代码以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-only）发布。第三方组件与测试依赖许可（nlohmann/json、stb、zlib、ONNX Runtime、AndroidX/Compose、Robolectric、JUnit、字体等）见 [third_party/README.md](third_party/README.md) 与 [LICENSES.md](LICENSES.md)。模型权重不随仓库分发；下载或内置分发范围见上方「模型与下载来源」，自研手写模型仅限个人研究使用，训练数据许可限制仍适用（见 [MODEL_LICENSE_AUDIT.md](docs/models/MODEL_LICENSE_AUDIT.md)）。
 
 
 ## 阶段性报告
 
-- 审核用阶段报告：[STAGE_REPORT.md](STAGE_REPORT.md)（规划总调度审核版，含 P0/P1 完成度、实测数据、未验证项与复现命令）。
+- 审核用阶段报告：[STAGE_REPORT.md](docs/stages/STAGE_REPORT.md)（规划总调度审核版，含 P0/P1 完成度、实测数据、未验证项与复现命令）。
 
 
 ## 第二阶段（神经网络与深度学习主线）
 
-- 现状审计：`STAGE2_AUDIT.md`；神经网络策略：`NEURAL_NETWORK_STRATEGY.md`。
-- 训练工程：`training/`（说明见 `DEEP_LEARNING_TRAINING.md`，实验记录见 `MODEL_EXPERIMENT_LOG.md`）。
-- Windows GPU 后端与验证步骤：`WINDOWS_GPU_BACKENDS.md`、`scripts/run_windows_benchmark.ps1`。
-- 自主迭代：`scripts/run_regression.sh`（样本回归）、`scripts/rollback.sh`（显式回滚）、`SOFTWARE_REGRESSION_LOG.md`。
+- 现状审计：`docs/stages/STAGE2_AUDIT.md`；神经网络策略：`docs/architecture/NEURAL_NETWORK_STRATEGY.md`。
+- 训练工程：`training/`（说明见 `docs/architecture/DEEP_LEARNING_TRAINING.md`，实验记录见 `docs/models/MODEL_EXPERIMENT_LOG.md`）。
+- Windows GPU 后端与验证步骤：`docs/platforms/WINDOWS_GPU_BACKENDS.md`、`scripts/run_windows_benchmark.ps1`。
+- 自主迭代：`scripts/run_regression.sh`（样本回归）、`scripts/rollback.sh`（显式回滚）、`docs/status/SOFTWARE_REGRESSION_LOG.md`。
 - 发布准备：`LICENSES.md`（第三方许可证清单）、`scripts/package_windows.ps1`（Windows 打包）、Windows CI zip 产物、Android 固定个人签名（`apps/android/keystore/ocrpro-personal.jks`，环境变量 `OCRPRO_KEYSTORE*` 可覆盖为私有密钥）。

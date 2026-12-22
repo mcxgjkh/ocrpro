@@ -63,7 +63,7 @@ class ITextDetector {
 
 /// Classical connected-components + line-grouping detector. It is fully offline,
 /// dependency free, and works reasonably for clean scanned notes; it is the baseline
-/// that ML detectors are compared against in OCR_EVALUATION.md.
+/// that ML detectors are compared against in docs/evaluation/OCR_EVALUATION.md.
 class ClassicalTextDetector : public ITextDetector {
  public:
   std::string id() const override { return "classical-cc-v1"; }

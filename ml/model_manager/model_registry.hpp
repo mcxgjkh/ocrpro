@@ -55,7 +55,7 @@ struct ModelDescriptor {
 /// otherwise a human-readable reason.
 std::string validate_descriptor(const ModelDescriptor& d);
 
-/// Load / save the model registry JSON (MODEL_REGISTRY.md is generated from it).
+/// Load / save the model registry JSON (docs/architecture/MODEL_REGISTRY.md is generated from it).
 class ModelRegistry {
  public:
   static ModelRegistry from_json(const std::string& json_text);
