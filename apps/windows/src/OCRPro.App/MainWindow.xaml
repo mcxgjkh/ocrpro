@@ -118,6 +118,13 @@
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
+                    <Button Style="{StaticResource Stage6ToolbarButton}" Click="OnModelToggle"
+                            ToolTipService.ToolTip="切换识别模型：通用 / 自研中文手写 / 自研英文手写">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE8D4;" FontSize="14" />
+                            <TextBlock Text="{x:Bind ViewModel.ModelModeLabel, Mode=OneWay}" FontSize="13" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="ThemeButton" Style="{StaticResource Stage6ToolbarButton}" Click="OnThemeToggle"
                             ToolTipService.ToolTip="切换浅色 / 深色主题">
                         <StackPanel Orientation="Horizontal" Spacing="6">

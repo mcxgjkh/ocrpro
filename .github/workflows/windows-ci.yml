@@ -42,6 +42,22 @@ jobs:
         run: |
           $env:OCRPRO_LIBRARY_PATH = "$PWD\build\Release\ocrpro.dll"
           dotnet run --project apps/windows/tests/OCRPro.Core.Tests/OCRPro.Core.Tests.csproj
+      - name: Bundle print + self-trained handwriting models into app assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ms = "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx"
+          $tiny = "apps/windows/src/OCRPro.App/Assets/BundledModels/General/ppocrv6-tiny-onnx/3.10.0"
+          $zh = "apps/windows/src/OCRPro.App/Assets/BundledModels/Custom/stage4-hwdb2all-svtrlite/0.2.1"
+          $en = "apps/windows/src/OCRPro.App/Assets/BundledModels/Custom/stage5-iam-en-svtrlite/0.1.0"
+          New-Item -ItemType Directory -Force -Path $tiny, $zh, $en | Out-Null
+          Invoke-WebRequest -Uri "$ms/PP-OCRv6/det/PP-OCRv6_det_tiny.onnx" -OutFile "$tiny/PP-OCRv6_det_tiny.onnx"
+          Invoke-WebRequest -Uri "$ms/PP-OCRv6/rec/PP-OCRv6_rec_tiny.onnx" -OutFile "$tiny/PP-OCRv6_rec_tiny.onnx"
+          $rel = "https://github.com/mcxgjkh/ocrpro/releases/download/personal-models-stage7"
+          Invoke-WebRequest -Uri "$rel/stage4-hwdb2all-svtrlite-0.2.1-rec.onnx" -OutFile "$zh/rec.onnx"
+          Invoke-WebRequest -Uri "$rel/stage4-hwdb2all-svtrlite-0.2.1-rec.onnx.data" -OutFile "$zh/rec.onnx.data"
+          Invoke-WebRequest -Uri "$rel/stage5-iam-en-svtrlite-0.1.0-rec.onnx" -OutFile "$en/rec.onnx"
+          Invoke-WebRequest -Uri "$rel/stage5-iam-en-svtrlite-0.1.0-rec.onnx.data" -OutFile "$en/rec.onnx.data"
       - name: Build WinUI 3 app
         run: dotnet build apps/windows/src/OCRPro.App/OCRPro.App.csproj -c Release -p:Platform=x64
       - name: Package Windows build (zip, no installer)
@@ -50,7 +66,16 @@ jobs:
           $exe = Get-ChildItem apps/windows/src/OCRPro.App/bin -Recurse -Filter OCRPro.App.exe |
             Where-Object { $_.FullName -like "*Release*" } | Select-Object -First 1
           if (-not $exe) { throw "OCRPro.App.exe not found under bin/Release" }
-          Compress-Archive -Path (Join-Path $exe.DirectoryName "*") -DestinationPath ocrpro-windows-x64.zip -Force
+          $stage = "pkg-windows"
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          Copy-Item -Path (Join-Path $exe.DirectoryName "*") -Destination $stage -Recurse -Force
+          $bundled = "apps/windows/src/OCRPro.App/Assets/BundledModels"
+          if (Test-Path $bundled) {
+            New-Item -ItemType Directory -Force -Path "$stage/Assets/BundledModels" | Out-Null
+            Copy-Item -Path "$bundled/*" -Destination "$stage/Assets/BundledModels" -Recurse -Force
+          }
+          Compress-Archive -Path "$stage/*" -DestinationPath ocrpro-windows-x64.zip -Force
       - name: Upload Windows package
         uses: actions/upload-artifact@v4
         with:

@@ -2,7 +2,12 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.7.0-dev，2026-12-21，第七阶段不需真机部分完成 / 迭代 104）**：第七阶段规划中不依赖真机的部分已全部完成——文档统一；自研中文手写 `stage4-hwdb2all-svtrlite@0.2.1` 与英文手写 `stage5-iam-en-svtrlite@0.1.0` 上架 Android 模型页（GitHub Release `personal-models-stage7` 下载或本机导入、设为当前识别模型、复用通用检测器，仅限个人研究）；Robolectric Compose 集成测试与 JVM 渲染截图（`docs/screenshots/stage7/`）；版本统一 0.7.0；双端本地崩溃日志；Windows CI 免安装 zip 产物与 Android CI 可选签名产物；`LICENSES.md` 更新；真机/桌面验收操作指南见 [STAGE7_DEVICE_GUIDE.md](STAGE7_DEVICE_GUIDE.md)，详情 [STAGE7_REPORT.md](STAGE7_REPORT.md)。真机实测未执行，无伪造数据。
+> **当前状态（v0.7.0-dev，2026-12-22，第七阶段不需真机部分完成 / 迭代 106）**：
+> - **自研手写模型已在双端可用**：自研中文手写 `stage4-hwdb2all-svtrlite@0.2.1`（HWDB2.x test CER 0.2928）与英文手写 `stage5-iam-en-svtrlite@0.1.0`（IAM 锁定 test CER 0.374）。Android 模型页支持「离线安装（APK 内置）」、在线下载、本机导入和设为当前识别模型；Windows 安装包直接内置 PP-OCRv6 tiny 通用模型与两个自研手写模型，工具栏「模型」按钮在 通用 / 中文手写 / 英文手写 间切换。权重不提交进仓库，仅随 CI 构建产物分发（仅限个人研究，见下）。
+> - **测试与工程**：Android JVM/Robolectric 测试 14 项（模型页渲染、内置模型离线安装校验、模型选择、崩溃日志），C++ 97、Python 工具 107、训练 17、.NET 12 组全通过；版本 0.7.0；双端本地崩溃日志（不上传）；Android **固定个人签名**（debug/release 同签名，可覆盖升级）；Windows CI 产出 `ocrpro-windows-x64` zip；真机/桌面实测操作见 [STAGE7_DEVICE_GUIDE.md](STAGE7_DEVICE_GUIDE.md)，完整记录见 [STAGE7_REPORT.md](STAGE7_REPORT.md)。
+> - **仍未执行（需真实环境）**：Android 真机实测、Windows 桌面实测、真实笔记人工核实、商店/公开签名；无伪造数据。
+>
+> 第六阶段（v0.6.0-dev，2026-12-20，迭代 101）：Android Graphite Editorial 全页面重设计、三问题修复（LazyRow 多页、返回栈、SAF 导出）；Windows 三栏编辑器；详见 [STAGE6_REPORT.md](STAGE6_REPORT.md)。
 >
 > **第六阶段状态（v0.6.0-dev，2026-12-20，迭代 101）**：应用层全面重设计——Android 按 **Graphite Editorial** 设计系统（深/浅主题、SmoothCornerShape 连续曲率圆角、Source Serif 4 品牌字标）重写全部 12 个页面与统一导航栈；修复用户真机反馈的三个问题（多页导航 LazyRow + 稳定 pageId + 总览、统一返回+自动保存、SAF 导出 content:// 打开/分享）；识别任务页逐页进度；模型中心真实下载进度；设置五组。Windows 端重做为**三栏专业桌面编辑器**（左文档+搜索 / 中可缩放原图预览 / 右当前页文本编辑，可拖分隔条、响应式三档、浅/深主题、快捷键、三种导出）。模型/训练/引擎/许可保持第五阶段冻结状态（中文 test CER 0.2928、英文 0.374，`benchmark_verified`×2，`weights_not_cleared`）。**Android CI（含新增单测）与 Windows CI 构建全绿**；真机多尺寸截图与 Windows 桌面运行验收因无设备阻塞（如实记录于 `ANDROID_DEVICE_ACCEPTANCE.md` / `WINDOWS_DEVICE_ACCEPTANCE.md`）。详见 [STAGE6_REPORT.md](STAGE6_REPORT.md)。
 
@@ -31,10 +36,34 @@
 | 模型管理 | 注册表（许可证门禁）、SHA-256 校验安装/激活/回滚、运行时探测、门禁报告 | ✅ C++ 单测 + `tools/model_gate.py` |
 | 导出 | 可编辑 DOCX（含裁剪图片块/OMML/布局帧）、文字版 PDF（含 Image 块裁剪图）、原稿保真可搜索 PDF、TrueType 子集嵌入 | ✅ C++ 单测 + pypdf/python-docx/validate_exports 校验 |
 | C ABI | `libocrpro`：文档读写/编辑/确认/撤销/重做/导出 + OCR 引擎 + PDF 文字层 + **公式识别/回填** | ✅ C++ 测试覆盖 |
-| Android | Kotlin + Compose **Graphite Editorial 重设计**（12 页 + 统一导航栈 + LazyRow 多页 + SAF 导出 + 逐页任务进度 + 真实模型进度）、JNI、Room/WorkManager、`FormulaService` | ✅ CI 构建+单测通过；真机复测待设备 |
-| Windows | .NET 6 核心库 + **WinUI 3 三栏桌面编辑器**（导航+搜索 / 可缩放预览 / 文本编辑、可拖分隔条、响应式、浅深主题、快捷键） | ✅ 核心 12 组测试通过、WinUI CI 构建通过；桌面运行验收待设备 |
+| Android | Kotlin + Compose **Graphite Editorial 重设计**（12 页 + 统一导航栈 + LazyRow 多页 + SAF 导出 + 逐页任务进度）、JNI、Room/WorkManager、`FormulaService`；**模型页含通用与自研手写模型**（APK 内置离线安装 / 在线下载 / 本机导入 / 设为当前模型）、本地崩溃日志、**固定个人签名** | ✅ CI 构建 + 14 项 JVM/Robolectric 测试通过；真机实测待用户 |
+| Windows | .NET 6 核心库 + **WinUI 3 三栏桌面编辑器**（导航+搜索 / 可缩放预览 / 文本编辑、可拖分隔条、响应式、浅深主题、快捷键）；安装包内置 PP-OCRv6 tiny 与自研中/英手写模型，工具栏「模型」切换；本地崩溃日志 | ✅ 核心 12 组测试通过、WinUI CI 构建并打包 zip；桌面运行验收待用户 |
 | 训练工程 | `training/`：多架构（CRNN/SVTR×2/Transformer）、断点恢复、域平衡混合、多清单混合、数据增强、ONNX 导出/评估 | ✅ 17 项训练单测 + 12 次真实实验（合成对照 + CASIA 两阶段 + IAM 英文） |
-| 工具 | 合成样本生成、CER/WER/语言分项评估、导出校验、回归比较、公式工具、基准、模型门禁、本地标注 | ✅ 101 项 Python 单测 |
+| 工具 | 合成样本生成、CER/WER/语言分项评估、导出校验、回归比较、公式工具、基准、模型门禁、本地标注、私有数据守卫 | ✅ 107 项 Python 单测 |
+
+## 获取安装包
+
+构建产物在 GitHub Actions 中生成（仓库不保存二进制）：
+
+- **Android**（Actions → 最新成功的 **Android CI** → Artifacts）：
+  - `ocrpro-apk`：`app-debug.apk` 与 `app-release.apk`，均由仓库内置的个人签名密钥 `apps/android/keystore/ocrpro-personal.jks` 签名（证书 SHA-256 `9ee27d4f92e71170604ed9be24a37ee0a4aaa9fed010f171d10d1eac7ca07d97`），两者签名一致，可直接覆盖安装；旧版不同签名的安装需最后卸载一次。
+  - `ocrpro-release-signed`：仅在仓库配置 `OCRPRO_KEYSTORE_BASE64` / `OCRPRO_KEYSTORE_PASSWORD` / `OCRPRO_KEY_ALIAS` / `OCRPRO_KEY_PASSWORD` secrets 时额外产出（切换为私有密钥，届时也只需再卸载一次）。
+  - CI 构建时会自动把两个自研手写模型权重打包进 APK 的 `assets/bundled/`（约 28 MB），在模型页点「离线安装（APK 内置）」即可使用，无需联网。
+- **Windows**（Actions → 最新成功的 **Windows CI** → `ocrpro-windows-x64`）：解压即得 `OCRPro.App.exe` 及内置的 `Assets/BundledModels/`（PP-OCRv6 tiny + 自研中文/英文手写模型）。ONNX Runtime 动态库不随仓库分发，请把 `onnxruntime.dll` 放到 exe 同目录（`scripts/fetch_onnxruntime.ps1`）或设置 `OCRPRO_ONNXRUNTIME_LIB`。
+- 真机/桌面验收步骤、性能记录项与问题回传格式见 [STAGE7_DEVICE_GUIDE.md](STAGE7_DEVICE_GUIDE.md)。
+
+## 模型与下载来源
+
+| 模型 | 下载来源 | 说明 |
+| --- | --- | --- |
+| PP-OCRv5 mobile/server、PP-OCRv6 tiny/small/medium | ModelScope 国内 CDN（`modelscope.cn` RapidAI/RapidOCR 官方仓） | Apache-2.0，注册表逐文件 SHA-256 校验 |
+| RapidOCR PP-OCRv4 | PyPI `rapidocr-onnxruntime` wheel | Apache-2.0，逐文件 SHA-256 校验 |
+| 版面 PP-DocLayoutV3 | ModelScope 国内 CDN | Apache-2.0 |
+| 公式 RapidLaTeXOCR | GitHub Releases（RapidAI/RapidLaTeXOCR） | MIT / PyPI 元数据 Apache-2.0（已注明） |
+| **自研中文手写** `stage4-hwdb2all-svtrlite` 0.2.1 | 本项目用 CASIA-HWDB 训练导出；托管于 GitHub Release `personal-models-stage7`，并内置进 CI 构建的 Android APK / Windows zip | 仅限项目作者个人研究使用；底层 CASIA-HWDB 学术协议未授权公开发布权重，可本地另存但不得再分发/商用 |
+| **自研英文手写** `stage5-iam-en-svtrlite` 0.1.0 | 本项目用 IAM（经 hf-mirror Teklia/IAM-line）训练导出；同上托管/内置 | 仅限个人研究；底层 IAM 非商业研究许可仍适用 |
+
+模型权重一律**不提交到 git 仓库**；自研模型在 Android 模型页也可「从本机导入模型文件」（`rec.onnx` + `rec.onnx.data`），识别时复用已安装/内置通用模型的检测器。
 
 ## 快速开始
 
@@ -82,13 +111,14 @@ OCRPro/
 - [项目状态](PROJECT_STATUS.md) · [待办](TODO.md) · [已知问题](KNOWN_ISSUES.md)
 - [测试报告](TEST_REPORT.md) · [OCR 评估](OCR_EVALUATION.md)
 - [Windows 基准](WINDOWS_BENCHMARK.md) · [Android 基准](ANDROID_BENCHMARK.md)
-- [模型注册表](MODEL_REGISTRY.md)
+- [模型注册表](MODEL_REGISTRY.md) · [模型许可审计](MODEL_LICENSE_AUDIT.md) · [第三方许可证](LICENSES.md)
+- [第七阶段计划](STAGE7_PLAN.md) · [第七阶段报告](STAGE7_REPORT.md) · [真机/桌面验收指南](STAGE7_DEVICE_GUIDE.md)
 - [AI 迭代日志](AI_ITERATION_LOG.md) · [开发代理约定](AGENTS.md) · [变更日志](CHANGELOG.md)
 - [使用说明](docs/USER_GUIDE.md) · [隐私说明](docs/PRIVACY.md)
 
 ## 许可证
 
-本项目以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-only）发布。第三方组件（nlohmann/json MIT、stb MIT/Public Domain、zlib zlib License）许可见 [third_party/README.md](third_party/README.md)。模型权重不随仓库分发，使用前必须单独核查其许可证（见 [MODEL_REGISTRY.md](MODEL_REGISTRY.md)）。
+本项目代码以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-only）发布。第三方组件与测试依赖许可（nlohmann/json、stb、zlib、ONNX Runtime、AndroidX/Compose、Robolectric、JUnit、字体等）见 [third_party/README.md](third_party/README.md) 与 [LICENSES.md](LICENSES.md)。模型权重不随仓库分发；下载或内置分发范围见上方「模型与下载来源」，自研手写模型仅限个人研究使用，训练数据许可限制仍适用（见 [MODEL_LICENSE_AUDIT.md](MODEL_LICENSE_AUDIT.md)）。
 
 
 ## 阶段性报告
@@ -102,4 +132,4 @@ OCRPro/
 - 训练工程：`training/`（说明见 `DEEP_LEARNING_TRAINING.md`，实验记录见 `MODEL_EXPERIMENT_LOG.md`）。
 - Windows GPU 后端与验证步骤：`WINDOWS_GPU_BACKENDS.md`、`scripts/run_windows_benchmark.ps1`。
 - 自主迭代：`scripts/run_regression.sh`（样本回归）、`scripts/rollback.sh`（显式回滚）、`SOFTWARE_REGRESSION_LOG.md`。
-- 发布准备：`LICENSES.md`（第三方许可证清单）、`scripts/package_windows.ps1`（Windows 打包）、Android 签名由环境变量驱动（见 `apps/android/app/build.gradle.kts`）。
+- 发布准备：`LICENSES.md`（第三方许可证清单）、`scripts/package_windows.ps1`（Windows 打包）、Windows CI zip 产物、Android 固定个人签名（`apps/android/keystore/ocrpro-personal.jks`，环境变量 `OCRPRO_KEYSTORE*` 可覆盖为私有密钥）。

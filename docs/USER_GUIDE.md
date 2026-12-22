@@ -118,6 +118,8 @@ OCRPRO_ONNXRUNTIME_LIB=OCRProData/Runtime/libonnxruntime.so \
 
 注意：权重由项目作者在个人研究用途下提供，训练数据许可（CASIA-HWDB 学术、IAM 非商业）限制仍适用，不得再分发或商用；模型为实验状态，尚未在真机验证推理耗时。
 
+**Windows 端**：Windows CI 的 `ocrpro-windows-x64` zip 已内置 PP-OCRv6 tiny（通用）与两个自研手写模型（`Assets/BundledModels/`），另外把 `onnxruntime.dll` 放到 `OCRPro.App.exe` 同目录即可。工具栏「模型」按钮在「通用 / 中文手写 / 英文手写」之间切换，自研手写模式同样复用通用模型的检测器。
+
 ## PDF 中文字体嵌入（迭代 40）
 
 ```bash

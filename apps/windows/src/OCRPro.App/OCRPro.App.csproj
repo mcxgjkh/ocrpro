@@ -29,6 +29,12 @@
     <Content Include="Assets\Fonts\SourceSerif4-Semibold.ttf" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Stage 7: CI bundles PP-OCRv6 tiny + self-trained handwriting weights here (gitignored). -->
+    <Content Include="Assets\BundledModels\**\*" Condition="Exists('Assets\BundledModels')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
     <!-- Populated by scripts/fetch_onnxruntime.ps1 and tools/fetch_models.py; optional at build time. -->
     <None Include="$(MSBuildThisFileDirectory)..\..\..\..\OCRProData\Runtime\onnxruntime.dll"
           Condition="Exists('$(MSBuildThisFileDirectory)..\..\..\..\OCRProData\Runtime\onnxruntime.dll')"

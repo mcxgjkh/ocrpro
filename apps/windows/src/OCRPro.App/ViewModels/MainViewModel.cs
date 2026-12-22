@@ -340,20 +340,83 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ("rapidocr-ppocrv4-onnx", "1.4.4", "ch_PP-OCRv4_det_infer.onnx", "ch_PP-OCRv4_rec_infer.onnx"),
     };
 
-    private static (string Det, string Rec)? FindInstalledModel()
+    /// <summary>
+    /// Stage 7: recognition model modes cycled from the toolbar. General uses the
+    /// installed/bundled print model; the two handwriting modes are recognition-only
+    /// and reuse the general model's detector (same rule as Android).
+    /// </summary>
+    private int _modelMode; // 0 = general, 1 = 中文手写, 2 = 英文手写
+    public string ModelModeLabel => _modelMode switch
     {
-        var modelsRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "OCRProData", "Models", "General");
-        foreach (var candidate in ModelCandidates)
+        1 => "模型：中文手写",
+        2 => "模型：英文手写",
+        _ => "模型：通用",
+    };
+
+    private static readonly (string Id, string Version)[] HandwritingCandidates =
+    {
+        ("stage4-hwdb2all-svtrlite", "0.2.1"),
+        ("stage5-iam-en-svtrlite", "0.1.0"),
+    };
+
+    /// <summary>Model search roots: user data first, then the copy bundled in the app package.</summary>
+    private static string[] ModelRoots => new[]
+    {
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "OCRProData", "Models"),
+        Path.Combine(AppContext.BaseDirectory, "Assets", "BundledModels"),
+    };
+
+    public void CycleModelMode()
+    {
+        _modelMode = (_modelMode + 1) % 3;
+        OnPropertyChanged(nameof(ModelModeLabel));
+        var hand = HandwritingCandidates[Math.Max(0, _modelMode - 1)];
+        Report(_modelMode == 0
+            ? "识别模型：通用（PP-OCR 通用模型）"
+            : $"识别模型：{(_modelMode == 1 ? "自研中文手写" : "自研英文手写")}（{hand.Id}@{hand.Version}，复用通用检测器）");
+    }
+
+    private static (string Det, string Rec)? FindGeneralModel()
+    {
+        foreach (var root in ModelRoots)
         {
-            var dir = Path.Combine(modelsRoot, candidate.Id, candidate.Version);
-            var det = Path.Combine(dir, candidate.Det);
-            var rec = Path.Combine(dir, candidate.Rec);
-            if (File.Exists(det) && File.Exists(rec)) return (det, rec);
+            foreach (var candidate in ModelCandidates)
+            {
+                var dir = Path.Combine(root, "General", candidate.Id, candidate.Version);
+                var det = Path.Combine(dir, candidate.Det);
+                var rec = Path.Combine(dir, candidate.Rec);
+                if (File.Exists(det) && File.Exists(rec)) return (det, rec);
+            }
         }
         return null;
     }
+
+    private static string? FindHandwritingRec(string id, string version)
+    {
+        foreach (var root in ModelRoots)
+        {
+            var dir = Path.Combine(root, "Custom", id, version);
+            var rec = Path.Combine(dir, "rec.onnx");
+            // ONNX external data must sit next to the graph file.
+            if (File.Exists(rec) && File.Exists(rec + ".data")) return rec;
+        }
+        return null;
+    }
+
+    private (string Det, string Rec)? FindInstalledModel()
+    {
+        var general = FindGeneralModel();
+        if (general is null) return null;
+        if (_modelMode == 0) return general;
+        var hand = HandwritingCandidates[_modelMode - 1];
+        var rec = FindHandwritingRec(hand.Id, hand.Version);
+        return rec is null ? null : (general.Value.Det, rec);
+    }
+
+    private string ModelMissingMessage() => _modelMode == 0
+        ? "尚未安装 OCR 模型（PP-OCRv6 tiny/small 等），可用 tools/fetch_models.py 下载并校验，或使用已内置模型的 CI 安装包。"
+        : "未找到自研手写模型（应随 CI 安装包内置于 Assets/BundledModels/Custom/，或手动放到 %LOCALAPPDATA%\\OCRProData\\Models\\Custom\\）；可点工具栏「模型」切回通用模型。";
 
     /// <summary>Imports a digital PDF through its native text layer (fast path, no OCR).</summary>
     public void ImportPdfText(string nativeText, string sourceName)
@@ -384,7 +447,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var model = FindInstalledModel();
         if (model is null)
         {
-            Report("尚未安装 OCR 模型（PP-OCRv6 tiny 等），请先用 tools/fetch_models.py 下载并校验。");
+            Report(ModelMissingMessage());
             return;
         }
         try

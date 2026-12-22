@@ -101,3 +101,5 @@ private_data/*
 
 # Stage 7: weights bundled only into CI-built APKs, never committed
 apps/android/app/src/main/assets/bundled/
+# Stage 7: Windows bundled models are added only by CI builds
+apps/windows/src/OCRPro.App/Assets/BundledModels/

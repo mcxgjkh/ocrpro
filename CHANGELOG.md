@@ -34,6 +34,12 @@
 - 仅旧版不同签名的安装需最后卸载一次；此前 CI 每次用临时 debug keystore 导致每次都要卸载的问题解决。
 - 该密钥仅用于个人研究构建，不用于公开应用商店发布。
 
+### Added (迭代 107 · Windows 内置手写模型 + README 更新)
+
+- Windows CI 在构建前下载 PP-OCRv6 tiny 通用模型（ModelScope）与自研中/英手写权重（GitHub Release `personal-models-stage7`）到 `Assets/BundledModels/`（gitignore，仅随构建 zip 分发），打包时一并写入 `ocrpro-windows-x64.zip`。
+- Windows `MainViewModel`：模型查找支持 `%LOCALAPPDATA%\OCRProData\Models` 与包内 `Assets/BundledModels` 两个根目录；自研手写模式复用通用检测器 + 自定义 `rec.onnx`/`.onnx.data`；工具栏新增「模型」按钮（通用 / 中文手写 / 英文手写循环切换），缺模型给出明确提示。
+- README 重写状态、获取安装包、模型来源、签名、许可证与文档索引。
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)

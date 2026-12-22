@@ -242,6 +242,11 @@ public sealed partial class MainWindow : Window
         UpdateEmptyHint();
     }
 
+    private void OnModelToggle(object sender, RoutedEventArgs e)
+    {
+        ViewModel.CycleModelMode();
+    }
+
     private void OnThemeToggle(object sender, RoutedEventArgs e)
     {
         var next = RootGrid.RequestedTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;

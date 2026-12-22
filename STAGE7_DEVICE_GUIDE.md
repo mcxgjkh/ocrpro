@@ -105,8 +105,8 @@ APK 版本（关于页显示）：
 2. 运行时组件（仓库不提交）：
    - 在仓库目录执行 `powershell -File scripts/fetch_onnxruntime.ps1`（或在发布页下载 ONNX Runtime 1.18.1 解压取 `onnxruntime.dll`）；
    - 把 `onnxruntime.dll` 复制到 `OCRPro.App.exe` 同目录（或设置环境变量 `OCRPRO_ONNXRUNTIME_LIB`）。
-3. 模型：把通用模型放到 `%LOCALAPPDATA%\OCRProData\Models\General\<模型ID>\<版本>\`（例如 `ppocrv6-small-onnx\3.10.0\PP-OCRv6_det_small.onnx` + `PP-OCRv6_rec_small.onnx`；可用 `tools/fetch_models.py` 下载并校验，或从 Android 已下载目录拷贝通用模型文件）。
-   注意：Windows 当前只使用通用模型（自研手写模型仅 Android 模型页接入）。
+3. 模型：**免安装 zip 已内置** `Assets/BundledModels/`：PP-OCRv6 tiny（通用检测+识别）以及自研中文手写 0.2.1、自研英文手写 0.1.0。直接用工具栏「模型」按钮在「通用 / 中文手写 / 英文手写」间切换即可。
+   - 若想使用其他/更高质量通用模型，可放到 `%LOCALAPPDATA%\OCRProData\Models\General\<模型ID>\<版本>\`（如 `ppocrv6-small-onnx\3.10.0\`，`tools/fetch_models.py` 下载校验），它优先于包内置模型；自研手写模式始终复用所选通用模型的检测器。
 
 ### W2. 验收清单
 - [ ] 安装/启动无报错（记录 Windows 版本、CPU、内存）
@@ -115,6 +115,7 @@ APK 版本（关于页显示）：
 - [ ] 导入图片/批量/PDF（文字层与扫描页），识别生成节点
 - [ ] Ctrl+滚轮缩放 0.5–4×，点击节点高亮检测框，PageUp/PageDown 翻页
 - [ ] 编辑文本、黄色待复核提示、确认、撤销/重做、保存（Ctrl+S）、快捷键 Ctrl+O/Z/Y/F/Esc
+- [ ] 工具栏「模型」在 通用 / 中文手写 / 英文手写 间切换，分别识别同一张中/英文手写图对比结果；缺自研模型时有明确提示
 - [ ] 导出 DOCX / 文字 PDF / 保真 PDF，用 Word/Edge 打开核对
 - [ ] 浅色/深色主题切换
 - [ ] 崩溃日志位置：`%LOCALAPPDATA%\OCRPro\logs\crash.log`（如存在请回传）
