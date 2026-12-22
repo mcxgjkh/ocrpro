@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using Path = System.IO.Path;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -197,7 +198,7 @@ public sealed partial class MainWindow : Window
         var grid = new Grid { ColumnSpacing = 10, RowSpacing = 10, Padding = new Thickness(4) };
         for (var c = 0; c < 4; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var rows = (ViewModel.PageCount + 3) / 4;
-        for (var r = 0; r < rows; r++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (var rowIndex = 0; rowIndex < rows; rowIndex++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         ContentDialog? dialog = null;
         for (var i = 0; i < ViewModel.PageCount; i++)
         {
@@ -229,7 +230,7 @@ public sealed partial class MainWindow : Window
                 RefreshThumbnails();
                 dialog?.Hide();
             };
-            Grid.SetRow(button, r);
+            Grid.SetRow(button, i / 4);
             Grid.SetColumn(button, i % 4);
             grid.Children.Add(button);
         }
