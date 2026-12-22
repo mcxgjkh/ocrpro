@@ -105,7 +105,7 @@ APK 版本（关于页显示）：
 2. 运行时组件（仓库不提交）：
    - 在仓库目录执行 `powershell -File scripts/fetch_onnxruntime.ps1`（或在发布页下载 ONNX Runtime 1.18.1 解压取 `onnxruntime.dll`）；
    - 把 `onnxruntime.dll` 复制到 `OCRPro.App.exe` 同目录（或设置环境变量 `OCRPRO_ONNXRUNTIME_LIB`）。
-3. 模型：**免安装 zip 已内置** `Assets/BundledModels/`：PP-OCRv6 tiny（通用检测+识别）以及自研中文手写 0.2.1、自研英文手写 0.1.0。直接用工具栏「模型」按钮在「通用 / 中文手写 / 英文手写」间切换即可。
+3. 模型与运行时：**免安装 zip 已自包含** .NET 6 运行时、Windows App Runtime 1.5 与 `onnxruntime.dll`，并把 PP-OCRv6 tiny（通用检测+识别）以及自研中文手写 0.2.1、自研英文手写 0.1.0 放在 `Assets/BundledModels/`，解压即可运行，无需再安装运行时；用工具栏「模型」按钮在「通用 / 中文手写 / 英文手写」间切换即可。
    - 若想使用其他/更高质量通用模型，可放到 `%LOCALAPPDATA%\OCRProData\Models\General\<模型ID>\<版本>\`（如 `ppocrv6-small-onnx\3.10.0\`，`tools/fetch_models.py` 下载校验），它优先于包内置模型；自研手写模式始终复用所选通用模型的检测器。
 
 ### W2. 验收清单

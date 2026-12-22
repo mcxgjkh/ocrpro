@@ -46,6 +46,12 @@
 - **Windows CI 内置运行时**：`windows-ci.yml` 下载 ONNX Runtime 1.18.1 win-x64，将 `onnxruntime.dll` 一并放入 `ocrpro-windows-x64.zip` 根目录（与 `OCRPro.App.exe` 同级），解压即可运行，无需用户再单独放置 DLL。
 - README 补充文档中心目录树；工具默认输出改为新位置（`tools/model_gate.py` → `docs/models/MODEL_GATE_REPORT.md`、`tools/char_inventory.py` → `docs/datasets/CHARACTER_INVENTORY.md`、`tools/error_analysis_stage5.py` → `docs/evaluation/ERROR_ANALYSIS_REPORT.md`、`tools/build_model_provenance.py` 默认输出到 `docs/models/`）。
 
+### Fixed (迭代 109 · Windows 包改为自包含，免安装 Windows App Runtime)
+
+- 用户实机反馈：解压运行 `OCRPro.App.exe` 弹出「requires the Windows App Runtime Version 1.5 (MSIX >= 5001.178.1908.0)」。
+- 原因：此前包是框架依赖（framework-dependent），目标机必须预装 Windows App Runtime 1.5 与 .NET 运行时。
+- 修复：Windows CI 增加 `dotnet publish -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true`，打包改为取自包含发布目录，并校验 `Microsoft.WindowsAppRuntime*.dll` 与 `OCRPro.App.exe`、`onnxruntime.dll` 均在包内；解压即运行，无需安装任何运行时。
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)

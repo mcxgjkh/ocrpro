@@ -63,16 +63,16 @@ jobs:
         run: ./scripts/fetch_onnxruntime.ps1 -Version 1.18.1 -OutputDir OCRProData/Runtime
       - name: Build WinUI 3 app
         run: dotnet build apps/windows/src/OCRPro.App/OCRPro.App.csproj -c Release -p:Platform=x64
+      - name: Publish WinUI 3 app (self-contained .NET + Windows App Runtime 1.5)
+        run: dotnet publish apps/windows/src/OCRPro.App/OCRPro.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -p:WindowsAppSDKSelfContained=true -p:PublishReadyToRun=false -o publish/win-x64
       - name: Package Windows build (zip, no installer)
         shell: pwsh
         run: |
-          $exe = Get-ChildItem apps/windows/src/OCRPro.App/bin -Recurse -Filter OCRPro.App.exe |
-            Where-Object { $_.FullName -like "*Release*" } | Select-Object -First 1
-          if (-not $exe) { throw "OCRPro.App.exe not found under bin/Release" }
           $stage = "pkg-windows"
           if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
           New-Item -ItemType Directory -Path $stage | Out-Null
-          Copy-Item -Path (Join-Path $exe.DirectoryName "*") -Destination $stage -Recurse -Force
+          if (-not (Test-Path "publish/win-x64/OCRPro.App.exe")) { throw "OCRPro.App.exe not found in self-contained publish output" }
+          Copy-Item -Path "publish/win-x64/*" -Destination $stage -Recurse -Force
           $bundled = "apps/windows/src/OCRPro.App/Assets/BundledModels"
           if (Test-Path $bundled) {
             New-Item -ItemType Directory -Force -Path "$stage/Assets/BundledModels" | Out-Null
@@ -81,6 +81,9 @@ jobs:
           $ort = "OCRProData/Runtime/onnxruntime.dll"
           if (Test-Path $ort) { Copy-Item $ort -Destination $stage -Force }
           if (-not (Test-Path "$stage/onnxruntime.dll")) { throw "onnxruntime.dll missing from package" }
+          # Self-contained Windows App Runtime must ship its runtime DLLs next to the exe.
+          $wrt = Get-ChildItem $stage -Filter "Microsoft.WindowsAppRuntime*.dll" -ErrorAction SilentlyContinue
+          if (-not $wrt) { Write-Host "Files in stage:"; Get-ChildItem $stage | Select-Object -ExpandProperty Name; throw "Windows App Runtime self-contained files missing" }
           Compress-Archive -Path "$stage/*" -DestinationPath ocrpro-windows-x64.zip -Force
       - name: Upload Windows package
         uses: actions/upload-artifact@v4
