@@ -144,8 +144,10 @@ $diag = A @("shell","run-as","com.ocrpro.app","ls","-l","files/OCRProData/diagno
 $diag | Out-File (Join-Path $OutDir "diagnostics_permission.txt") -Encoding UTF8
 $crashTxt = A @("shell","run-as","com.ocrpro.app","cat","files/OCRProData/diagnostics/crash.log")
 $crashTxt | Out-File (Join-Path $OutDir "crash.log") -Encoding UTF8
-$docs = A @("shell","run-as","com.ocrpro.app","ls","-l","files/OCRProData/Documents")
+$docs = A @("shell","run-as","com.ocrpro.app","ls","-l","files/documents")
 $docs | Out-File (Join-Path $OutDir "documents_list.txt") -Encoding UTF8
+$imgs = A @("shell","run-as","com.ocrpro.app","ls","-l","files/images")
+$imgs | Out-File (Join-Path $OutDir "images_list.txt") -Encoding UTF8
 $filesTree = A @("shell","run-as","com.ocrpro.app","find","files","-maxdepth","3")
 $filesTree | Out-File (Join-Path $OutDir "app_files_tree.txt") -Encoding UTF8
 
