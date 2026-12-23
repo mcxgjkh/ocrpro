@@ -86,6 +86,11 @@
 - Android 脚本：底部导航改为按解析到的屏幕尺寸坐标点击（uiautomator 对底部 Tab 有时返回 0 边界）、进入手写区后多次下滑、设置页自动下滑查找诊断日志、选中模型后复核截图；新增 `app_files_tree.txt`。
 - 验收记录：`ANDROID_DEVICE_ACCEPTANCE.md` §5（BRA-AL00 Android 12：冷启动 618 ms、PSS 133 MB、34°C、0 崩溃、两个自研模型已安装）、`WINDOWS_DEVICE_ACCEPTANCE.md` §5（依赖/模型哈希全通过、GUI 可启动、自检失败原因）。
 
+### Fixed (迭代 115 · Android 诊断日志对话框显示不完整/无法滚动)
+
+- 设置 → 关于 → 诊断日志：不再截断为最后 4000 字符，显示完整日志（文件上限 256 KB）；使用等宽字体 + `verticalScroll` + `horizontalScroll`（`softWrap=false`，长行可左右滑动），`SelectionContainer` 可选中，新增「复制日志」按钮。
+- 其他「关于」对话框（开源/第三方/模型许可）文本增加最大高度与纵向滚动，长内容不再被裁切。
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)

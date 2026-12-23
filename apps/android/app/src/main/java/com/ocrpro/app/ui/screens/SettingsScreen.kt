@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -24,8 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ocrpro.app.data.AppPreferences
 import com.ocrpro.app.data.CrashLog
 import com.ocrpro.app.data.DocumentStore
@@ -216,9 +223,9 @@ fun SettingsScreen(
                 "完整清单见仓库 LICENSES.md。"
             "diagnostics" -> "诊断日志" to run {
                 val log = CrashLog.read(context)
-                "仅保存在本机应用私有目录，不会自动上传。\n\n" +
-                    if (log.isBlank()) "暂无崩溃记录。"
-                    else "最近崩溃记录（可长按复制给开发者）：\n\n" + log.takeLast(4000)
+                "仅保存在本机应用私有目录，不会自动上传。\n" +
+                    "（左右滑动查看完整行，上下滑动查看全部记录）\n\n" +
+                    if (log.isBlank()) "暂无崩溃记录。" else log
             }
             else -> "模型许可证" to
                 "模型权重不随 APK 打包，仅在「模型」页按需下载，逐文件校验 SHA-256。\n\n" +
@@ -226,14 +233,47 @@ fun SettingsScreen(
                 "自研中文手写 / 英文手写模型：仅识别模型，复用已装通用模型的检测器；权重由作者在个人研究用途下提供（GitHub Release personal-models-stage7），底层 CASIA-HWDB 学术协议 / IAM 非商业许可仍适用，仅限个人研究，不得再分发或商用。\n" +
                 "公式模型：暂未公开分发。"
         }
+        val clipboard = LocalClipboardManager.current
+        val dialogBody: @Composable () -> Unit = {
+            if (key == "diagnostics") {
+                SelectionContainer {
+                    Text(
+                        body,
+                        color = palette.textSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        softWrap = false,
+                        modifier = Modifier
+                            .heightIn(max = 360.dp)
+                            .verticalScroll(rememberScrollState())
+                            .horizontalScroll(rememberScrollState()),
+                    )
+                }
+            } else {
+                Text(
+                    body,
+                    color = palette.textSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                )
+            }
+        }
         AlertDialog(
             onDismissRequest = { aboutDialog = null },
             containerColor = palette.overlay,
             shape = Stage6Corners.dialog(),
             title = { Text(title, color = palette.textPrimary) },
-            text = { Text(body, color = palette.textSecondary, style = MaterialTheme.typography.bodySmall) },
+            text = dialogBody,
             confirmButton = {
-                TextButton(onClick = { aboutDialog = null }) { Text("关闭", color = palette.accent) }
+                Row {
+                    if (key == "diagnostics") {
+                        TextButton(onClick = { clipboard.setText(AnnotatedString(body)) }) {
+                            Text("复制日志", color = palette.accent)
+                        }
+                    }
+                    TextButton(onClick = { aboutDialog = null }) { Text("关闭", color = palette.accent) }
+                }
             },
         )
     }
