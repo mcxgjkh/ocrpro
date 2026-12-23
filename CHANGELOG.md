@@ -68,6 +68,12 @@
 - **识别线程修正**：识别引擎在后台线程只产出 JSON，ODM 加载/保存与集合更新回到 UI 线程执行，避免跨线程更新绑定集合。
 - 文档同步：`STAGE7_DEVICE_GUIDE.md` W2 清单增加模型中心/设置/缩略图/总览测项；压缩包加入 `README.txt`。
 
+### Added (迭代 112 · 本地验收采集脚本)
+
+- `scripts/acceptance/windows_acceptance.ps1`：检查 DLL/模型哈希 → 用内置通用/中文手写/英文手写三种模型跑 OCR 自检（`OCRPro.App.exe --self-test`）→ 生成中英文测试图 → 可选启动 GUI 并截屏 → 收集崩溃日志与数据目录 → 打包 zip。
+- `scripts/acceptance/android_acceptance.ps1`：通过 adb 安装/查版本、冷启动计时、uiautomator 尝试点击模型页/设置并截图、收集 crash logcat / 内存 / 电量 / 诊断日志（`run-as` 无权限自动跳过）→ 打包 zip。
+- Windows 应用新增无界面 `--self-test <out.json> [--pdf file] [images...]` 自检入口（`SelfTest.cs`）；Windows zip 内附带 `windows_acceptance.ps1`。
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)

@@ -104,6 +104,7 @@ jobs:
             Get-ChildItem $rt -Directory | Where-Object { $_.Name -match "^(win|win10)-(arm64|x86)$|^win-(arm64|x86)$" } | Remove-Item -Recurse -Force
             if (Test-Path "$rt/win-x86") { Remove-Item "$rt/win-x86" -Recurse -Force }
           }
+          Copy-Item "scripts/acceptance/windows_acceptance.ps1" -Destination $stage -Force
           @"
           OCR Pro 0.7.0 (Windows x64)
 

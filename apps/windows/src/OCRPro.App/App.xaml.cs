@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using OCRPro.App.Services;
 
 namespace OCRPro.App;
 
@@ -37,6 +38,15 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        var argv = Environment.GetCommandLineArgs();
+        var selfTestIndex = Array.IndexOf(argv, "--self-test");
+        if (selfTestIndex >= 0)
+        {
+            // Headless acceptance self-test (scripts/acceptance/windows_acceptance.ps1).
+            var code = SelfTest.Run(argv, selfTestIndex + 1);
+            Environment.Exit(code);
+            return;
+        }
         _window = new MainWindow();
         _window.Activate();
     }

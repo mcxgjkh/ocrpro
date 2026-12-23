@@ -1,0 +1,141 @@
+param(
+    [string]$AppDir = $PSScriptRoot,
+    [string[]]$Images = @(),
+    [string]$Pdf = "",
+    [string]$OutDir = "",
+    [switch]$NoGui,
+    [switch]$NoPause
+)
+$ErrorActionPreference = "Continue"
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+if (-not $OutDir) {
+    $OutDir = Join-Path ([Environment]::GetFolderPath("Desktop")) "OCRPro-Windows-验收-$stamp"
+}
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$log = New-Object System.Collections.ArrayList
+function Note([string]$m) { [void]$log.Add($m); Write-Host $m }
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
+
+$exe = Join-Path $AppDir "OCRPro.App.exe"
+if (-not (Test-Path $exe)) { Write-Host "未找到 $exe，请用 -AppDir 指到解压后的 OCRPro-Windows-x64 目录"; exit 1 }
+
+# ---------- 1) environment ----------
+$envLines = @()
+$envLines += "timestamp: $(Get-Date -Format o)"
+$envLines += "ps_version: $($PSVersionTable.PSVersion)"
+$os = Get-CimInstance Win32_OperatingSystem
+$cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+$envLines += "os: $($os.Caption) $($os.Version) build $($os.BuildNumber)"
+$envLines += "cpu: $($cpu.Name) / $($cpu.NumberOfCores)C$($cpu.NumberOfLogicalProcessors)T"
+$envLines += "memory_gb: $([math]::Round($os.TotalVisibleMemorySize/1MB,1))"
+$envLines += "exe: $exe"
+$envLines += "file_version: $((Get-Item $exe).VersionInfo.FileVersion)"
+$envLines += "app_dir_files: $((Get-ChildItem $AppDir -File | Measure-Object).Count) files, $((Get-ChildItem $AppDir -Directory | Measure-Object).Count) dirs"
+$envLines | Set-Content (Join-Path $OutDir "environment.txt") -Encoding UTF8
+
+# ---------- 2) important files & model hashes ----------
+$files = @("OCRPro.App.exe","ocrpro.dll","libz.dll","onnxruntime.dll","vcruntime140.dll","msvcp140.dll","Microsoft.WindowsAppRuntime.dll","README.txt","windows_acceptance.ps1")
+$fileLines = @()
+foreach ($f in $files) {
+    $p = Join-Path $AppDir $f
+    $fileLines += "{0}: {1}" -f $f, (Test-Path $p)
+}
+$models = @(
+    "Assets\BundledModels\General\ppocrv6-tiny-onnx\3.10.0\PP-OCRv6_det_tiny.onnx",
+    "Assets\BundledModels\General\ppocrv6-tiny-onnx\3.10.0\PP-OCRv6_rec_tiny.onnx",
+    "Assets\BundledModels\Custom\stage4-hwdb2all-svtrlite\0.2.1\rec.onnx",
+    "Assets\BundledModels\Custom\stage4-hwdb2all-svtrlite\0.2.1\rec.onnx.data",
+    "Assets\BundledModels\Custom\stage5-iam-en-svtrlite\0.1.0\rec.onnx",
+    "Assets\BundledModels\Custom\stage5-iam-en-svtrlite\0.1.0\rec.onnx.data"
+)
+foreach ($m in $models) {
+    $p = Join-Path $AppDir $m
+    if (Test-Path $p) {
+        $fileLines += "{0}: OK sha256={1}" -f $m, (Get-FileHash $p -Algorithm SHA256).Hash.ToLower()
+    } else {
+        $fileLines += "{0}: MISSING" -f $m
+    }
+}
+$fileLines | Set-Content (Join-Path $OutDir "files.txt") -Encoding UTF8
+
+# ---------- 3) test images (generated if not provided) ----------
+$imgDir = Join-Path $OutDir "test_images"
+New-Item -ItemType Directory -Force -Path $imgDir | Out-Null
+if ($Images.Count -eq 0) {
+    $zh = Join-Path $imgDir "zh_sample.png"
+    $bmp = New-Object System.Drawing.Bitmap 1100, 160
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.Clear([System.Drawing.Color]::White)
+    $font = New-Object System.Drawing.Font("Microsoft YaHei", 30)
+    $g.DrawString("我今天学习中文手写识别 2026", $font, [System.Drawing.Brushes]::Black, 20, 40)
+    $g.Dispose(); $bmp.Save($zh, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+    $en = Join-Path $imgDir "en_sample.png"
+    $bmp2 = New-Object System.Drawing.Bitmap 1100, 160
+    $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
+    $g2.Clear([System.Drawing.Color]::White)
+    $font2 = New-Object System.Drawing.Font("Arial", 30)
+    $g2.DrawString("Hello handwriting recognition 2026", $font2, [System.Drawing.Brushes]::Black, 20, 40)
+    $g2.Dispose(); $bmp2.Save($en, [System.Drawing.Imaging.ImageFormat]::Png); $bmp2.Dispose()
+    $Images = @($zh, $en)
+    Note "已生成测试图片: $zh, $en（也可用 -Images 指定自己的手写图）"
+}
+
+# ---------- 4) headless self-test ----------
+$selfOut = Join-Path $OutDir "self_test.json"
+$argList = @("--self-test", '"' + $selfOut + '"')
+foreach ($i in $Images) { $argList += '"' + $i + '"' }
+if ($Pdf -and (Test-Path $Pdf)) { $argList += "--pdf"; $argList += '"' + $Pdf + '"' }
+Note "运行自检: OCRPro.App.exe $($argList -join ' ')"
+$proc = Start-Process -FilePath $exe -ArgumentList ($argList -join " ") -PassThru -Wait
+"self_test_exit_code: $($proc.ExitCode)" | Add-Content (Join-Path $OutDir "environment.txt") -Encoding UTF8
+if (Test-Path $selfOut) { Note "自检完成: $selfOut" } else { Note "自检未产出结果文件" }
+
+# ---------- 5) GUI smoke (optional) ----------
+if (-not $NoGui) {
+    $shotDir = Join-Path $OutDir "screenshots"
+    New-Item -ItemType Directory -Force -Path $shotDir | Out-Null
+    Start-Process -FilePath $exe | Out-Null
+    Start-Sleep -Seconds 6
+    try {
+        $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+        $g.Dispose()
+        $bmp.Save((Join-Path $shotDir "01_启动首页.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+        $bmp.Dispose()
+    } catch { Note "截图失败: $($_.Exception.Message)" }
+    if (-not $NoPause) {
+        Write-Host ""
+        Write-Host "请按 STAGE7_DEVICE_GUIDE.md 的 W2 清单操作应用（导入图片/PDF、模型、总览、设置、导出）。"
+        Read-Host "操作完成后回到这里按 Enter 收集数据" | Out-Null
+    }
+    try {
+        $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+        $g.Dispose()
+        $bmp.Save((Join-Path $shotDir "02_操作后.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+        $bmp.Dispose()
+    } catch { }
+}
+
+# ---------- 6) app data & crash log ----------
+$dataRoot = Join-Path $env:LOCALAPPDATA "OCRProData"
+if (Test-Path $dataRoot) {
+    Get-ChildItem $dataRoot -Recurse -File | Select-Object FullName, Length, LastWriteTime |
+        Format-Table -AutoSize | Out-String | Set-Content (Join-Path $OutDir "appdata_files.txt") -Encoding UTF8
+}
+$crash = Join-Path $env:LOCALAPPDATA "OCRPro\logs\crash.log"
+if (Test-Path $crash) { Copy-Item $crash (Join-Path $OutDir "crash.log") -Force }
+$log | Set-Content (Join-Path $OutDir "script_log.txt") -Encoding UTF8
+
+# ---------- 7) zip ----------
+$zip = "$OutDir.zip"
+if (Test-Path $zip) { Remove-Item $zip -Force }
+Compress-Archive -Path "$OutDir\*" -DestinationPath $zip -Force
+Write-Host ""
+Write-Host "验收数据已生成: $zip"
+Write-Host "把该 zip 发回即可（含环境、自检结果、测试图片、截图、崩溃日志）。"

@@ -7,6 +7,17 @@
 
 ---
 
+## 0. 一键采集脚本（推荐）
+
+仓库提供两份自动采集脚本，运行后会生成一个 zip，直接把它发回即可：
+
+- **Windows**：在解压目录运行
+  `powershell -ExecutionPolicy Bypass -File .\windows_acceptance.ps1`
+  （可加 `-Images "手写1.png","手写2.png" -Pdf "样例.pdf"` 用自己的素材；脚本会检查 DLL/模型哈希、用内置三种模型跑 OCR 自检、可选生成测试图、启动界面并截屏、收集崩溃日志与数据目录，最后输出 `OCRPro-Windows-验收-时间.zip`。）
+- **Android（电脑需装 adb 并授权 USB 调试）**：
+  `powershell -ExecutionPolicy Bypass -File android_acceptance.ps1 -Apk "app-debug.apk"`
+  脚本会安装（可选）、记录设备信息与冷启动耗时、尝试用 uiautomator 点击「模型→离线安装→设为当前→设置」并逐步截图、收集 crash logcat / 内存 / 电量 / 诊断日志（release 包 `run-as` 无权限会自动记录为跳过），输出 `OCRPro-Android-验收-时间.zip`。
+
 ## 一、Android 设备验收
 
 ### A1. 准备 APK

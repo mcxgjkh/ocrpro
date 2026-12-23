@@ -140,4 +140,5 @@
 | 109 | 第七阶段（修复 Windows 缺少 Windows App Runtime 弹窗） | 用户实机运行 exe 提示需 Windows App Runtime 1.5（MSIX >= 5001.178.1908.0）：原 zip 为框架依赖。Windows CI 改用 `dotnet publish --self-contained true -p:WindowsAppSDKSelfContained=true` 自包含发布并校验包内 `Microsoft.WindowsAppRuntime*.dll`；文档同步 | 待 Windows CI 构建后重新下载 zip 交付用户验证 |
 | 110 | 第七阶段（修复 PDF 导入缺 ocrpro.dll + 压缩包整理） | 用户反馈 PDF 导入报 `Unable to load DLL 'ocrpro'`：打包未带 `build/Release/ocrpro.dll` 及 zlib 等 DLL；CI 打包改为复制 `build/Release/*.dll` 并校验。zip 顶层单一文件夹 `OCRPro-Windows-x64/`，清理 pdb/xml/多语言资源/非 x64 runtimes，附 README.txt | 待 Windows CI 验证；下一步 Windows UI 功能补齐 |
 | 111 | 第七阶段（Windows 桌面端功能/界面补强） | 欢迎页空状态；文档列表友好名称+时间大小、全文搜索；页面缩略图条+总览对话框；模型中心对话框（三模型说明/可用性/持久化/打开目录）；设置对话框（主题/模型/数据/诊断/关于）；状态栏模型显示；识别改为后台引擎 + UI 线程应用结果 | 待 Windows CI 编译验证；与迭代 110 的 ocrpro.dll 修复、压缩包整理一并交付 |
+| 112 | 第七阶段（本地验收采集脚本） | Windows `--self-test` 自检入口（DLL/模型 SHA-256/三模型 OCR/PDF 文字层）；`scripts/acceptance/windows_acceptance.ps1` 与 `android_acceptance.ps1`（adb 设备信息/冷启动/uiautomator 点击与截图/logcat/run-as 诊断）自动打包回传 zip；Windows 包附带脚本；指南 §0 | 待 Windows CI 编译自检代码并打包；脚本随卡片交付 |
 
