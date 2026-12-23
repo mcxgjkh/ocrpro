@@ -79,6 +79,13 @@
 - 原因：两个 `.ps1` 以无 BOM UTF-8 保存，Windows PowerShell 5.1 按系统 ANSI（GBK）读取导致中文标点破坏字符串引号；报告段还有 `${($x)}` 非法变量语法与嵌套反引号。
 - 修复：`windows_acceptance.ps1` 与 `android_acceptance.ps1` 全部改为 **UTF-8 with BOM**；报告生成段重写为纯拼接（无 `${()`、无嵌套反引号）；Windows zip 重新打包包含修正版脚本；CI 输出后同样保持 BOM。
 
+### Fixed (迭代 114 · 根据首轮真机验收数据修复采集脚本)
+
+- Windows 自检失败原因：PowerShell 数组里 `'"' + $selfOut + '"'` 的逗号优先级导致 `--self-test` 路径被拼成 `" path "`；改用带括号的显式参数数组 + `ProcessStartInfo` 传递；`SelfTest` 参数自动清洗引号/空白并在写入失败时回退到 exe 目录。
+- Windows 截图文件名改为 ASCII（避免 zip 跨平台文件名乱码）。
+- Android 脚本：底部导航改为按解析到的屏幕尺寸坐标点击（uiautomator 对底部 Tab 有时返回 0 边界）、进入手写区后多次下滑、设置页自动下滑查找诊断日志、选中模型后复核截图；新增 `app_files_tree.txt`。
+- 验收记录：`ANDROID_DEVICE_ACCEPTANCE.md` §5（BRA-AL00 Android 12：冷启动 618 ms、PSS 133 MB、34°C、0 崩溃、两个自研模型已安装）、`WINDOWS_DEVICE_ACCEPTANCE.md` §5（依赖/模型哈希全通过、GUI 可启动、自检失败原因）。
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)

@@ -83,12 +83,24 @@ if ($Images.Count -eq 0) {
 
 # ---------- 4) headless self-test ----------
 $selfOut = Join-Path $OutDir "self_test.json"
-$argList = @("--self-test", '"' + $selfOut + '"')
-foreach ($i in $Images) { $argList += '"' + $i + '"' }
-if ($Pdf -and (Test-Path $Pdf)) { $argList += "--pdf"; $argList += '"' + $Pdf + '"' }
-Note "运行自检: OCRPro.App.exe $($argList -join ' ')"
-$proc = Start-Process -FilePath $exe -ArgumentList ($argList -join " ") -PassThru -Wait
-"self_test_exit_code: $($proc.ExitCode)" | Add-Content (Join-Path $OutDir "environment.txt") -Encoding UTF8
+$quoted = @()
+$quoted += "--self-test"
+$quoted += ('"' + $selfOut + '"')
+foreach ($imgPath in $Images) { $quoted += ('"' + $imgPath + '"') }
+if ($Pdf -and (Test-Path $Pdf)) { $quoted += "--pdf"; $quoted += ('"' + $Pdf + '"') }
+$argString = $quoted -join " "
+Note ("运行自检: " + $exe + " " + $argString)
+$psi = New-Object System.Diagnostics.ProcessStartInfo
+$psi.FileName = $exe
+$psi.Arguments = $argString
+$psi.UseShellExecute = $false
+$proc = [System.Diagnostics.Process]::Start($psi)
+$proc.WaitForExit()
+"self_test_exit_code: " + $proc.ExitCode | Add-Content (Join-Path $OutDir "environment.txt") -Encoding UTF8
+if (-not (Test-Path $selfOut)) {
+    $fallback = Join-Path $AppDir "self_test_result.json"
+    if (Test-Path $fallback) { Copy-Item $fallback $selfOut -Force; Remove-Item $fallback -Force -ErrorAction SilentlyContinue }
+}
 if (Test-Path $selfOut) { Note "自检完成: $selfOut" } else { Note "自检未产出结果文件" }
 
 # ---------- 5) GUI smoke (optional) ----------
@@ -110,7 +122,7 @@ if (-not $NoGui) {
         $g = [System.Drawing.Graphics]::FromImage($bmp)
         $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
         $g.Dispose()
-        $bmp.Save((Join-Path $shotDir "01_启动首页.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+        $bmp.Save((Join-Path $shotDir "01_startup.png"), [System.Drawing.Imaging.ImageFormat]::Png)
         $bmp.Dispose()
     } catch { Note "截图失败: $($_.Exception.Message)" }
     if ($Interactive) {
@@ -124,7 +136,7 @@ if (-not $NoGui) {
         $g = [System.Drawing.Graphics]::FromImage($bmp)
         $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
         $g.Dispose()
-        $bmp.Save((Join-Path $shotDir "02_操作后.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+        $bmp.Save((Join-Path $shotDir "02_after.png"), [System.Drawing.Imaging.ImageFormat]::Png)
         $bmp.Dispose()
     } catch { }
 }

@@ -141,4 +141,5 @@
 | 110 | 第七阶段（修复 PDF 导入缺 ocrpro.dll + 压缩包整理） | 用户反馈 PDF 导入报 `Unable to load DLL 'ocrpro'`：打包未带 `build/Release/ocrpro.dll` 及 zlib 等 DLL；CI 打包改为复制 `build/Release/*.dll` 并校验。zip 顶层单一文件夹 `OCRPro-Windows-x64/`，清理 pdb/xml/多语言资源/非 x64 runtimes，附 README.txt | 待 Windows CI 验证；下一步 Windows UI 功能补齐 |
 | 111 | 第七阶段（Windows 桌面端功能/界面补强） | 欢迎页空状态；文档列表友好名称+时间大小、全文搜索；页面缩略图条+总览对话框；模型中心对话框（三模型说明/可用性/持久化/打开目录）；设置对话框（主题/模型/数据/诊断/关于）；状态栏模型显示；识别改为后台引擎 + UI 线程应用结果 | 待 Windows CI 编译验证；与迭代 110 的 ocrpro.dll 修复、压缩包整理一并交付 |
 | 112 | 第七阶段（本地验收采集脚本） | Windows `--self-test` 自检入口（DLL/模型 SHA-256/三模型 OCR/PDF 文字层）；`scripts/acceptance/windows_acceptance.ps1` 与 `android_acceptance.ps1`（adb 设备信息/冷启动/uiautomator 点击与截图/logcat/run-as 诊断）自动打包回传 zip；Windows 包附带脚本；指南 §0 | 待 Windows CI 编译自检代码并打包；脚本随卡片交付 |
+| 114 | 第七阶段（分析首轮双端验收数据并修脚本） | 解析两份用户回传 zip：Android（BRA-AL00/12/arm64，0.7.0，冷启动 618ms，PSS 133MB，34°C，0 崩溃，两自研模型已安装，6 截图正常）；Windows（Win11 22631，DLL 与 6 个模型哈希全通过，GUI 启动成功，自检因脚本参数数组优先级拼出带空格引号而退出码 3）。修复 Windows 脚本文本传参/ASCII 截图名、SelfTest 参数清洗与回退；Android 脚本改按屏幕尺寸点底部导航、自动下滑找诊断日志/选择模型并复核 | 待用户用修正版脚本重跑两端补齐自动项与操作截图 |
 

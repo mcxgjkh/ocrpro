@@ -32,3 +32,18 @@
 CI 构建通过 ≠ 桌面实际运行验收通过（规划 §16.6）。桌面运行验收阻塞于 Windows 环境，待执行后回填本文件。
 
 > 第七阶段补充（2026-12-21）：逐步操作、测量项与回传格式见 `../stages/STAGE7_DEVICE_GUIDE.md`；无设备可执行的补强（Robolectric 集成测试、JVM 渲染截图、崩溃日志、发布工程）已记录于 `../stages/STAGE7_REPORT.md` §2b。
+
+## 5. 第七阶段自动采集结果（2026-12-23，用户真机：Windows 11 专业版 22631 / i7-10870H / 15.7 GB）
+
+来源：`OCRPro-Windows-验收-20261223-234424.zip`。
+
+| 项 | 实测结果 |
+| --- | --- |
+| 环境/版本 | Windows 11 22631，exe 文件版本 0.7.0.0；324 个文件 / 5 目录 |
+| 依赖文件 | `OCRPro.App.exe`、`ocrpro.dll`、`libz.dll`、`onnxruntime.dll`、`vcruntime140.dll`、`msvcp140.dll`、`Microsoft.WindowsAppRuntime.dll` 全部存在 |
+| 内置模型哈希 | PP-OCRv6 tiny、自研中文手写 0.2.1（rec/data）、自研英文手写 0.1.0（rec/data）SHA-256 全部与注册表/预期一致 |
+| GUI 启动 | 窗口检测成功（`gui_window_detected: True`），已截启动画面 |
+| 自检（OCR/PDF） | **本次失败**：脚本数组表达式优先级 bug 导致传给 `--self-test` 的输出路径带多余空格/引号，自检以退出码 3 结束、未生成 `self_test.json`；**非应用崩溃**。已修复脚本与 SelfTest 参数清洗，待用户重跑 |
+
+仍待人工确认：导入图片/PDF、三模型识别对比、PDF 文字层与扫描版、缩略图/总览、编辑确认、导出、模型/设置对话框、主题与搜索。
+

@@ -42,6 +42,30 @@ $start = A @("shell","am","start","-W","-n","com.ocrpro.app/.MainActivity")
 $start | Out-File (Join-Path $OutDir "cold_start.txt") -Encoding UTF8
 Start-Sleep -Seconds 4
 
+$sizeText = [string](A @("shell","wm","size") | Out-String)
+$sw = 760; $sh = 1680
+if ($sizeText -match "Override size: (\d+)x(\d+)") { $sw = [int]$Matches[1]; $sh = [int]$Matches[2] }
+elseif ($sizeText -match "Physical size: (\d+)x(\d+)") { $sw = [int]$Matches[1]; $sh = [int]$Matches[2] }
+Note "屏幕坐标系: ${sw}x${sh}"
+function TapTab([string]$tab) {
+    $x = [int]($sw * 0.5)
+    if ($tab -eq "文档") { $x = [int]($sw * 0.17) }
+    elseif ($tab -eq "设置") { $x = [int]($sw * 0.83) }
+    $y = [int]($sh * 0.946)
+    A @("shell","input","tap",$x,$y) | Out-Null
+    Note ("点击底部导航「" + $tab + "」@ (" + $x + "," + $y + ")")
+    Start-Sleep -Seconds 1
+}
+function ScrollFind([string]$text, [int]$maxSwipes = 4) {
+    if (TapText $text) { return $true }
+    for ($k = 0; $k -lt $maxSwipes; $k++) {
+        A @("shell","input","swipe",[int]($sw * 0.5),[int]($sh * 0.75),[int]($sw * 0.5),[int]($sh * 0.25),300) | Out-Null
+        Start-Sleep -Milliseconds 800
+        if (TapText $text) { return $true }
+    }
+    return $false
+}
+
 function Shot([string]$name) {
     $remote = "/sdcard/ocrpro_shot.png"
     A @("shell","screencap","-p",$remote) | Out-Null
@@ -80,19 +104,35 @@ function TapText([string]$text) {
 
 Shot "01_home"
 if (-not $NoUi) {
-    if (TapText "模型") { Start-Sleep -Seconds 2; Shot "02_models" }
-    for ($round = 1; $round -le 2; $round++) {
-        if (TapText "离线安装") { Start-Sleep -Seconds 10; Shot "03_models_installed_$round" }
-        if (TapText "设为当前识别模型") { Start-Sleep -Seconds 2; Shot "03_model_selected_$round" }
-        # scroll down to bring the second handwriting model into view
-        A @("shell","input","swipe","540","1500","540","500","300") | Out-Null
-        Start-Sleep -Seconds 1
+    TapTab "模型"
+    Shot "02_models"
+    # bring the self-trained handwriting section into view
+    for ($k = 0; $k -lt 3; $k++) {
+        A @("shell","input","swipe",[int]($sw * 0.5),[int]($sh * 0.75),[int]($sw * 0.5),[int]($sh * 0.25),300) | Out-Null
+        Start-Sleep -Milliseconds 700
     }
-    Shot "03_models_bottom"
-    if (TapText "设置") { Start-Sleep -Seconds 2; Shot "04_settings" }
-    if (TapText "诊断日志") { Start-Sleep -Seconds 1; Shot "04_settings_diagnostics" }
-    A @("shell","input","keyevent","4") | Out-Null
-    if (TapText "文档") { Start-Sleep -Seconds 1; Shot "05_documents" }
+    Shot "03_models_handwriting"
+    if (TapText "离线安装") { Start-Sleep -Seconds 10; Shot "03_models_installed" }
+    # select zh handwriting (first visible select button), then verify + select en
+    for ($round = 1; $round -le 2; $round++) {
+        if (TapText "设为当前识别模型") {
+            Start-Sleep -Seconds 2
+            Shot ("04_model_selected_$round")
+            Start-Sleep -Milliseconds 500
+            if (TapText "设为当前识别模型") {
+                Start-Sleep -Seconds 2
+                Shot ("04_model_selected_b")
+            }
+        }
+        A @("shell","input","swipe",[int]($sw * 0.5),[int]($sh * 0.7),[int]($sw * 0.5),[int]($sh * 0.35),300) | Out-Null
+        Start-Sleep -Milliseconds 700
+    }
+    Shot "04_models_bottom"
+    TapTab "设置"
+    Shot "05_settings"
+    if (ScrollFind "诊断日志" 4) { Start-Sleep -Seconds 1; Shot "05_settings_diagnostics"; A @("shell","input","keyevent","4") | Out-Null }
+    TapTab "文档"
+    Shot "06_documents"
 }
 
 # ---------- data collection ----------
@@ -106,6 +146,8 @@ $crashTxt = A @("shell","run-as","com.ocrpro.app","cat","files/OCRProData/diagno
 $crashTxt | Out-File (Join-Path $OutDir "crash.log") -Encoding UTF8
 $docs = A @("shell","run-as","com.ocrpro.app","ls","-l","files/OCRProData/Documents")
 $docs | Out-File (Join-Path $OutDir "documents_list.txt") -Encoding UTF8
+$filesTree = A @("shell","run-as","com.ocrpro.app","find","files","-maxdepth","3")
+$filesTree | Out-File (Join-Path $OutDir "app_files_tree.txt") -Encoding UTF8
 
 $steps | Set-Content (Join-Path $OutDir "script_log.txt") -Encoding UTF8
 

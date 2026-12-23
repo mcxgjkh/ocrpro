@@ -39,18 +39,23 @@ public static class SelfTest
         {
             return 2;
         }
-        var outPath = args[start];
+        var outPath = CleanArg(args[start]);
+        if (string.IsNullOrWhiteSpace(outPath))
+        {
+            outPath = Path.Combine(AppContext.BaseDirectory, "self_test_result.json");
+        }
         string? pdfPath = null;
         var images = new List<string>();
         for (var i = start + 1; i < args.Length; i++)
         {
-            if (args[i] == "--pdf" && i + 1 < args.Length)
+            var raw = CleanArg(args[i]);
+            if (raw == "--pdf" && i + 1 < args.Length)
             {
-                pdfPath = args[++i];
+                pdfPath = CleanArg(args[++i]);
             }
-            else if (File.Exists(args[i]))
+            else if (File.Exists(raw))
             {
-                images.Add(args[i]);
+                images.Add(raw);
             }
         }
 
@@ -79,10 +84,22 @@ public static class SelfTest
         }
         catch
         {
-            return 3;
+            try
+            {
+                var fallback = Path.Combine(AppContext.BaseDirectory, "self_test_result.json");
+                File.WriteAllText(fallback, JsonSerializer.Serialize(report), new UTF8Encoding(false));
+                return 4;
+            }
+            catch
+            {
+                return 3;
+            }
         }
         return 0;
     }
+
+    /// <summary>Strips stray quotes/spaces left by shell argument passing.</summary>
+    private static string CleanArg(string value) => value.Trim().Trim('"').Trim();
 
     private static Dictionary<string, bool> CheckDlls()
     {
