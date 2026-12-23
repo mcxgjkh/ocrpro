@@ -4,7 +4,7 @@ param(
     [string]$Pdf = "",
     [string]$OutDir = "",
     [switch]$NoGui,
-    [switch]$NoPause
+    [switch]$Interactive
 )
 $ErrorActionPreference = "Continue"
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -95,8 +95,15 @@ if (Test-Path $selfOut) { Note "自检完成: $selfOut" } else { Note "自检未
 if (-not $NoGui) {
     $shotDir = Join-Path $OutDir "screenshots"
     New-Item -ItemType Directory -Force -Path $shotDir | Out-Null
-    Start-Process -FilePath $exe | Out-Null
-    Start-Sleep -Seconds 6
+    $gui = Start-Process -FilePath $exe -PassThru
+    $windowSeen = $false
+    for ($w = 0; $w -lt 20; $w++) {
+        Start-Sleep -Milliseconds 500
+        if ($gui.MainWindowHandle -ne 0) { $windowSeen = $true; break }
+        $gui.Refresh()
+    }
+    "gui_window_detected: $windowSeen" | Add-Content (Join-Path $OutDir "environment.txt") -Encoding UTF8
+    Start-Sleep -Seconds 3
     try {
         $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
         $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
@@ -106,7 +113,7 @@ if (-not $NoGui) {
         $bmp.Save((Join-Path $shotDir "01_启动首页.png"), [System.Drawing.Imaging.ImageFormat]::Png)
         $bmp.Dispose()
     } catch { Note "截图失败: $($_.Exception.Message)" }
-    if (-not $NoPause) {
+    if ($Interactive) {
         Write-Host ""
         Write-Host "请按 STAGE7_DEVICE_GUIDE.md 的 W2 清单操作应用（导入图片/PDF、模型、总览、设置、导出）。"
         Read-Host "操作完成后回到这里按 Enter 收集数据" | Out-Null
@@ -131,6 +138,35 @@ if (Test-Path $dataRoot) {
 $crash = Join-Path $env:LOCALAPPDATA "OCRPro\logs\crash.log"
 if (Test-Path $crash) { Copy-Item $crash (Join-Path $OutDir "crash.log") -Force }
 $log | Set-Content (Join-Path $OutDir "script_log.txt") -Encoding UTF8
+
+# ---------- 6b) stage-7 report ----------
+$rep = New-Object System.Collections.ArrayList
+[void]$rep.Add("# OCR Pro Windows 验收报告（自动采集）`n")
+[void]$rep.Add("采集时间: $(Get-Date -Format o)`n")
+[void]$rep.Add("## 自动项结果`n")
+if (Test-Path $selfOut) {
+    $st = Get-Content $selfOut -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($prop in $st.dlls.PSObject.Properties) {
+        [void]$rep.Add("- 依赖 $($prop.Name): $(if ($prop.Value) {'PASS'} else {'MISSING / FAIL'})")
+    }
+    [void]$rep.Add("- native version: $($st.native_version)")
+    [void]$rep.Add("- 通用模型可用: $($st.models.general.found)（$($st.models.general.source)）")
+    foreach ($m in $st.models.handwriting.PSObject.Properties) {
+        [void]$rep.Add("- 自研 ${m.Name} 模型: found=$($m.Value.found) rec_sha_ok=$($m.Value.rec_sha256_ok) data_sha_ok=$($m.Value.data_sha256_ok)")
+    }
+    foreach ($img in $st.ocr) {
+        foreach ($mode in $img.modes.PSObject.Properties) {
+            $ok = $mode.Value.ok
+            [void]$rep.Add("- OCR $($img.file) [$($mode.Name)]: $(if ($ok) {'PASS'} else {'FAIL'}) ${($mode.Value.elapsed_ms)}ms nodes=$($mode.Value.nodes) $(if ($mode.Value.error) {$mode.Value.error} else {''})")
+        }
+    }
+    if ($st.pdf.tested) { [void]$rep.Add("- PDF 文字层: ok=$($st.pdf.ok) has_text_layer=$($st.pdf.has_text_layer) len=$($st.pdf.text_length) ${($st.pdf.elapsed_ms)}ms") }
+} else { [void]$rep.Add("- 自检结果文件未生成（FAIL）") }
+[void]$rep.Add("`n## 需人工交互项（对应 STAGE7_DEVICE_GUIDE W2）`n")
+foreach ($item in @("欢迎页三个主操作、导入图片/PDF（文字层与扫描版）","三栏布局与分隔条拖动、响应式窗口","缩略图条跳页、页面总览对话框","工具栏「模型」切换通用/中文手写/英文手写并重启保持","编辑/确认/撤销重做/保存、黄色待复核","导出 DOCX / 文字 PDF / 保真 PDF 并用 Word/Edge 打开","浅色/深色主题切换、Ctrl+F 全文搜索","崩溃日志与设置对话框")) {
+    [void]$rep.Add("- [ ] $item")
+}
+$rep | Set-Content (Join-Path $OutDir "report.md") -Encoding UTF8
 
 # ---------- 7) zip ----------
 $zip = "$OutDir.zip"

@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "apps/windows/**"
+      - "scripts/acceptance/**"
       - "engine/**"
       - "ml/**"
       - "exporter/**"

@@ -81,9 +81,17 @@ function TapText([string]$text) {
 Shot "01_home"
 if (-not $NoUi) {
     if (TapText "模型") { Start-Sleep -Seconds 2; Shot "02_models" }
-    if (TapText "离线安装") { Start-Sleep -Seconds 8; Shot "03_models_installed" }
-    elseif (TapText "设为当前识别模型") { Start-Sleep -Seconds 2; Shot "03_model_selected" }
+    for ($round = 1; $round -le 2; $round++) {
+        if (TapText "离线安装") { Start-Sleep -Seconds 10; Shot "03_models_installed_$round" }
+        if (TapText "设为当前识别模型") { Start-Sleep -Seconds 2; Shot "03_model_selected_$round" }
+        # scroll down to bring the second handwriting model into view
+        A @("shell","input","swipe","540","1500","540","500","300") | Out-Null
+        Start-Sleep -Seconds 1
+    }
+    Shot "03_models_bottom"
     if (TapText "设置") { Start-Sleep -Seconds 2; Shot "04_settings" }
+    if (TapText "诊断日志") { Start-Sleep -Seconds 1; Shot "04_settings_diagnostics" }
+    A @("shell","input","keyevent","4") | Out-Null
     if (TapText "文档") { Start-Sleep -Seconds 1; Shot "05_documents" }
 }
 
@@ -100,6 +108,31 @@ $docs = A @("shell","run-as","com.ocrpro.app","ls","-l","files/OCRProData/Docume
 $docs | Out-File (Join-Path $OutDir "documents_list.txt") -Encoding UTF8
 
 $steps | Set-Content (Join-Path $OutDir "script_log.txt") -Encoding UTF8
+
+# ---------- report.md ----------
+$rep = New-Object System.Collections.ArrayList
+[void]$rep.Add("# OCR Pro Android 验收报告（自动采集）`n")
+$model = (A @("shell","getprop","ro.product.model") | Select-Object -First 1)
+$rel = (A @("shell","getprop","ro.build.version.release") | Select-Object -First 1)
+$abi = (A @("shell","getprop","ro.product.cpu.abi") | Select-Object -First 1)
+[void]$rep.Add("- 设备: $model / Android $rel / $abi")
+$ver = (A @("shell","dumpsys","package","com.ocrpro.app") | Select-String "versionName" | Select-Object -First 1)
+[void]$rep.Add("- 版本: $ver")
+$total = ($start | Select-String "TotalTime" | Select-Object -First 1)
+[void]$rep.Add("- 冷启动: $total")
+[void]$rep.Add("- 截图数量: $((Get-ChildItem (Join-Path $OutDir 'screenshots') -File | Measure-Object).Count)")
+$crashLines = (Get-Content (Join-Path $OutDir "logcat_crash.txt") -ErrorAction SilentlyContinue | Where-Object { $_ -match "com.ocrpro.app" })
+[void]$rep.Add("- crash logcat 中 com.ocrpro.app 条目: $($crashLines.Count)")
+$mem = (Get-Content (Join-Path $OutDir "meminfo_after.txt") -ErrorAction SilentlyContinue | Select-String "TOTAL PSS|TOTAL RSS" | Select-Object -First 2)
+[void]$rep.Add("- 内存: $mem")
+$bat = (Get-Content (Join-Path $OutDir "battery.txt") -ErrorAction SilentlyContinue | Select-String "level|temperature" | Select-Object -First 2)
+[void]$rep.Add("- 电量/温度: $bat")
+[void]$rep.Add("- 脚本步骤:`n``````n$(($steps -join "`n"))`n``````")
+[void]$rep.Add("`n## 需人工确认项（对应 STAGE7_DEVICE_GUIDE A2-A11）`n")
+foreach ($item in @("模型页两个自研模型均已安装并可设为当前（看 03_*.png）","导入中文/英文手写图并用通用/中文手写/英文手写分别识别对比","多页 20/50/100 页 LazyRow 滑动与页面总览","返回链与 30 秒自动保存","三种导出到 Downloads 并可打开/分享","后台识别与杀进程恢复","1/2/8/20 页耗时、电量温度记录")) {
+    [void]$rep.Add("- [ ] $item")
+}
+$rep | Set-Content (Join-Path $OutDir "report.md") -Encoding UTF8
 $zip = "$OutDir.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path "$OutDir\*" -DestinationPath $zip -Force
