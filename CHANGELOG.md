@@ -74,6 +74,11 @@
 - `scripts/acceptance/android_acceptance.ps1`：通过 adb 安装/查版本、冷启动计时、uiautomator 尝试点击模型页/设置并截图、收集 crash logcat / 内存 / 电量 / 诊断日志（`run-as` 无权限自动跳过）→ 打包 zip。
 - Windows 应用新增无界面 `--self-test <out.json> [--pdf file] [images...]` 自检入口（`SelfTest.cs`）；Windows zip 内附带 `windows_acceptance.ps1`。
 
+### Fixed (迭代 113 · 修复验收脚本在 Windows PowerShell 5.1 下解析失败)
+
+- 原因：两个 `.ps1` 以无 BOM UTF-8 保存，Windows PowerShell 5.1 按系统 ANSI（GBK）读取导致中文标点破坏字符串引号；报告段还有 `${($x)}` 非法变量语法与嵌套反引号。
+- 修复：`windows_acceptance.ps1` 与 `android_acceptance.ps1` 全部改为 **UTF-8 with BOM**；报告生成段重写为纯拼接（无 `${()`、无嵌套反引号）；Windows zip 重新打包包含修正版脚本；CI 输出后同样保持 BOM。
+
 ## [0.6.0-dev] - 2026-12-20
 
 ### Added (第六阶段 · 迭代 94–101)

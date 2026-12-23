@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$AppDir = $PSScriptRoot,
     [string[]]$Images = @(),
     [string]$Pdf = "",
@@ -140,33 +140,55 @@ if (Test-Path $crash) { Copy-Item $crash (Join-Path $OutDir "crash.log") -Force 
 $log | Set-Content (Join-Path $OutDir "script_log.txt") -Encoding UTF8
 
 # ---------- 6b) stage-7 report ----------
-$rep = New-Object System.Collections.ArrayList
-[void]$rep.Add("# OCR Pro Windows 验收报告（自动采集）`n")
-[void]$rep.Add("采集时间: $(Get-Date -Format o)`n")
-[void]$rep.Add("## 自动项结果`n")
+$lines = New-Object System.Collections.ArrayList
+[void]$lines.Add('# OCR Pro Windows 验收报告（自动采集）')
+[void]$lines.Add('')
+[void]$lines.Add('采集时间: ' + (Get-Date -Format o))
+[void]$lines.Add('')
+[void]$lines.Add('## 自动项结果')
+[void]$lines.Add('')
 if (Test-Path $selfOut) {
     $st = Get-Content $selfOut -Raw -Encoding UTF8 | ConvertFrom-Json
     foreach ($prop in $st.dlls.PSObject.Properties) {
-        [void]$rep.Add("- 依赖 $($prop.Name): $(if ($prop.Value) {'PASS'} else {'MISSING / FAIL'})")
+        $res = 'MISSING / FAIL'
+        if ($prop.Value -eq $true) { $res = 'PASS' }
+        [void]$lines.Add('- 依赖 ' + $prop.Name + ': ' + $res)
     }
-    [void]$rep.Add("- native version: $($st.native_version)")
-    [void]$rep.Add("- 通用模型可用: $($st.models.general.found)（$($st.models.general.source)）")
+    [void]$lines.Add('- native version: ' + [string]$st.native_version)
+    [void]$lines.Add('- 通用模型可用: ' + [string]$st.models.general.found + ' (' + [string]$st.models.general.source + ')')
     foreach ($m in $st.models.handwriting.PSObject.Properties) {
-        [void]$rep.Add("- 自研 ${m.Name} 模型: found=$($m.Value.found) rec_sha_ok=$($m.Value.rec_sha256_ok) data_sha_ok=$($m.Value.data_sha256_ok)")
+        [void]$lines.Add('- 自研 ' + $m.Name + ' 模型: found=' + [string]$m.Value.found + ' rec_sha_ok=' + [string]$m.Value.rec_sha256_ok + ' data_sha_ok=' + [string]$m.Value.data_sha256_ok)
     }
     foreach ($img in $st.ocr) {
         foreach ($mode in $img.modes.PSObject.Properties) {
-            $ok = $mode.Value.ok
-            [void]$rep.Add("- OCR $($img.file) [$($mode.Name)]: $(if ($ok) {'PASS'} else {'FAIL'}) ${($mode.Value.elapsed_ms)}ms nodes=$($mode.Value.nodes) $(if ($mode.Value.error) {$mode.Value.error} else {''})")
+            $status = 'FAIL'
+            if ($mode.Value.ok -eq $true) { $status = 'PASS' }
+            $err = ''
+            if ($mode.Value.error) { $err = [string]$mode.Value.error }
+            [void]$lines.Add('- OCR ' + [string]$img.file + ' [' + $mode.Name + ']: ' + $status + ' ' + [string]$mode.Value.elapsed_ms + 'ms nodes=' + [string]$mode.Value.nodes + ' ' + $err)
         }
     }
-    if ($st.pdf.tested) { [void]$rep.Add("- PDF 文字层: ok=$($st.pdf.ok) has_text_layer=$($st.pdf.has_text_layer) len=$($st.pdf.text_length) ${($st.pdf.elapsed_ms)}ms") }
-} else { [void]$rep.Add("- 自检结果文件未生成（FAIL）") }
-[void]$rep.Add("`n## 需人工交互项（对应 STAGE7_DEVICE_GUIDE W2）`n")
-foreach ($item in @("欢迎页三个主操作、导入图片/PDF（文字层与扫描版）","三栏布局与分隔条拖动、响应式窗口","缩略图条跳页、页面总览对话框","工具栏「模型」切换通用/中文手写/英文手写并重启保持","编辑/确认/撤销重做/保存、黄色待复核","导出 DOCX / 文字 PDF / 保真 PDF 并用 Word/Edge 打开","浅色/深色主题切换、Ctrl+F 全文搜索","崩溃日志与设置对话框")) {
-    [void]$rep.Add("- [ ] $item")
+    if ($st.pdf -and $st.pdf.tested -eq $true) {
+        [void]$lines.Add('- PDF 文字层: ok=' + [string]$st.pdf.ok + ' has_text_layer=' + [string]$st.pdf.has_text_layer + ' len=' + [string]$st.pdf.text_length + ' ' + [string]$st.pdf.elapsed_ms + 'ms')
+    }
+} else {
+    [void]$lines.Add('- 自检结果文件未生成（FAIL）')
 }
-$rep | Set-Content (Join-Path $OutDir "report.md") -Encoding UTF8
+[void]$lines.Add('')
+[void]$lines.Add('## 需人工交互项（对应 STAGE7_DEVICE_GUIDE W2）')
+[void]$lines.Add('')
+foreach ($item in @(
+    '欢迎页三个主操作、导入图片/PDF（文字层与扫描版）',
+    '三栏布局与分隔条拖动、响应式窗口',
+    '缩略图条跳页、页面总览对话框',
+    '工具栏「模型」切换通用/中文手写/英文手写并重启保持',
+    '编辑/确认/撤销重做/保存、黄色待复核',
+    '导出 DOCX / 文字 PDF / 保真 PDF 并用 Word/Edge 打开',
+    '浅色/深色主题切换、Ctrl+F 全文搜索',
+    '崩溃日志与设置对话框')) {
+    [void]$lines.Add('- [ ] ' + $item)
+}
+$lines | Set-Content (Join-Path $OutDir 'report.md') -Encoding UTF8
 
 # ---------- 7) zip ----------
 $zip = "$OutDir.zip"

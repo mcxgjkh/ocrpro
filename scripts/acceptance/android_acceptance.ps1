@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Apk = "",
     [string]$Serial = "",
     [string]$OutDir = "",
@@ -13,7 +13,7 @@ $steps = New-Object System.Collections.ArrayList
 function Note([string]$m) { [void]$steps.Add($m); Write-Host $m }
 
 if (-not (Get-Command adb -ErrorAction SilentlyContinue)) { Write-Host "未找到 adb，请把 platform-tools 加入 PATH"; exit 1 }
-$devices = (adb devices) -split "`n" | Select-Object -Skip 1 | Where-Object { $_ -match "\tdevice$" }
+$devices = (adb devices) -split "`n" | Select-Object -Skip 1 | Where-Object { $_ -match "\tdevice" }
 if (-not $devices) { Write-Host "未检测到已授权设备（请在手机上允许 USB 调试）"; exit 1 }
 $adb = @("adb")
 if ($Serial) { $adb += @("-s", $Serial) }
@@ -110,29 +110,53 @@ $docs | Out-File (Join-Path $OutDir "documents_list.txt") -Encoding UTF8
 $steps | Set-Content (Join-Path $OutDir "script_log.txt") -Encoding UTF8
 
 # ---------- report.md ----------
-$rep = New-Object System.Collections.ArrayList
-[void]$rep.Add("# OCR Pro Android 验收报告（自动采集）`n")
-$model = (A @("shell","getprop","ro.product.model") | Select-Object -First 1)
-$rel = (A @("shell","getprop","ro.build.version.release") | Select-Object -First 1)
-$abi = (A @("shell","getprop","ro.product.cpu.abi") | Select-Object -First 1)
-[void]$rep.Add("- 设备: $model / Android $rel / $abi")
-$ver = (A @("shell","dumpsys","package","com.ocrpro.app") | Select-String "versionName" | Select-Object -First 1)
-[void]$rep.Add("- 版本: $ver")
-$total = ($start | Select-String "TotalTime" | Select-Object -First 1)
-[void]$rep.Add("- 冷启动: $total")
-[void]$rep.Add("- 截图数量: $((Get-ChildItem (Join-Path $OutDir 'screenshots') -File | Measure-Object).Count)")
-$crashLines = (Get-Content (Join-Path $OutDir "logcat_crash.txt") -ErrorAction SilentlyContinue | Where-Object { $_ -match "com.ocrpro.app" })
-[void]$rep.Add("- crash logcat 中 com.ocrpro.app 条目: $($crashLines.Count)")
-$mem = (Get-Content (Join-Path $OutDir "meminfo_after.txt") -ErrorAction SilentlyContinue | Select-String "TOTAL PSS|TOTAL RSS" | Select-Object -First 2)
-[void]$rep.Add("- 内存: $mem")
-$bat = (Get-Content (Join-Path $OutDir "battery.txt") -ErrorAction SilentlyContinue | Select-String "level|temperature" | Select-Object -First 2)
-[void]$rep.Add("- 电量/温度: $bat")
-[void]$rep.Add("- 脚本步骤:`n``````n$(($steps -join "`n"))`n``````")
-[void]$rep.Add("`n## 需人工确认项（对应 STAGE7_DEVICE_GUIDE A2-A11）`n")
-foreach ($item in @("模型页两个自研模型均已安装并可设为当前（看 03_*.png）","导入中文/英文手写图并用通用/中文手写/英文手写分别识别对比","多页 20/50/100 页 LazyRow 滑动与页面总览","返回链与 30 秒自动保存","三种导出到 Downloads 并可打开/分享","后台识别与杀进程恢复","1/2/8/20 页耗时、电量温度记录")) {
-    [void]$rep.Add("- [ ] $item")
+$lines = New-Object System.Collections.ArrayList
+[void]$lines.Add('# OCR Pro Android 验收报告（自动采集）')
+[void]$lines.Add('')
+$model = [string](A @("shell","getprop","ro.product.model") | Select-Object -First 1)
+$rel = [string](A @("shell","getprop","ro.build.version.release") | Select-Object -First 1)
+$abi = [string](A @("shell","getprop","ro.product.cpu.abi") | Select-Object -First 1)
+[void]$lines.Add('- 设备: ' + $model.Trim() + ' / Android ' + $rel.Trim() + ' / ' + $abi.Trim())
+$verLine = [string](A @("shell","dumpsys","package","com.ocrpro.app") | Select-String "versionName" | Select-Object -First 1)
+[void]$lines.Add('- 版本: ' + $verLine.Trim())
+$totalLine = [string]($start | Select-String "TotalTime" | Select-Object -First 1)
+[void]$lines.Add('- 冷启动: ' + $totalLine.Trim())
+$shotCount = 0
+$shotDir = Join-Path $OutDir 'screenshots'
+if (Test-Path $shotDir) { $shotCount = @(Get-ChildItem $shotDir -File).Count }
+[void]$lines.Add('- 截图数量: ' + $shotCount)
+$crashCount = 0
+if (Test-Path (Join-Path $OutDir 'logcat_crash.txt')) {
+    $crashLines = @(Get-Content (Join-Path $OutDir 'logcat_crash.txt') | Where-Object { $_ -match 'com.ocrpro.app' })
+    $crashCount = $crashLines.Count
 }
-$rep | Set-Content (Join-Path $OutDir "report.md") -Encoding UTF8
+[void]$lines.Add('- crash logcat 中 com.ocrpro.app 条目: ' + $crashCount)
+if (Test-Path (Join-Path $OutDir 'meminfo_after.txt')) {
+    $mem = @(Get-Content (Join-Path $OutDir 'meminfo_after.txt') | Select-String 'TOTAL PSS|TOTAL RSS' | Select-Object -First 2)
+    foreach ($m in $mem) { [void]$lines.Add('- 内存: ' + ([string]$m).Trim()) }
+}
+if (Test-Path (Join-Path $OutDir 'battery.txt')) {
+    $bat = @(Get-Content (Join-Path $OutDir 'battery.txt') | Select-String 'level|temperature' | Select-Object -First 2)
+    foreach ($b in $bat) { [void]$lines.Add('- 电量/温度: ' + ([string]$b).Trim()) }
+}
+[void]$lines.Add('')
+[void]$lines.Add('## 脚本步骤')
+[void]$lines.Add('')
+foreach ($stepLine in $steps) { [void]$lines.Add('- ' + $stepLine) }
+[void]$lines.Add('')
+[void]$lines.Add('## 需人工确认项（对应 STAGE7_DEVICE_GUIDE A2-A11）')
+[void]$lines.Add('')
+foreach ($item in @(
+    '模型页两个自研模型均已安装并可设为当前（看 03_*.png）',
+    '导入中文/英文手写图并用通用/中文手写/英文手写分别识别对比',
+    '多页 20/50/100 页 LazyRow 滑动与页面总览',
+    '返回链与 30 秒自动保存',
+    '三种导出到 Downloads 并可打开/分享',
+    '后台识别与杀进程恢复',
+    '1/2/8/20 页耗时、电量温度记录')) {
+    [void]$lines.Add('- [ ] ' + $item)
+}
+$lines | Set-Content (Join-Path $OutDir 'report.md') -Encoding UTF8
 $zip = "$OutDir.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path "$OutDir\*" -DestinationPath $zip -Force
