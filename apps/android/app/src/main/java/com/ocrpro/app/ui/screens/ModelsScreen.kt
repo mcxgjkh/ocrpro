@@ -2,14 +2,24 @@ package com.ocrpro.app.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ocrpro.app.data.AppPreferences
 import com.ocrpro.app.data.ModelInstaller
 import com.ocrpro.app.data.RecognitionService
@@ -31,6 +42,8 @@ import com.ocrpro.app.ui.theme.LocalStage6Palette
 import com.ocrpro.app.ui.theme.Stage6Card
 import com.ocrpro.app.ui.theme.Stage6PrimaryButton
 import com.ocrpro.app.ui.theme.Stage6SecondaryButton
+import com.ocrpro.app.ui.theme.Stage6Corners
+import com.ocrpro.app.ui.theme.Stage6IconButton
 import com.ocrpro.app.ui.theme.Stage6SectionHeader
 import com.ocrpro.app.ui.theme.Stage6Space
 import com.ocrpro.app.ui.theme.Stage6Tag
@@ -64,6 +77,7 @@ fun ModelsScreen() {
     var refreshTick by remember { mutableIntStateOf(0) }
     var preferredId by remember { mutableStateOf(preferences.recognitionModelId) }
     var pendingImportId by remember { mutableStateOf<String?>(null) }
+    var licenseDialog by remember { mutableStateOf(false) }
 
     fun refresh(modelId: String) {
         val installed = runCatching { ModelInstaller.isInstalled(context, modelId) }.getOrDefault(false)
@@ -113,19 +127,92 @@ fun ModelsScreen() {
         ),
     ) {
         item {
-            Text(
-                "模型",
-                style = MaterialTheme.typography.headlineLarge,
-                color = palette.textPrimary,
-                modifier = Modifier.padding(top = Stage6Space.x4, bottom = Stage6Space.x1),
-            )
-            Text(
-                "模型与 APK 分离，按需下载并用注册表 SHA-256 校验；仅点击下载时联网，笔记不会上传。自研手写模型仅限个人研究使用。",
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textMuted,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x4, bottom = Stage6Space.x1),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "本地模型",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
+                        color = palette.textMuted,
+                    )
+                    Spacer(Modifier.height(Stage6Space.x1))
+                    Text(
+                        "模型中心",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = palette.textPrimary,
+                    )
+                    Text(
+                        "管理离线识别能力",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textSecondary,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                Stage6IconButton(
+                    icon = Icons.Outlined.Info,
+                    contentDescription = "模型许可说明",
+                    onClick = { licenseDialog = true },
+                )
+            }
         }
-        item { Stage6SectionHeader("印刷文字（通用，含检测）") }
+        item {
+            val activeOption = ModelInstaller.options.firstOrNull { it.id == activeId }
+            Stage6Card(Modifier.fillMaxWidth().padding(top = Stage6Space.x3), contentPadding = 13) {
+                Column {
+                    Text(
+                        "当前使用",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp),
+                        color = palette.textMuted,
+                    )
+                    Spacer(Modifier.height(Stage6Space.x2))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(palette.accentBg, Stage6Corners.field()),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "AI",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.accent,
+                            )
+                        }
+                        Spacer(Modifier.width(Stage6Space.x3))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                activeOption?.title ?: "未安装可用模型",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = palette.textPrimary,
+                                maxLines = 1,
+                            )
+                            Text(
+                                if (activeOption != null) {
+                                    "${activeId ?: ""} · v${registry[activeId]?.first ?: "?"}"
+                                } else {
+                                    "请先安装一个通用模型"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textSecondary,
+                                maxLines = 1,
+                            )
+                        }
+                        if (activeOption != null) {
+                            Stage6Tag("已启用", tint = palette.success, background = palette.surface2)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Stage6SectionHeader("印刷文字（通用，含检测）", trailing = {
+                TextButton(onClick = { licenseDialog = true }) {
+                    Text("许可说明", color = palette.accent, style = MaterialTheme.typography.labelMedium)
+                }
+            })
+        }
         generalOptions.forEach { option ->
             item(key = option.id) {
                 ModelOptionCard(
@@ -147,7 +234,11 @@ fun ModelsScreen() {
             }
         }
         item {
-            Stage6SectionHeader("手写识别（自研，仅识别）")
+            Stage6SectionHeader("手写识别模型", trailing = {
+                TextButton(onClick = { licenseDialog = true }) {
+                    Text("许可说明", color = palette.accent, style = MaterialTheme.typography.labelMedium)
+                }
+            })
             Text(
                 if (anyGeneralInstalled) {
                     "自研模型复用已安装通用模型的检测结果。安装后在卡片上点「设为当前识别模型」即可使用；也可以把权重文件复制到手机后从本机导入。"
@@ -183,24 +274,48 @@ fun ModelsScreen() {
             }
         }
         item {
-            Stage6Card(Modifier.fillMaxWidth().padding(top = Stage6Space.x3), contentPadding = 14) {
-                Column {
-                    Text("说明", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
-                    Spacer(Modifier.height(2.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = Stage6Space.x4)
+                    .background(palette.surface2, Stage6Corners.field())
+                    .padding(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text(
+                    "模型许可因训练数据而异。安装前请查看模型卡与许可范围；权重文件不会自动上传。自研手写模型仅限个人研究使用，不得再分发或商用。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textSecondary,
+                )
+            }
+        }
+    }
+    if (licenseDialog) {
+        AlertDialog(
+            onDismissRequest = { licenseDialog = false },
+            containerColor = palette.overlay,
+            shape = Stage6Corners.dialog(),
+            title = { Text("模型许可说明", color = palette.textPrimary) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
                     Text(
-                        "自研中文手写：HWDB2.x 官方 test CER 0.2928；自研英文手写：IAM 锁定 test CER 0.374（均为实验状态，未做真机性能验证）。两者训练数据许可仅允许学术/非商业研究，权重仅由项目作者在个人研究用途下提供，不得再分发或商用。",
+                        "印刷文字模型（PP-OCRv4/v5/v6）：Apache-2.0。\n\n" +
+                            "自研中文手写：HWDB2.x 官方 test CER 0.2928；自研英文手写：IAM 锁定 test CER 0.374（均为实验状态）。" +
+                            "两者为仅识别模型，复用通用模型的检测器；训练数据许可仅允许学术/非商业研究，权重由项目作者在个人研究用途下提供，不得再分发或商用。\n\n" +
+                            "公式 / 版面模型暂未公开分发。完整说明见仓库 docs/models/MODEL_LICENSE_AUDIT.md 与 LICENSES.md。",
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.textSecondary,
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "公式 / 版面模型暂未公开分发。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textMuted,
-                    )
                 }
-            }
-        }
+            },
+            confirmButton = {
+                TextButton(onClick = { licenseDialog = false }) { Text("关闭", color = palette.accent) }
+            },
+        )
     }
 }
 

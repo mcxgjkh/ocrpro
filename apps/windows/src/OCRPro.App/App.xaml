@@ -8,37 +8,49 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
-                <!-- Graphite Editorial light theme (Windows default: office document style) -->
+                <!-- Fieldnote light theme (docs/design/design-tokens.json) -->
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="Stage6Background" Color="#F3F2ED" />
-                    <SolidColorBrush x:Key="Stage6Surface1" Color="#FFFEFA" />
-                    <SolidColorBrush x:Key="Stage6Surface2" Color="#EBEAE3" />
+                    <SolidColorBrush x:Key="Stage6Background" Color="#F5F5F0" />
+                    <SolidColorBrush x:Key="Stage6Surface1" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="Stage6Surface2" Color="#ECEEE8" />
+                    <SolidColorBrush x:Key="Stage6Surface3" Color="#E3E8E1" />
                     <SolidColorBrush x:Key="Stage6Overlay" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="Stage6Border" Color="#DCDCD3" />
-                    <SolidColorBrush x:Key="Stage6TextPrimary" Color="#272B26" />
-                    <SolidColorBrush x:Key="Stage6TextSecondary" Color="#646C63" />
-                    <SolidColorBrush x:Key="Stage6TextMuted" Color="#8A9088" />
-                    <SolidColorBrush x:Key="Stage6Accent" Color="#98634B" />
-                    <SolidColorBrush x:Key="Stage6AccentBg" Color="#F0E3DB" />
-                    <SolidColorBrush x:Key="Stage6Success" Color="#3F7A55" />
-                    <SolidColorBrush x:Key="Stage6Warning" Color="#8A6D1F" />
-                    <SolidColorBrush x:Key="Stage6Error" Color="#B4534A" />
+                    <SolidColorBrush x:Key="Stage6Border" Color="#DDE2DB" />
+                    <SolidColorBrush x:Key="Stage6TextPrimary" Color="#202B26" />
+                    <SolidColorBrush x:Key="Stage6TextSecondary" Color="#637069" />
+                    <SolidColorBrush x:Key="Stage6TextMuted" Color="#89938C" />
+                    <SolidColorBrush x:Key="Stage6Accent" Color="#2F6B57" />
+                    <SolidColorBrush x:Key="Stage6AccentStrong" Color="#235543" />
+                    <SolidColorBrush x:Key="Stage6AccentBg" Color="#E5F0EA" />
+                    <SolidColorBrush x:Key="Stage6Warm" Color="#B96E4D" />
+                    <SolidColorBrush x:Key="Stage6WarmSoft" Color="#F5EAE3" />
+                    <SolidColorBrush x:Key="Stage6Success" Color="#2D7659" />
+                    <SolidColorBrush x:Key="Stage6Warning" Color="#684E16" />
+                    <SolidColorBrush x:Key="Stage6Error" Color="#B94D48" />
+                    <SolidColorBrush x:Key="Stage6ErrorSoft" Color="#F8E9E6" />
+                    <SolidColorBrush x:Key="Stage6LowConfidence" Color="#F7E6A7" />
                 </ResourceDictionary>
-                <!-- Graphite Editorial dark theme -->
+                <!-- Fieldnote dark theme (docs/design/design-tokens.json) -->
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="Stage6Background" Color="#0B0D0B" />
-                    <SolidColorBrush x:Key="Stage6Surface1" Color="#141714" />
-                    <SolidColorBrush x:Key="Stage6Surface2" Color="#1C201C" />
-                    <SolidColorBrush x:Key="Stage6Overlay" Color="#252925" />
-                    <SolidColorBrush x:Key="Stage6Border" Color="#303630" />
-                    <SolidColorBrush x:Key="Stage6TextPrimary" Color="#F1F1EB" />
-                    <SolidColorBrush x:Key="Stage6TextSecondary" Color="#ADB3AA" />
-                    <SolidColorBrush x:Key="Stage6TextMuted" Color="#7D857C" />
-                    <SolidColorBrush x:Key="Stage6Accent" Color="#BD7D5D" />
-                    <SolidColorBrush x:Key="Stage6AccentBg" Color="#30231D" />
-                    <SolidColorBrush x:Key="Stage6Success" Color="#8DB59A" />
-                    <SolidColorBrush x:Key="Stage6Warning" Color="#E4C878" />
-                    <SolidColorBrush x:Key="Stage6Error" Color="#DB8D83" />
+                    <SolidColorBrush x:Key="Stage6Background" Color="#171D19" />
+                    <SolidColorBrush x:Key="Stage6Surface1" Color="#202923" />
+                    <SolidColorBrush x:Key="Stage6Surface2" Color="#28332C" />
+                    <SolidColorBrush x:Key="Stage6Surface3" Color="#334038" />
+                    <SolidColorBrush x:Key="Stage6Overlay" Color="#202923" />
+                    <SolidColorBrush x:Key="Stage6Border" Color="#39463E" />
+                    <SolidColorBrush x:Key="Stage6TextPrimary" Color="#F0F2EC" />
+                    <SolidColorBrush x:Key="Stage6TextSecondary" Color="#B4BFB6" />
+                    <SolidColorBrush x:Key="Stage6TextMuted" Color="#87958B" />
+                    <SolidColorBrush x:Key="Stage6Accent" Color="#92C7A9" />
+                    <SolidColorBrush x:Key="Stage6AccentStrong" Color="#B5DEC4" />
+                    <SolidColorBrush x:Key="Stage6AccentBg" Color="#2B4436" />
+                    <SolidColorBrush x:Key="Stage6Warm" Color="#D69A7C" />
+                    <SolidColorBrush x:Key="Stage6WarmSoft" Color="#48362D" />
+                    <SolidColorBrush x:Key="Stage6Success" Color="#9CD6B6" />
+                    <SolidColorBrush x:Key="Stage6Warning" Color="#F6E5A4" />
+                    <SolidColorBrush x:Key="Stage6Error" Color="#F09A91" />
+                    <SolidColorBrush x:Key="Stage6ErrorSoft" Color="#482E2B" />
+                    <SolidColorBrush x:Key="Stage6LowConfidence" Color="#5A4B24" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <Style x:Key="Stage6ToolbarButton" TargetType="Button">
@@ -49,11 +61,11 @@
                 <Setter Property="Foreground" Value="{ThemeResource Stage6TextPrimary}" />
             </Style>
             <Style x:Key="Stage6FooterButton" TargetType="Button">
-                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Background" Value="{ThemeResource Stage6Surface1}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource Stage6Border}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Padding" Value="14,7" />
-                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="CornerRadius" Value="13" />
                 <Setter Property="Foreground" Value="{ThemeResource Stage6TextPrimary}" />
             </Style>
         </ResourceDictionary>

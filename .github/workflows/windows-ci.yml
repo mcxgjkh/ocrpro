@@ -107,7 +107,7 @@ jobs:
           }
           Copy-Item "scripts/acceptance/windows_acceptance.ps1" -Destination $stage -Force
           @"
-          OCR Pro 0.7.0 (Windows x64)
+          OCR Pro 0.8.0 (Windows x64)
 
           1. 解压整个文件夹到任意位置（路径尽量不要含特殊字符）。
           2. 双击 OCRPro.App.exe 运行；无需安装 .NET 运行时或 Windows App Runtime。

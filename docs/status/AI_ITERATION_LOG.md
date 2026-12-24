@@ -144,4 +144,6 @@
 | 114 | 第七阶段（分析首轮双端验收数据并修脚本） | 解析两份用户回传 zip：Android（BRA-AL00/12/arm64，0.7.0，冷启动 618ms，PSS 133MB，34°C，0 崩溃，两自研模型已安装，6 截图正常）；Windows（Win11 22631，DLL 与 6 个模型哈希全通过，GUI 启动成功，自检因脚本参数数组优先级拼出带空格引号而退出码 3）。修复 Windows 脚本文本传参/ASCII 截图名、SelfTest 参数清洗与回退；Android 脚本改按屏幕尺寸点底部导航、自动下滑找诊断日志/选择模型并复核 | 待用户用修正版脚本重跑两端补齐自动项与操作截图 |
 | 115 | 第七阶段（Android 诊断日志对话框修复） | 用户反馈诊断报告显示不完整且无法左右滑动：去掉 takeLast(4000) 截断，诊断日志改为等宽字体+横纵双向滚动+可选中+复制日志按钮，其他关于对话框加纵向滚动 | 本地 compileDebugKotlin/testDebugUnitTest 验证；待 Android CI 重新出包 |
 | 116 | 第七阶段（Android 关于标签行横向滚动） | 用户截图：设置→关于的标签行第 4 个「诊断日志」被右边缘裁切且不能滑动；该行加 `fillMaxWidth().horizontalScroll(rememberScrollState())` + 末尾 Spacer(8dp)，垂直居中；等宽/其他 UI 不变（等待用户新 UI 设计） | 本地编译/单测通过；Android CI 重新出包 |
+| 117 | Fieldnote UI 重构（Android） | 导入设计包 docs/design/；`Stage6Tokens/Theme/SmoothCornerShape/Stage6Components` 切换 Fieldnote 色板/字号/圆角/按钮/卡片/底部导航；`HomeScreen` 按原型重排（Hero「导入文档」+两个次级小卡+最近文档/空状态+隐私提示+导入来源面板）；`ModelsScreen` 模型中心（当前模型卡+许可弹窗+分组）；`SettingsScreen` 头部/分组/页脚；版本 0.8.0；更新渲染测试断言并重生成截图 | compileDebugKotlin + 14 项 Android 单测通过（含模型页渲染）；真机观感待用户确认 |
+| 118 | Fieldnote UI 重构（Windows + 文档） | App.xaml 主题资源重写；MainWindow 顶栏 64/品牌标识/左栏 252/欢迎页 Hero/预览框与缩略图 token 色/导出 Ctrl+E；版本 0.8.0；`docs/design/FIELDNOTE_IMPLEMENTATION.md`、CHANGELOG、截图、指南同步 | 待 Windows CI 编译验证；真机桌面待用户确认 |
 

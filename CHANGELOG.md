@@ -2,6 +2,19 @@
 
 遵循 [Keep a Changelog](https://keepachangelog.com/) 风格；本项目当前处于 0.1.x 预发布阶段。
 
+## [0.8.0-dev] - 2026-12-24
+
+### Changed (迭代 117–118 · Fieldnote UI/UX 全面重构)
+
+- 采用用户提供的 Fieldnote 设计包（`docs/design/`：mobile.html / desktop.html / design-tokens.json / DESIGN_NOTES.md）替换 Graphite Editorial。
+- **Android**：新 Fieldnote 浅/深色 token（纸面中性色 + 松绿主色 + 暖橙辅助 + 黄色仅低置信度）、字号/行高/间距/圆角（卡片 18、按钮 13、对话框 22、面板 26、胶囊 999、最小触控 44dp）；主题与通用组件（主/次按钮、卡片、标签、分段、底部导航选中胶囊）重绘。
+  - 首页按原型重排：品牌标识 + 「你的纸质工作区」大标题 + 单一主行动 Hero「导入文档」+ 两个次级小卡 + 最近文档空状态 + 本地隐私提示；来源面板改名「导入来源」。
+  - 模型页改为「模型中心」：当前使用模型卡片 + 许可说明弹窗 + 分组（印刷文字（通用）/ 手写识别模型）+ 底部许可提示；保留离线安装/在线下载/本机导入/切换。
+  - 设置页分组调整为 外观 / 识别与保存 / 存储 / 隐私与本地 / 支持与关于，页脚版本与许可；诊断日志与关于标签行横向滚动。
+  - 版本 `0.8.0`（versionCode 8，固定个人签名不变）。
+- **Windows**：`App.xaml` 全面替换 Fieldnote 主题资源；顶栏 64px + 品牌标识、左栏 252px 文档库、中栏 Hero 欢迎页与新预留预览、右栏 380px 检查器；导出支持 Ctrl+E；预览框/缩略图颜色按 token（松绿选中 / 暖橙提示）；模型中心/设置/总览沿用并适配；版本 `0.8.0`。
+- **文档**：`docs/design/FIELDNOTE_IMPLEMENTATION.md` 落地说明；JVM 渲染截图更新（`docs/screenshots/stage7/`）；README/版本同步。
+
 ## [0.7.0-dev] - 2026-12-21
 
 ### Added (第七阶段 · 迭代 102–103)

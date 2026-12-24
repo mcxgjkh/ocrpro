@@ -71,29 +71,29 @@ private fun materialScheme(p: Stage6Palette) = if (p.isDark) {
 }
 
 private fun stage6Typography(scale: Float): Typography {
-    fun t(size: Int, weight: FontWeight = FontWeight.Normal, lineMultiplier: Float = 1.5f) = TextStyle(
+    fun t(size: Int, weight: FontWeight = FontWeight.Normal, lineHeight: Float = size * 1.5f) = TextStyle(
         fontSize = (size * scale).sp,
-        lineHeight = (size * lineMultiplier * scale).sp,
+        lineHeight = (lineHeight * scale).sp,
         fontWeight = weight,
     )
     return Typography(
-        headlineLarge = t(Stage6FontSizes.pageTitle, FontWeight.SemiBold, 1.3f),
-        headlineMedium = t(Stage6FontSizes.pageTitle, FontWeight.SemiBold, 1.3f),
-        headlineSmall = t(Stage6FontSizes.sectionTitle, FontWeight.SemiBold, 1.35f),
-        titleLarge = t(Stage6FontSizes.sectionTitle, FontWeight.SemiBold, 1.35f),
-        titleMedium = t(Stage6FontSizes.cardTitle, FontWeight.Medium, 1.4f),
-        titleSmall = t(Stage6FontSizes.body, FontWeight.Medium, 1.45f),
-        bodyLarge = t(Stage6FontSizes.body),
-        bodyMedium = t(Stage6FontSizes.bodyCompact),
-        bodySmall = t(Stage6FontSizes.caption),
-        labelLarge = t(Stage6FontSizes.body, FontWeight.Medium, 1.3f),
-        labelMedium = t(Stage6FontSizes.caption, FontWeight.Medium, 1.3f),
-        labelSmall = t(Stage6FontSizes.status, FontWeight.Normal, 1.35f),
+        headlineLarge = t(Stage6FontSizes.pageTitle, FontWeight.Bold, 32f),
+        headlineMedium = t(Stage6FontSizes.pageTitle, FontWeight.Bold, 32f),
+        headlineSmall = t(Stage6FontSizes.sectionTitle, FontWeight.Bold, 24f),
+        titleLarge = t(Stage6FontSizes.sectionTitle, FontWeight.Bold, 24f),
+        titleMedium = t(Stage6FontSizes.cardTitle, FontWeight.SemiBold, 20f),
+        titleSmall = t(Stage6FontSizes.body, FontWeight.Medium, 19f),
+        bodyLarge = t(Stage6FontSizes.body, FontWeight.Normal, 21f),
+        bodyMedium = t(Stage6FontSizes.bodyCompact, FontWeight.Normal, 19f),
+        bodySmall = t(Stage6FontSizes.caption, FontWeight.Normal, 16f),
+        labelLarge = t(Stage6FontSizes.body, FontWeight.SemiBold, 18f),
+        labelMedium = t(Stage6FontSizes.caption, FontWeight.SemiBold, 16f),
+        labelSmall = t(Stage6FontSizes.status, FontWeight.Medium, 14f),
     )
 }
 
 /**
- * Stage-6 root theme: Graphite Editorial dark (primary) / light, applied to both
+ * Fieldnote root theme (docs/design/design-tokens.json): pine-green actions on warm paper, applied to both
  * Material components and the custom [LocalStage6Palette]. [themeMode] follows
  * [AppPreferences] ("system" | "dark" | "light"); [fontSizeKey] scales text on
  * top of the system font scale.
@@ -109,7 +109,7 @@ fun OcrProTheme(
         AppPreferences.THEME_LIGHT -> false
         else -> isSystemInDarkTheme()
     }
-    val palette = if (dark) GraphiteDark else GraphiteLight
+    val palette = if (dark) FieldnoteDark else FieldnoteLight
     val scale = Stage6FontSizes.multiplier(fontSizeKey)
     val density = LocalDensity.current
     val scaledDensity = remember(density, scale) {

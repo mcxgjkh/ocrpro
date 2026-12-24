@@ -71,12 +71,25 @@ fun SettingsScreen(
             .padding(horizontal = Stage6Space.pageHorizontal)
             .padding(bottom = Stage6Space.x8),
     ) {
-        Text(
-            "设置",
-            style = MaterialTheme.typography.headlineLarge,
-            color = palette.textPrimary,
-            modifier = Modifier.padding(top = Stage6Space.x4),
-        )
+        Column(Modifier.padding(top = Stage6Space.x4, bottom = Stage6Space.x1)) {
+            Text(
+                "偏好设置",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
+                color = palette.textMuted,
+            )
+            Spacer(Modifier.height(Stage6Space.x1))
+            Text(
+                "设置",
+                style = MaterialTheme.typography.headlineLarge,
+                color = palette.textPrimary,
+            )
+            Text(
+                "调整 OCR Pro 的工作方式",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
 
         // ---- 外观 ----
         Stage6SectionHeader("外观")
@@ -103,7 +116,7 @@ fun SettingsScreen(
         )
 
         // ---- 识别 ----
-        Stage6SectionHeader("识别")
+        Stage6SectionHeader("识别与保存")
         Stage6Card(Modifier.fillMaxWidth(), contentPadding = 14) {
             Column {
                 SettingInfoRow("自动语言路由", "中英文内容自动按文字脚本分流（本地判定，不上传）")
@@ -147,7 +160,7 @@ fun SettingsScreen(
         }
 
         // ---- 文件 ----
-        Stage6SectionHeader("文件")
+        Stage6SectionHeader("存储")
         Stage6Card(Modifier.fillMaxWidth(), contentPadding = 14) {
             Column {
                 SettingInfoRow("默认导出位置", "每次导出时通过系统文件选择器选择保存位置")
@@ -176,7 +189,7 @@ fun SettingsScreen(
         }
 
         // ---- 隐私 ----
-        Stage6SectionHeader("隐私")
+        Stage6SectionHeader("隐私与本地")
         Stage6Card(Modifier.fillMaxWidth(), contentPadding = 14) {
             Column {
                 SettingInfoRow("本地处理", "识别、编辑、导出全部在本机完成，不调用云端识别")
@@ -187,7 +200,7 @@ fun SettingsScreen(
         }
 
         // ---- 关于 ----
-        Stage6SectionHeader("关于")
+        Stage6SectionHeader("支持与关于")
         Stage6Card(Modifier.fillMaxWidth(), contentPadding = 14) {
             Column {
                 SettingInfoRow("软件版本", versionName)
@@ -213,6 +226,12 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.width(8.dp))
                 }
+                Spacer(Modifier.height(Stage6Space.x4))
+                Text(
+                    "OCR Pro · 本地优先 · AGPL-3.0-only",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textMuted,
+                )
             }
         }
     }

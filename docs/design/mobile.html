@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-demo-state="normal">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OCR Pro · Mobile UI Prototype</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F5F5F0;--surface:#FFFFFF;--surface-2:#ECEEE8;--surface-3:#E4E8E0;
+  --text:#202B26;--text-2:#637069;--muted:#88928B;--line:#DDE2DB;
+  --accent:#2F6B57;--accent-strong:#235543;--accent-soft:#E5F0EA;
+  --warm:#B96E4D;--warm-soft:#F5EAE3;--yellow:#F7E6A7;--yellow-text:#684E16;
+  --red:#B94D48;--red-soft:#F8E9E6;--green:#2D7659;--shadow:0 14px 38px rgba(29,44,36,.10);
+  --device:#18201B;--backdrop:#E9ECE7;
+  --r-card:18px;--r-control:13px;--r-sheet:26px;--r-pill:999px;
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#171D19;--surface:#202923;--surface-2:#28332C;--surface-3:#334038;
+  --text:#F0F2EC;--text-2:#B4BFB6;--muted:#87958B;--line:#39463E;
+  --accent:#92C7A9;--accent-strong:#B5DEC4;--accent-soft:#2B4436;
+  --warm:#D69A7C;--warm-soft:#48362D;--yellow:#5A4B24;--yellow-text:#F6E5A4;
+  --red:#F09A91;--red-soft:#482E2B;--green:#9CD6B6;--shadow:0 14px 38px rgba(0,0,0,.34);
+  --device:#0D120F;--backdrop:#101512;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--backdrop);color:var(--text);font-family:Inter,"SF Pro Display","Segoe UI","Noto Sans SC",Roboto,system-ui,sans-serif;display:flex;justify-content:center;min-height:100vh;padding:18px 12px 28px}
+button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+.demo-wrap{width:min(100%,760px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.demo-toolbar{width:min(100%,580px);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;color:var(--text-2);font-size:12px}
+.demo-toolbar label{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
+.demo-toolbar select{border:0;background:transparent;color:var(--text);font-size:12px;max-width:150px;outline:0}
+.demo-hint{font-size:11px;color:var(--muted);text-align:center}
+.device{width:390px;height:844px;max-width:100%;border:7px solid var(--device);border-radius:34px;overflow:hidden;background:var(--bg);box-shadow:0 24px 70px rgba(0,0,0,.20);position:relative;display:flex;flex-direction:column;isolation:isolate}
+.statusbar{height:27px;flex:none;padding:5px 18px 0;display:flex;justify-content:space-between;align-items:center;background:var(--bg);font-size:12px;font-weight:650;letter-spacing:.1px}
+.status-right{display:flex;gap:5px;align-items:center;color:var(--text-2);font-size:10px}
+.topbar{height:56px;flex:none;padding:0 18px;display:flex;align-items:center;justify-content:space-between;background:var(--bg)}
+.brand{display:flex;align-items:center;gap:9px;font-family:"Source Serif 4","Iowan Old Style",Georgia,serif;font-weight:650;font-size:24px;letter-spacing:-.8px}
+.brand-mark{width:28px;height:28px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font:700 15px/1 Georgia,serif}
+.top-actions{display:flex;gap:7px}.icon-btn{border:0;background:transparent;color:var(--text-2);width:36px;height:36px;border-radius:12px;display:grid;place-items:center}.icon-btn:active{background:var(--surface-2)}
+.content{flex:1;overflow:auto;padding:10px 18px 22px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.content::-webkit-scrollbar{width:4px}.content::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
+.page{display:none;animation:fadein .18s ease}.page.active{display:block}@keyframes fadein{from{opacity:.45;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:10px 0 18px}.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:700;margin-bottom:7px}
+h1{font-size:25px;line-height:1.25;letter-spacing:-.65px;margin:0;font-weight:730}h2{font-size:17px;line-height:1.35;margin:0;font-weight:700;letter-spacing:-.2px}h3{font-size:14px;margin:0;font-weight:680}.sub{font-size:12px;color:var(--text-2);line-height:1.55;margin:5px 0 0}.section-title{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px}.section-title .link{color:var(--accent);font-size:12px;font-weight:650;border:0;background:none;padding:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:15px;box-shadow:0 2px 7px rgba(27,43,34,.025)}
+.hero{padding:20px 18px 17px;background:linear-gradient(135deg,var(--accent-soft),var(--surface));border:1px solid color-mix(in srgb,var(--accent) 19%,var(--line));border-radius:22px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:150px;height:150px;border:1px solid color-mix(in srgb,var(--accent) 17%,transparent);border-radius:50%;right:-48px;top:-64px;box-shadow:0 0 0 17px color-mix(in srgb,var(--accent) 6%,transparent),0 0 0 36px color-mix(in srgb,var(--accent) 4%,transparent)}
+.hero .eyebrow{color:var(--accent)}.hero h1{max-width:285px;font-size:27px}.hero p{max-width:275px;margin:9px 0 18px;color:var(--text-2);font-size:12px;line-height:1.6;position:relative;z-index:1}
+.primary{background:var(--accent);color:#fff;border:0;border-radius:13px;padding:12px 16px;font-weight:680;font-size:13px;display:inline-flex;align-items:center;gap:8px;justify-content:center;box-shadow:0 5px 12px color-mix(in srgb,var(--accent) 19%,transparent)}
+html[data-theme="dark"] .primary{color:#15231B}.secondary{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-weight:630;font-size:12px;display:inline-flex;align-items:center;gap:7px;justify-content:center}.quiet{background:transparent;color:var(--text-2);border:0;border-radius:10px;padding:9px 10px;font-size:12px}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.quick{min-height:94px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left}.quick-icon{width:30px;height:30px;border-radius:10px;background:var(--surface-2);color:var(--accent);display:grid;place-items:center}.quick strong{font-size:13px}.quick small{font-size:10px;color:var(--text-2);margin-top:2px}
+.recent-row,.doc-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}.recent-row:last-child,.doc-row:last-child{border-bottom:0;padding-bottom:0}.file-icon{width:38px;height:42px;border-radius:11px;background:var(--warm-soft);color:var(--warm);display:grid;place-items:center;flex:none}.file-meta{min-width:0;flex:1}.file-meta strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file-meta small{display:block;color:var(--text-2);font-size:10px;margin-top:4px}.more{color:var(--muted)}
+.empty-state{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px 18px;color:var(--text-2)}.empty-illustration{width:54px;height:54px;border-radius:18px;background:var(--surface-2);color:var(--accent);display:grid;place-items:center;margin-bottom:13px}.empty-state strong{font-size:13px;color:var(--text)}.empty-state p{font-size:11px;line-height:1.5;max-width:220px;margin:6px 0 13px}
+.chips{display:flex;gap:7px;overflow:auto;padding:1px 0 3px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--text-2);border-radius:999px;padding:7px 11px;font-size:11px}.chip.active{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 25%,var(--line));color:var(--accent);font-weight:680}
+.searchbox{display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 13px;height:46px;color:var(--muted)}.searchbox input{border:0;outline:0;background:transparent;flex:1;min-width:0;color:var(--text);font-size:13px}.searchbox input::placeholder{color:var(--muted)}
+.source-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.source-card{min-height:117px;display:flex;flex-direction:column;align-items:flex-start;gap:13px;text-align:left}.source-card .source-icon{width:36px;height:36px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.source-card strong{font-size:13px}.source-card small{font-size:10px;color:var(--text-2);margin-top:3px;display:block}
+.privacy-note{display:flex;gap:9px;align-items:flex-start;border-radius:13px;padding:12px;background:var(--surface-2);color:var(--text-2);font-size:10px;line-height:1.5;margin-top:14px}.privacy-note svg{color:var(--accent);flex:none}
+.file-chip{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin:9px 0}.file-chip .file-icon{width:34px;height:38px}.file-chip strong{font-size:12px;display:block}.file-chip small{color:var(--text-2);font-size:10px}
+.field{margin:16px 0}.field label{display:block;font-size:11px;font-weight:680;margin-bottom:7px}.field select,.field input{width:100%;height:42px;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:0 12px;color:var(--text);font-size:12px}
+.choice-row{display:flex;gap:8px}.choice{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 8px;font-size:11px;color:var(--text-2);text-align:center}.choice.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+.sticky-action{position:sticky;bottom:-22px;margin:16px -18px -22px;padding:13px 18px 18px;background:linear-gradient(180deg,transparent,var(--bg) 18%);display:flex;gap:8px}.sticky-action .primary{flex:1}
+.task-card{padding:17px}.progress-head{display:flex;justify-content:space-between;align-items:center}.progress-head strong{font-size:14px}.percent{font:650 18px/1.2 "SFMono-Regular",Consolas,monospace;color:var(--accent)}.progress{height:7px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:13px 0}.progress span{height:100%;width:68%;display:block;background:var(--accent);border-radius:99px;transition:width .3s}.step{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:11px}.step:last-child{border:0}.step-dot{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--surface-2);color:var(--muted);font-size:10px}.step.done .step-dot{background:var(--accent-soft);color:var(--accent)}.step.current .step-dot{background:var(--accent);color:#fff}.step small{display:block;color:var(--text-2);font-size:10px;margin-top:3px}
+.editor-head{display:flex;align-items:center;gap:9px;margin:7px 0 12px}.editor-head .back{width:32px;height:32px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text-2);display:grid;place-items:center}.editor-title{flex:1;min-width:0}.editor-title strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.saved{font-size:10px;color:var(--green);margin-top:3px;display:block}
+.page-strip{display:flex;gap:7px;overflow:auto;padding:2px 0 10px;scrollbar-width:none}.page-strip::-webkit-scrollbar{display:none}.thumb{width:46px;height:56px;flex:none;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:4px;display:grid;place-items:center;position:relative;color:var(--muted)}.thumb.selected{border:2px solid var(--accent);background:var(--accent-soft);color:var(--accent)}.thumb-paper{width:27px;height:37px;background:var(--surface-2);border-radius:3px;display:flex;flex-direction:column;gap:3px;padding:6px 4px}.thumb-paper i{height:2px;background:var(--muted);opacity:.65;border-radius:4px}.thumb small{position:absolute;bottom:2px;right:4px;font-size:8px}
+.segmented{display:flex;padding:3px;border-radius:12px;background:var(--surface-2);gap:3px}.segmented button{border:0;border-radius:9px;flex:1;background:transparent;color:var(--text-2);padding:8px 3px;font-size:11px}.segmented button.active{background:var(--surface);color:var(--text);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.editor-card{margin-top:11px;padding:15px 14px 12px}.editor-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.editor-toolbar small{font-size:10px;color:var(--text-2)}.text-block{font-size:13px;line-height:1.9;margin:0 0 9px;color:var(--text)}.text-block.low{background:var(--yellow);color:var(--yellow-text);border-radius:5px;padding:2px 4px;display:inline}.confidence{font-size:9px;color:var(--yellow-text);background:color-mix(in srgb,var(--yellow) 72%,transparent);padding:3px 6px;border-radius:99px;margin-left:5px}
+.editor-actions{display:flex;gap:8px;margin-top:13px}.editor-actions button{flex:1}.original-paper{height:350px;background:#FAF8F0;color:#333;border-radius:9px;border:1px solid #E4E1D7;padding:28px 22px;box-shadow:0 4px 15px rgba(0,0,0,.06);position:relative;overflow:hidden}.paper-line{height:1px;background:#DFE5E7;margin:18px 0}.paper-writing{font-family:"Kaiti SC","STKaiti",serif;font-size:16px;line-height:2.0;transform:rotate(-1deg)}.det-box{position:absolute;border:1.5px solid #C77B41;border-radius:4px;left:18%;top:25%;width:66%;height:44px}.det-box.two{left:12%;top:52%;width:76%;height:58px;border-color:#629B79}.overview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.overview-tile{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px;text-align:left}.overview-tile.selected{border:2px solid var(--accent);padding:7px;background:var(--accent-soft)}.mini-page{height:92px;background:#FBFAF4;border:1px solid #E6E3D8;border-radius:5px;padding:12px 8px;display:flex;flex-direction:column;gap:6px}.mini-page i{height:3px;background:#D7D9D0;border-radius:3px}.overview-tile small{display:block;color:var(--text-2);font-size:10px;margin-top:7px}
+.model-card{display:flex;gap:11px;align-items:flex-start;margin:9px 0;padding:13px}.model-glyph{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:var(--accent-soft);color:var(--accent);flex:none}.model-info{flex:1;min-width:0}.model-info strong{font-size:12px;display:block}.model-info small{font-size:10px;color:var(--text-2);display:block;margin-top:4px;line-height:1.45}.status{font-size:9px;font-weight:700;border-radius:999px;padding:4px 7px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}.status.warm{background:var(--warm-soft);color:var(--warm)}.status.muted{background:var(--surface-2);color:var(--text-2)}
+.settings-group{margin:18px 0}.settings-group h3{font-size:11px;color:var(--muted);letter-spacing:.55px;text-transform:uppercase;margin:0 0 8px 3px}.setting-row{display:flex;align-items:center;gap:11px;padding:12px 13px;background:var(--surface);border:1px solid var(--line);border-bottom:0;font-size:12px}.setting-row:first-of-type{border-radius:13px 13px 0 0}.setting-row:last-of-type{border-radius:0 0 13px 13px;border-bottom:1px solid var(--line)}.setting-row:only-of-type{border-radius:13px;border-bottom:1px solid var(--line)}.setting-row .setting-icon{color:var(--text-2);width:20px}.setting-row .setting-label{flex:1}.setting-row small{color:var(--text-2);font-size:10px}.toggle{width:36px;height:21px;border-radius:99px;background:var(--surface-3);padding:3px;display:flex;align-items:center}.toggle:after{content:"";width:15px;height:15px;border-radius:50%;background:white;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .18s}.toggle.on{background:var(--accent)}.toggle.on:after{transform:translateX(15px)}
+.success-mark{width:60px;height:60px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin:32px auto 18px}.success-title{text-align:center;font-size:22px}.success-sub{text-align:center;color:var(--text-2);font-size:12px;line-height:1.6;margin:8px auto 22px;max-width:245px}.export-file{padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface);display:flex;align-items:center;gap:10px;margin:14px 0}.export-file strong{font-size:12px}.export-file small{display:block;color:var(--text-2);font-size:10px;margin-top:4px}
+.bottom-nav{height:70px;flex:none;border-top:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:space-around;padding:4px 16px 8px}.nav-item{border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;min-width:70px;font-size:10px;padding:4px;border-radius:10px}.nav-item.active{color:var(--accent);font-weight:700}.nav-item.active svg{stroke-width:2.2}
+.detail-mode .bottom-nav{display:none}
+.overlay{position:absolute;inset:0;z-index:20;background:rgba(12,18,14,.48);display:flex;align-items:flex-end;justify-content:center;padding:12px}.overlay[hidden]{display:none}.sheet,.dialog{width:100%;max-width:450px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sheet) var(--r-sheet) 18px 18px;padding:18px 18px 20px;box-shadow:var(--shadow);animation:sheetin .2s ease;max-height:88%;overflow:auto}@keyframes sheetin{from{transform:translateY(22px);opacity:.6}to{transform:none;opacity:1}}.dialog{align-self:center;border-radius:22px;max-width:340px}.grabber{width:36px;height:4px;border-radius:9px;background:var(--line);margin:-5px auto 15px}.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.sheet-head h2{font-size:18px}.format-option{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:13px;padding:11px;margin:8px 0}.format-option.active{border-color:var(--accent);background:var(--accent-soft)}.format-option input{accent-color:var(--accent)}.format-option strong{font-size:12px;display:block}.format-option small{display:block;color:var(--text-2);font-size:10px;margin-top:3px}.dialog-content{display:none}.dialog-content.active{display:block}.dialog p{font-size:11px;line-height:1.65;color:var(--text-2)}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.toast{position:absolute;z-index:30;left:50%;bottom:82px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 13px;border-radius:999px;font-size:11px;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}
+.skeleton{height:58px;border-radius:12px;background:linear-gradient(90deg,var(--surface-2),var(--surface),var(--surface-2));background-size:200% 100%;animation:shimmer 1.3s infinite;margin:9px 0}@keyframes shimmer{to{background-position:-200% 0}}
+[data-demo-state="empty"] .scenario-normal,[data-demo-state="loading"] .scenario-normal,[data-demo-state="error"] .scenario-normal,[data-demo-state="selected"] .scenario-normal{display:none!important}
+.scenario-slot{display:none}.scenario-slot.show{display:block}
+[data-demo-state="loading"] .state-loading{display:block!important}[data-demo-state="empty"] .state-empty{display:block!important}[data-demo-state="error"] .state-error{display:block!important}[data-demo-state="selected"] .state-selected{display:block!important}
+.state-loading,.state-empty,.state-error,.state-selected{display:none}
+[data-demo-state="uninstalled"] .model-install-state{display:flex!important}[data-demo-state="uninstalled"] .model-installed-state{display:none!important}
+@media(max-width:420px){body{padding:0;background:var(--bg)}.demo-wrap{width:100%;gap:0}.demo-toolbar{padding:8px 5px;width:100%;background:var(--bg)}.device{width:100%;height:calc(100svh - 62px);min-height:680px;border:0;border-radius:0;box-shadow:none}.demo-hint{display:none}}
+</style>
+</head>
+<body>
+<div class="demo-wrap">
+  <div class="demo-toolbar" aria-label="原型控制">
+    <label>画面 <select id="screenPicker"><option value="home">01 首页</option><option value="documents">02 全部文档</option><option value="search">03 搜索</option><option value="import">04 导入来源</option><option value="confirm">05 导入确认</option><option value="task">06 识别任务</option><option value="editor">07 编辑器·文本</option><option value="original">08 编辑器·原图</option><option value="overview">09 页面总览</option><option value="models">10 模型中心</option><option value="settings">11 设置</option><option value="exportSuccess">12 导出成功</option></select></label>
+    <label>主题 <select id="themePicker"><option value="light">浅色</option><option value="dark">深色</option></select></label>
+    <label>状态 <select id="statePicker"><option value="normal">正常</option><option value="empty">空状态</option><option value="loading">加载中</option><option value="error">失败</option><option value="selected">选中项</option><option value="uninstalled">模型未安装</option></select></label>
+  </div>
+  <div class="device" id="device">
+    <div class="statusbar"><span>9:41</span><span class="status-right"><span>●●●</span><span>5G</span><span>▰ 86%</span></span></div>
+    <div class="topbar">
+      <div class="brand"><span class="brand-mark">O</span>OCR Pro</div>
+      <div class="top-actions">
+        <button class="icon-btn" aria-label="搜索" data-go="search"><svg width="20" height="20"><use href="#i-search"/></svg></button>
+        <button class="icon-btn" aria-label="更多" data-open-dialog="about"><svg width="20" height="20"><use href="#i-more"/></svg></button>
+      </div>
+    </div>
+    <main class="content" id="content">
+      <section class="page active" id="page-home">
+        <div class="page-head"><div><div class="eyebrow">YOUR PAPER WORKSPACE</div><h1>让纸上内容<br>重新变得可编辑。</h1></div><span class="status">本地优先</span></div>
+        <div class="hero">
+          <div class="eyebrow">START HERE</div><h1>从一页笔记开始。</h1><p>导入图片或 PDF，识别后逐段校对，并导出为可继续编辑的文档。</p>
+          <button class="primary" data-go="import"><svg width="17" height="17"><use href="#i-plus"/></svg>导入文档</button>
+        </div>
+        <div class="quick-grid">
+          <button class="card quick" data-go="import"><span class="quick-icon"><svg width="18" height="18"><use href="#i-camera"/></svg></span><span><strong>拍照扫描</strong><small>使用相机采集纸张</small></span></button>
+          <button class="card quick" data-go="import"><span class="quick-icon"><svg width="18" height="18"><use href="#i-image"/></svg></span><span><strong>图片导入</strong><small>支持多张图片</small></span></button>
+        </div>
+        <div class="section-title"><h2>最近文档</h2><button class="link" data-go="documents">查看全部</button></div>
+        <div class="card">
+          <div class="recent-row"><span class="file-icon"><svg width="19" height="19"><use href="#i-file"/></svg></span><span class="file-meta"><strong>生物实验 · 细胞结构</strong><small>8 页 · 12 分钟前 · 已保存</small></span><button class="icon-btn more" data-go="editor"><svg width="17" height="17"><use href="#i-chevron-right"/></svg></button></div>
+          <div class="recent-row"><span class="file-icon"><svg width="19" height="19"><use href="#i-file-pdf"/></svg></span><span class="file-meta"><strong>英语语法整理</strong><small>3 页 · 昨天 · 待复核 2 处</small></span><button class="icon-btn more" data-go="editor"><svg width="17" height="17"><use href="#i-chevron-right"/></svg></button></div>
+        </div>
+        <div class="privacy-note"><svg width="16" height="16"><use href="#i-shield"/></svg><span>识别与编辑默认在本机完成。原图和正文不会自动上传。</span></div>
+      </section>
+
+      <section class="page" id="page-documents">
+        <div class="page-head"><div><div class="eyebrow">LIBRARY</div><h1>全部文档</h1><p class="sub">按最近修改时间排列</p></div><button class="icon-btn" data-go="search"><svg width="20" height="20"><use href="#i-search"/></svg></button></div>
+        <div class="chips"><button class="chip active">全部</button><button class="chip">待复核</button><button class="chip">已导出</button><button class="chip">最近打开</button></div>
+        <div class="state-normal scenario-normal card" style="margin-top:12px">
+          <div class="doc-row"><input type="checkbox" aria-label="选择生物实验笔记"/><span class="file-icon"><svg width="18" height="18"><use href="#i-file"/></svg></span><span class="file-meta"><strong>生物实验 · 细胞结构</strong><small>8 页 · 今天 09:32</small></span><span class="status">待复核 3</span></div>
+          <div class="doc-row"><input type="checkbox" aria-label="选择英语语法整理"/><span class="file-icon"><svg width="18" height="18"><use href="#i-file-pdf"/></svg></span><span class="file-meta"><strong>英语语法整理</strong><small>3 页 · 昨天 18:10</small></span><span class="status muted">已完成</span></div>
+          <div class="doc-row"><input type="checkbox" aria-label="选择物理课堂笔记"/><span class="file-icon"><svg width="18" height="18"><use href="#i-file"/></svg></span><span class="file-meta"><strong>物理课堂笔记</strong><small>12 页 · 12 月 20 日</small></span><span class="status warm">识别中断</span></div>
+        </div>
+        <div class="state-empty empty-state card" style="margin-top:12px"><span class="empty-illustration"><svg width="25" height="25"><use href="#i-folder"/></svg></span><strong>这里还没有文档</strong><p>导入图片或 PDF 后，识别结果会保存在本机文档库。</p><button class="primary" data-go="import">导入第一份文档</button></div>
+        <div class="state-loading card" style="margin-top:12px"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+        <div class="state-error empty-state card" style="margin-top:12px"><span class="empty-illustration"><svg width="24" height="24"><use href="#i-alert"/></svg></span><strong>文档暂时无法加载</strong><p>本地索引读取失败，原始文件不会受影响。</p><button class="secondary" onclick="showToast('已重新尝试读取文档库')">重新加载</button></div>
+        <div class="state-selected card" style="margin-top:12px"><div class="eyebrow">2 ITEMS SELECTED</div><div class="doc-row"><span class="status">已选中</span><span class="file-meta"><strong>生物实验 · 细胞结构</strong><small>8 页</small></span><button class="icon-btn" onclick="showToast('已取消选择')"><svg width="16" height="16"><use href="#i-x"/></svg></button></div><div class="doc-row"><span class="status">已选中</span><span class="file-meta"><strong>英语语法整理</strong><small>3 页</small></span><button class="icon-btn" onclick="showToast('已取消选择')"><svg width="16" height="16"><use href="#i-x"/></svg></button></div><button class="secondary" style="width:100%;margin-top:12px" onclick="showToast('批量操作菜单已打开')">批量操作</button></div>
+      </section>
+
+      <section class="page" id="page-search">
+        <div class="page-head"><div><div class="eyebrow">FIND IN LIBRARY</div><h1>搜索</h1><p class="sub">查找文档名称或识别文本</p></div></div>
+        <label class="searchbox"><svg width="18" height="18"><use href="#i-search"/></svg><input id="mobileSearch" placeholder="搜索文档或正文关键词…"/><button class="icon-btn" onclick="document.getElementById('mobileSearch').value='';filterSearch()"><svg width="15" height="15"><use href="#i-x"/></svg></button></label>
+        <div class="section-title"><h2>最近搜索</h2><button class="link" onclick="showToast('搜索历史已清空')">清空</button></div>
+        <div class="chips"><button class="chip" data-search-word="细胞">细胞</button><button class="chip" data-search-word="力学">力学</button><button class="chip" data-search-word="语法">语法</button></div>
+        <div class="section-title"><h2>匹配结果</h2><span class="sub" style="margin:0">3 项</span></div>
+        <div class="card" id="searchResults">
+          <div class="doc-row search-item"><span class="file-icon"><svg width="18" height="18"><use href="#i-file"/></svg></span><span class="file-meta"><strong>生物实验 · 细胞结构</strong><small>正文包含「细胞膜」「细胞核」</small></span><button class="icon-btn" data-go="editor"><svg width="16" height="16"><use href="#i-chevron-right"/></svg></button></div>
+          <div class="doc-row search-item"><span class="file-icon"><svg width="18" height="18"><use href="#i-file-pdf"/></svg></span><span class="file-meta"><strong>英语语法整理</strong><small>正文包含「时态」「从句」</small></span><button class="icon-btn" data-go="editor"><svg width="16" height="16"><use href="#i-chevron-right"/></svg></button></div>
+          <div class="doc-row search-item"><span class="file-icon"><svg width="18" height="18"><use href="#i-file"/></svg></span><span class="file-meta"><strong>物理课堂笔记</strong><small>正文包含「受力分析」</small></span><button class="icon-btn" data-go="editor"><svg width="16" height="16"><use href="#i-chevron-right"/></svg></button></div>
+          <div id="noSearch" class="empty-state" style="display:none"><strong>没有找到匹配内容</strong><p>试试更短的关键词。</p></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-import">
+        <div class="page-head"><div><div class="eyebrow">ADD SOURCE</div><h1>导入来源</h1><p class="sub">选择要识别的内容来源</p></div><button class="icon-btn" data-go="home"><svg width="18" height="18"><use href="#i-x"/></svg></button></div>
+        <div class="source-grid">
+          <button class="card source-card" data-file-trigger="camera"><span class="source-icon"><svg width="20" height="20"><use href="#i-camera"/></svg></span><span><strong>拍摄纸张</strong><small>打开相机拍照</small></span></button>
+          <button class="card source-card" data-file-trigger="image"><span class="source-icon"><svg width="20" height="20"><use href="#i-image"/></svg></span><span><strong>图片导入</strong><small>选择一张或多张图片</small></span></button>
+          <button class="card source-card" data-file-trigger="pdf"><span class="source-icon"><svg width="20" height="20"><use href="#i-file-pdf"/></svg></span><span><strong>PDF 文档</strong><small>扫描版或文字版 PDF</small></span></button>
+          <button class="card source-card" data-file-trigger="file"><span class="source-icon"><svg width="20" height="20"><use href="#i-folder"/></svg></span><span><strong>浏览文件</strong><small>从设备文件中选择</small></span></button>
+        </div>
+        <div class="privacy-note"><svg width="16" height="16"><use href="#i-lock"/></svg><span>支持批量导入。识别任务会保存在本机，可在后台继续运行。</span></div>
+        <div class="section-title"><h2>最近使用</h2></div>
+        <div class="card"><div class="recent-row"><span class="file-icon"><svg width="18" height="18"><use href="#i-image"/></svg></span><span class="file-meta"><strong>课堂笔记_12月24日.jpg</strong><small>上次导入 · 2.4 MB</small></span><button class="icon-btn" data-go="confirm"><svg width="16" height="16"><use href="#i-chevron-right"/></svg></button></div></div>
+      </section>
+
+      <section class="page" id="page-confirm">
+        <div class="editor-head"><button class="back" data-go="import"><svg width="16" height="16"><use href="#i-chevron-left"/></svg></button><div class="editor-title"><strong>确认导入</strong><span class="saved">3 个文件已选择</span></div><button class="quiet" data-open-dialog="about">帮助</button></div>
+        <div class="eyebrow">FILES · 3 ITEMS</div>
+        <div class="file-chip"><span class="file-icon"><svg width="18" height="18"><use href="#i-image"/></svg></span><span style="flex:1"><strong>biology_notes_01.jpg</strong><small>图片 · 2.4 MB</small></span><button class="icon-btn" onclick="this.parentElement.remove()"><svg width="15" height="15"><use href="#i-x"/></svg></button></div>
+        <div class="file-chip"><span class="file-icon"><svg width="18" height="18"><use href="#i-image"/></svg></span><span style="flex:1"><strong>biology_notes_02.jpg</strong><small>图片 · 1.8 MB</small></span><button class="icon-btn" onclick="this.parentElement.remove()"><svg width="15" height="15"><use href="#i-x"/></svg></button></div>
+        <div class="file-chip"><span class="file-icon"><svg width="18" height="18"><use href="#i-file-pdf"/></svg></span><span style="flex:1"><strong>chapter_03.pdf</strong><small>PDF · 6 页 · 1.2 MB</small></span><button class="icon-btn" onclick="this.parentElement.remove()"><svg width="15" height="15"><use href="#i-x"/></svg></button></div>
+        <div class="field"><label>识别语言</label><select><option>自动识别（中文 + English）</option><option>简体中文</option><option>English</option></select></div>
+        <div class="field"><label>识别模型</label><select><option>自动选择 · 通用模型</option><option>中文手写模型</option><option>英文手写模型</option></select></div>
+        <div class="field"><label>处理方式</label><div class="choice-row"><button class="choice active" onclick="choose(this)">识别并保留原稿</button><button class="choice" onclick="choose(this)">仅提取文字</button></div></div>
+        <div class="privacy-note"><svg width="16" height="16"><use href="#i-info"/></svg><span>预计 3 个文件、8 页。PDF 文字层可直接读取的页面会跳过图像识别。</span></div>
+        <div class="sticky-action"><button class="secondary" data-go="import">返回</button><button class="primary" data-go="task">开始识别 <svg width="16" height="16"><use href="#i-arrow-right"/></svg></button></div>
+      </section>
+
+      <section class="page" id="page-task">
+        <div class="page-head"><div><div class="eyebrow">RECOGNITION</div><h1>正在识别</h1><p class="sub">任务在本机运行，可离开此页面。</p></div><span class="status">运行中</span></div>
+        <div class="card task-card"><div class="progress-head"><strong>biology_notes_01.jpg</strong><span class="percent" id="progressPct">68%</span></div><div class="progress"><span id="progressBar"></span></div><div class="sub">第 2 / 3 个文件 · 第 4 / 6 页</div><div style="display:flex;justify-content:space-between;margin-top:13px"><span class="sub">已用时 00:18</span><span class="sub">预计剩余 00:09</span></div></div>
+        <div class="section-title"><h2>处理进度</h2><button class="link" onclick="showToast('任务日志已更新')">查看日志</button></div>
+        <div class="card"><div class="step done"><span class="step-dot">✓</span><span>文件检查<small>3 个文件均可读取</small></span></div><div class="step done"><span class="step-dot">✓</span><span>图像预处理<small>旋转、去阴影与倾斜校正</small></span></div><div class="step current"><span class="step-dot">3</span><span>文字检测与识别<small>正在处理第 4 页</small></span></div><div class="step"><span class="step-dot">4</span><span>版面分析<small>等待识别完成</small></span></div><div class="step"><span class="step-dot">5</span><span>生成可编辑文档<small>等待处理</small></span></div></div>
+        <div class="sticky-action"><button class="secondary" onclick="showToast('任务将在后台继续运行')">后台运行</button><button class="quiet" onclick="openDialog('cancelTask')">取消任务</button></div>
+      </section>
+
+      <section class="page" id="page-editor">
+        <div class="editor-head"><button class="back" data-go="documents"><svg width="16" height="16"><use href="#i-chevron-left"/></svg></button><div class="editor-title"><strong>生物实验 · 细胞结构</strong><span class="saved" id="saveStatus">● 已自动保存</span></div><button class="icon-btn" onclick="showToast('撤销上一步')"><svg width="17" height="17"><use href="#i-undo"/></svg></button><button class="icon-btn" onclick="showToast('已重做')"><svg width="17" height="17"><use href="#i-redo"/></svg></button></div>
+        <div class="page-strip" aria-label="页面切换"><button class="thumb selected" data-page-no="1"><span class="thumb-paper"><i></i><i></i><i></i><i></i></span><small>1</small></button><button class="thumb" data-page-no="2"><span class="thumb-paper"><i></i><i></i><i></i><i></i></span><small>2</small></button><button class="thumb" data-page-no="3"><span class="thumb-paper"><i></i><i></i><i></i><i></i></span><small>3</small></button><button class="thumb" data-page-no="4"><span class="thumb-paper"><i></i><i></i><i></i><i></i></span><small>4</small></button><button class="thumb" data-page-no="5"><span class="thumb-paper"><i></i><i></i><i></i><i></i></span><small>5</small></button><button class="thumb" data-page-no="6"><span class="thumb-paper"><i></i><i></i><i></i><i></i></span><small>6</small></button><button class="thumb" data-go="overview"><span style="font-size:20px">···</span><small>总览</small></button></div>
+        <div class="segmented"><button class="active" data-go="editor">文本</button><button data-go="original">原图</button><button data-go="overview">总览</button></div>
+        <div class="card editor-card"><div class="editor-toolbar"><span class="eyebrow" style="margin:0">PAGE 01 · TEXT</span><span><small>识别置信度</small> <strong style="font-size:11px">94.2%</strong></span></div>
+          <p class="text-block">细胞是生物体结构和功能的基本单位。细胞膜具有选择透过性，能够控制物质进出细胞。</p>
+          <p class="text-block">细胞核是遗传信息库，控制着细胞的代谢和遗传。</p>
+          <p class="text-block"><span class="low" contenteditable="true" spellcheck="false">线粒体是细胞进行有氧呼吸的主要场所。</span><span class="confidence">待复核 · 71%</span></p>
+          <p class="text-block">叶绿体主要存在于植物细胞中，是光合作用的场所。</p>
+          <div class="editor-actions"><button class="secondary" onclick="confirmLow(this)"><svg width="15" height="15"><use href="#i-check"/></svg>确认标记</button><button class="secondary" data-go="original"><svg width="15" height="15"><use href="#i-crosshair"/></svg>定位原图</button></div>
+        </div>
+        <div class="sticky-action"><button class="secondary" data-go="overview">页面总览</button><button class="primary" onclick="openExport()"><svg width="16" height="16"><use href="#i-export"/></svg>导出</button></div>
+      </section>
+
+      <section class="page" id="page-original">
+        <div class="editor-head"><button class="back" data-go="editor"><svg width="16" height="16"><use href="#i-chevron-left"/></svg></button><div class="editor-title"><strong>原稿预览</strong><span class="saved">第 1 页 · 100%</span></div><button class="icon-btn" onclick="showToast('已放大')"><svg width="17" height="17"><use href="#i-zoom-in"/></svg></button></div>
+        <div class="page-strip"><button class="thumb selected" data-page-no="1"><span class="thumb-paper"><i></i><i></i><i></i></span><small>1</small></button><button class="thumb" data-page-no="2"><span class="thumb-paper"><i></i><i></i><i></i></span><small>2</small></button><button class="thumb" data-page-no="3"><span class="thumb-paper"><i></i><i></i><i></i></span><small>3</small></button><button class="thumb" data-go="overview"><span style="font-size:20px">···</span><small>总览</small></button></div>
+        <div class="original-paper"><div style="font-size:12px;text-align:center;font-weight:700;margin-bottom:20px">生物必修一 · 细胞的结构</div><div class="paper-writing">细胞是生物体结构和功能的基本单位。<br>细胞膜具有选择透过性，可以控制<br>物质进出细胞。<br><br>细胞核是遗传信息库，控制细胞<br>的代谢和遗传。<br><br>线粒体是细胞进行有氧呼吸的<br>主要场所。</div><div class="det-box"></div><div class="det-box two"></div></div>
+        <div class="privacy-note"><svg width="16" height="16"><use href="#i-crosshair"/></svg><span>点击原图中的识别框，可跳转到对应文本段落。缩放范围 1×–6×。</span></div>
+        <div class="sticky-action"><button class="secondary" data-go="editor">返回文本</button><button class="primary" data-go="overview">页面总览</button></div>
+      </section>
+
+      <section class="page" id="page-overview">
+        <div class="editor-head"><button class="back" data-go="editor"><svg width="16" height="16"><use href="#i-chevron-left"/></svg></button><div class="editor-title"><strong>页面总览</strong><span class="saved">8 页 · 长按可排序</span></div><button class="icon-btn" onclick="showToast('页面排序模式')"><svg width="17" height="17"><use href="#i-sort"/></svg></button></div>
+        <div class="page-head"><div><div class="eyebrow">DOCUMENT PAGES</div><h1>全部页面</h1></div><button class="secondary" onclick="showToast('已选择全部页面')">全选</button></div>
+        <div class="overview-grid"><button class="overview-tile selected" data-go="editor"><div class="mini-page"><i></i><i></i><i></i><i></i><i></i></div><small>第 1 页 · 1 处待复核</small></button><button class="overview-tile" data-go="editor"><div class="mini-page"><i></i><i></i><i></i><i></i></div><small>第 2 页</small></button><button class="overview-tile" data-go="editor"><div class="mini-page"><i></i><i></i><i></i><i></i></div><small>第 3 页</small></button><button class="overview-tile" data-go="editor"><div class="mini-page"><i></i><i></i><i></i></div><small>第 4 页</small></button><button class="overview-tile" data-go="editor"><div class="mini-page"><i></i><i></i><i></i><i></i></div><small>第 5 页</small></button><button class="overview-tile" data-go="editor"><div class="mini-page"><i></i><i></i><i></i><i></i></div><small>第 6 页</small></button><button class="overview-tile" data-go="editor"><div class="mini-page"><i></i><i></i><i></i><i></i></div><small>第 7 页</small></button><button class="overview-tile" data-go="editor"><div class="mini-page"><i></i><i></i><i></i></div><small>第 8 页</small></button></div>
+        <div class="sticky-action"><button class="secondary" data-go="editor">返回编辑</button><button class="primary" onclick="openExport()">导出文档</button></div>
+      </section>
+
+      <section class="page" id="page-models">
+        <div class="page-head"><div><div class="eyebrow">LOCAL MODELS</div><h1>模型中心</h1><p class="sub">管理离线识别能力</p></div><button class="icon-btn" data-open-dialog="license"><svg width="18" height="18"><use href="#i-info"/></svg></button></div>
+        <div class="card" style="padding:13px"><div class="eyebrow">CURRENT MODEL</div><div style="display:flex;align-items:center;gap:10px"><span class="model-glyph"><svg width="19" height="19"><use href="#i-cpu"/></svg></span><span style="flex:1"><strong style="font-size:13px">通用文字识别</strong><small class="sub">PP-OCRv6 tiny · 当前使用</small></span><span class="status">已启用</span></div></div>
+        <div class="section-title"><h2>手写识别模型</h2><button class="link" data-open-dialog="license">许可说明</button></div>
+        <div class="card model-card"><span class="model-glyph"><svg width="19" height="19"><use href="#i-language"/></svg></span><span class="model-info"><strong>中文手写 · 0.2.1</strong><small>适用于简体中文课堂笔记<br>离线运行 · 约 18 MB</small></span><span class="status">已安装</span></div>
+        <div class="card model-card"><span class="model-glyph"><svg width="19" height="19"><use href="#i-type"/></svg></span><span class="model-info"><strong>English handwriting · 0.1.0</strong><small>适用于英文手写文本<br>离线运行 · 约 10 MB</small></span><span class="status">已安装</span></div>
+        <div class="card model-card model-installed-state"><span class="model-glyph"><svg width="19" height="19"><use href="#i-download"/></svg></span><span class="model-info"><strong>高级版面模型</strong><small>用于复杂版面分析 · 可选下载</small></span><span class="status muted">未安装</span></div>
+        <div class="card model-card model-install-state" style="display:none"><span class="model-glyph"><svg width="19" height="19"><use href="#i-alert"/></svg></span><span class="model-info"><strong>中文手写模型未安装</strong><small>安装后可使用本地中文手写识别。可从 APK 内置资源安装或导入模型文件。</small></span><button class="primary" style="font-size:10px;padding:8px 9px" onclick="showToast('已开始校验内置模型')">安装</button></div>
+        <div class="section-title"><h2>添加模型</h2></div><div class="card" style="display:flex;gap:8px"><button class="secondary" style="flex:1" onclick="showToast('正在检查可用下载')"><svg width="15" height="15"><use href="#i-cloud-download"/></svg>在线下载</button><button class="secondary" style="flex:1" onclick="showToast('请选择 rec.onnx 文件')"><svg width="15" height="15"><use href="#i-folder"/></svg>本机导入</button></div>
+        <div class="privacy-note"><svg width="16" height="16"><use href="#i-shield"/></svg><span>模型许可因训练数据而异。安装前请查看模型卡与许可范围；权重文件不会自动上传。</span></div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="page-head"><div><div class="eyebrow">PREFERENCES</div><h1>设置</h1><p class="sub">调整 OCR Pro 的工作方式</p></div></div>
+        <div class="settings-group"><h3>外观</h3><div class="setting-row"><span class="setting-icon"><svg width="18" height="18"><use href="#i-sun"/></svg></span><span class="setting-label">主题</span><small>跟随系统</small><button class="toggle on" id="themeToggle" aria-label="切换主题"></button></div><div class="setting-row"><span class="setting-icon"><svg width="18" height="18"><use href="#i-type"/></svg></span><span class="setting-label">文字大小</span><small>标准</small></div></div>
+        <div class="settings-group"><h3>识别与保存</h3><div class="setting-row"><span class="setting-icon"><svg width="18" height="18"><use href="#i-wifi-off"/></svg></span><span class="setting-label">优先离线处理</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div><div class="setting-row"><span class="setting-icon"><svg width="18" height="18"><use href="#i-save"/></svg></span><span class="setting-label">自动保存</span><small>每 30 秒</small></div><div class="setting-row"><span class="setting-icon"><svg width="18" height="18"><use href="#i-highlighter"/></svg></span><span class="setting-label">导出时清除低置信度提醒</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div></div>
+        <div class="settings-group"><h3>支持</h3><button class="setting-row" style="width:100%;text-align:left" data-open-dialog="logs"><span class="setting-icon"><svg width="18" height="18"><use href="#i-clipboard"/></svg></span><span class="setting-label">诊断日志</span><svg width="15" height="15"><use href="#i-chevron-right"/></svg></button><button class="setting-row" style="width:100%;text-align:left" data-open-dialog="about"><span class="setting-icon"><svg width="18" height="18"><use href="#i-info"/></svg></span><span class="setting-label">关于 OCR Pro</span><svg width="15" height="15"><use href="#i-chevron-right"/></svg></button><button class="setting-row" style="width:100%;text-align:left" data-open-dialog="license"><span class="setting-icon"><svg width="18" height="18"><use href="#i-scale"/></svg></span><span class="setting-label">模型许可与第三方声明</span><svg width="15" height="15"><use href="#i-chevron-right"/></svg></button></div>
+        <div class="sub" style="text-align:center;margin-top:20px">OCR Pro · 本地优先 · AGPL-3.0</div>
+      </section>
+
+      <section class="page" id="page-exportSuccess">
+        <div style="padding:24px 8px 0"><div class="success-mark"><svg width="28" height="28"><use href="#i-check"/></svg></div><h1 class="success-title">导出完成</h1><p class="success-sub">文件已保存到你选择的位置。原稿与编辑内容均已保留。</p><div class="export-file"><span class="file-icon"><svg width="20" height="20"><use href="#i-file-doc"/></svg></span><span style="flex:1"><strong>生物实验_细胞结构.docx</strong><small>DOCX · 86 KB</small></span><span class="status">已保存</span></div><button class="primary" style="width:100%" onclick="showToast('已请求打开文件')">打开文件</button><button class="secondary" style="width:100%;margin-top:9px" onclick="showToast('分享面板已打开')">分享</button><button class="quiet" style="width:100%;margin-top:6px" data-go="editor">返回编辑器</button></div>
+      </section>
+    </main>
+    <nav class="bottom-nav" aria-label="主导航"><button class="nav-item active" data-go="home"><svg width="20" height="20"><use href="#i-files"/></svg><span>文档</span></button><button class="nav-item" data-go="models"><svg width="20" height="20"><use href="#i-cpu"/></svg><span>模型</span></button><button class="nav-item" data-go="settings"><svg width="20" height="20"><use href="#i-settings"/></svg><span>设置</span></button></nav>
+    <div class="overlay" id="overlay" hidden>
+      <section class="sheet" id="exportSheet" aria-label="导出设置">
+        <div class="grabber"></div><div class="sheet-head"><h2>导出文档</h2><button class="icon-btn" onclick="closeOverlay()"><svg width="18" height="18"><use href="#i-x"/></svg></button></div>
+        <p class="sub" style="margin-top:-5px">选择需要的文件格式与内容</p>
+        <label class="format-option active"><input type="radio" name="format" checked/><span><strong>可编辑 DOCX</strong><small>保留段落、列表与基础版式</small></span></label>
+        <label class="format-option"><input type="radio" name="format"/><span><strong>文字版 PDF</strong><small>文字可搜索，图片块按原稿保留</small></span></label>
+        <label class="format-option"><input type="radio" name="format"/><span><strong>原稿保真 PDF</strong><small>保留原始页面外观，并叠加可搜索文字</small></span></label>
+        <div class="field"><label>导出内容</label><div class="choice-row"><button class="choice active" onclick="choose(this)">全部 8 页</button><button class="choice" onclick="choose(this)">当前页</button></div></div>
+        <div class="privacy-note"><svg width="16" height="16"><use href="#i-info"/></svg><span>低置信度提醒默认不写入导出文件；原稿中的真实荧光笔标记会保留。</span></div>
+        <button class="primary" style="width:100%;margin-top:15px" onclick="finishExport()">选择保存位置并导出 <svg width="16" height="16"><use href="#i-arrow-right"/></svg></button>
+      </section>
+      <section class="dialog" id="dialogBox" hidden>
+        <div class="dialog-content" data-dialog="about"><div class="sheet-head"><h2>关于 OCR Pro</h2><button class="icon-btn" onclick="closeOverlay()"><svg width="18" height="18"><use href="#i-x"/></svg></button></div><p>OCR Pro 是一款本地优先的中英文文档与手写笔记识别工具。支持图片、PDF、页面校对、模型管理与多格式导出。</p><p><strong>版本</strong>　0.7.0-dev<br><strong>许可证</strong>　AGPL-3.0</p><div class="dialog-actions"><button class="primary" onclick="closeOverlay()">知道了</button></div></div>
+        <div class="dialog-content" data-dialog="logs"><div class="sheet-head"><h2>诊断日志</h2><button class="icon-btn" onclick="closeOverlay()"><svg width="18" height="18"><use href="#i-x"/></svg></button></div><p>日志仅保存在本机，用于排查识别、导出与应用运行问题。不会自动上传。</p><div class="card" style="font:10px/1.7 monospace;color:var(--text-2)">2026-12-24 09:32:01 · app started<br>2026-12-24 09:32:02 · model registry ready<br>2026-12-24 09:32:05 · local storage ready</div><div class="dialog-actions"><button class="secondary" onclick="showToast('日志已复制')">复制日志</button><button class="primary" onclick="closeOverlay()">关闭</button></div></div>
+        <div class="dialog-content" data-dialog="license"><div class="sheet-head"><h2>模型许可</h2><button class="icon-btn" onclick="closeOverlay()"><svg width="18" height="18"><use href="#i-x"/></svg></button></div><p>不同模型的训练数据与分发许可并不相同。使用前请查看对应模型卡、数据集来源和许可证说明。</p><p>第三方模型、运行时与字体均应保留各自版权声明；自研模型权重的使用范围以仓库最新许可审计为准。</p><div class="dialog-actions"><button class="primary" onclick="closeOverlay()">我知道了</button></div></div>
+        <div class="dialog-content" data-dialog="cancelTask"><div class="sheet-head"><h2>取消识别任务？</h2><button class="icon-btn" onclick="closeOverlay()"><svg width="18" height="18"><use href="#i-x"/></svg></button></div><p>已完成的页面会保留，尚未处理的页面将停止识别。你可以稍后重新开始。</p><div class="dialog-actions"><button class="secondary" onclick="closeOverlay()">继续识别</button><button class="primary" onclick="closeOverlay();showToast('任务已取消，已完成页面已保留')">确认取消</button></div></div>
+      </section>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <input id="imageInput" type="file" accept="image/*" multiple hidden/><input id="pdfInput" type="file" accept="application/pdf" multiple hidden/><input id="anyInput" type="file" accept="image/*,application/pdf" multiple hidden/><input id="cameraInput" type="file" accept="image/*" capture="environment" multiple hidden/>
+  </div>
+</div>
+<div class="demo-hint">原型控制条可切换页面、主题与关键状态；页面内按钮可继续体验主要交互。所有数据均为演示内容。</div>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v11H3V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></symbol>
+<symbol id="i-file-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/><path d="M8 15h2a1.5 1.5 0 0 0 0-3H8v5m5-5v5h1a2.5 2.5 0 0 0 0-5h-1m4 5v-5h3"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 10 18H2z"/><path d="M12 9v5m0 3h.01"/></symbol>
+<symbol id="i-files" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8 4h11v16H5V7zM8 4v3H5m6 3h5m-5 4h5"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 9h6v6H9zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m19 13.5 2 1.5-2 3-2.4-1a8 8 0 0 1-2.1 1.2L14 21h-4l-.5-2.8a8 8 0 0 1-2.1-1.2L5 18l-2-3 2-1.5a8 8 0 0 1 0-2L3 10l2-3 2.4 1a8 8 0 0 1 2.1-1.2L10 4h4l.5 2.8a8 8 0 0 1 2.1 1.2L19 7l2 3-2 1.5a8 8 0 0 1 0 2Z"/></symbol>
+<symbol id="i-language" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h12M10 3v2m4 0c-.7 4-3.5 7.5-7 9m0-7c1 3 3 5.5 6 7M14 20l4-10 4 10m-6.5-3h5"/></symbol>
+<symbol id="i-type" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h16M12 5v14m-4 0h8"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 19v2h16v-2"/></symbol>
+<symbol id="i-cloud-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8h-2m-4-5v8m-3-3 3 3 3-3"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-wifi-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8a15 15 0 0 1 16-2m2 2-2 2M5 12a10 10 0 0 1 7-2m4 2-2 2M9 16a5 5 0 0 1 3-1m0 5h.01M3 3l18 18"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/></symbol>
+<symbol id="i-highlighter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m14 4 6 6-9 9H5v-6zM12 6l6 6M4 21h16"/></symbol>
+<symbol id="i-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10h8m-8 4h8m-8 4h5"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3v18m-7-2h14M5 7h14M7 7l-4 7h8L7 7Zm10 0-4 7h8l-4-7Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="i-crosshair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5m5 5H10a6 6 0 0 0 0 12h2"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h9M8 18h5M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+<symbol id="i-zoom-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M10.5 7v7m-3.5-3.5h7"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-file-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h8"/></symbol>
+</svg>
+<script>
+const screenIds=['home','documents','search','import','confirm','task','editor','original','overview','models','settings','exportSuccess'];
+const topScreens=['home','documents','models','settings'];
+function showScreen(id){if(!screenIds.includes(id))return;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+id));document.body.classList.toggle('detail-mode',!topScreens.includes(id));document.getElementById('screenPicker').value=id;document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.go===((id==='home'||id==='documents'||id==='search')?'home':id==='models'?'models':id==='settings'?'settings':'')));document.getElementById('content').scrollTop=0;closeOverlay();}
+document.addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(go){e.preventDefault();showScreen(go.dataset.go);}const d=e.target.closest('[data-open-dialog]');if(d)openDialog(d.dataset.openDialog);const file=e.target.closest('[data-file-trigger]');if(file){const k=file.dataset.fileTrigger;document.getElementById(k==='camera'?'cameraInput':k==='pdf'?'pdfInput':k==='image'?'imageInput':'anyInput').click();}});
+document.getElementById('screenPicker').addEventListener('change',e=>showScreen(e.target.value));
+document.getElementById('themePicker').addEventListener('change',e=>setTheme(e.target.value));
+document.getElementById('themeToggle').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light'));
+function setTheme(t){document.documentElement.dataset.theme=t;document.getElementById('themePicker').value=t;}
+document.getElementById('statePicker').addEventListener('change',e=>{document.documentElement.dataset.demoState=e.target.value;});
+function choose(btn){btn.parentElement.querySelectorAll('.choice').forEach(x=>x.classList.remove('active'));btn.classList.add('active');}
+function openExport(){const o=document.getElementById('overlay');o.hidden=false;document.getElementById('exportSheet').style.display='block';document.getElementById('dialogBox').hidden=true;}
+function openDialog(name){const o=document.getElementById('overlay');o.hidden=false;document.getElementById('exportSheet').style.display='none';const box=document.getElementById('dialogBox');box.hidden=false;box.querySelectorAll('.dialog-content').forEach(c=>c.classList.toggle('active',c.dataset.dialog===name));}
+function closeOverlay(){const o=document.getElementById('overlay');if(o)o.hidden=true;}
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeOverlay();});
+function finishExport(){closeOverlay();showScreen('exportSuccess');}
+let toastTimer;function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2100);}
+function confirmLow(btn){const low=document.querySelector('.text-block .low');if(low){low.classList.remove('low');low.parentElement.querySelector('.confidence')?.remove();btn.innerHTML='<svg width="15" height="15"><use href="#i-check"/></svg>已确认';showToast('该段文字已确认');}}
+document.querySelectorAll('[data-page-no]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-page-no]').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');showToast('已切换到第 '+btn.dataset.pageNo+' 页');}));
+function filterSearch(){const q=document.getElementById('mobileSearch').value.trim().toLowerCase();let n=0;document.querySelectorAll('.search-item').forEach(el=>{const yes=!q||el.textContent.toLowerCase().includes(q);el.style.display=yes?'flex':'none';if(yes)n++;});document.getElementById('noSearch').style.display=n?'none':'flex';}
+document.getElementById('mobileSearch').addEventListener('input',filterSearch);document.querySelectorAll('[data-search-word]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('mobileSearch').value=b.dataset.searchWord;filterSearch();}));
+['imageInput','pdfInput','anyInput','cameraInput'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{if(e.target.files.length){showScreen('confirm');showToast(e.target.files.length+' 个文件已添加');}}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOverlay();});
+</script>
+</body>
+</html>

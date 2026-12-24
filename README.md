@@ -2,7 +2,7 @@
 
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
-> **当前状态（v0.7.0-dev，2026-12-22，第七阶段不需真机部分完成 / 迭代 106）**：
+> **当前状态（v0.8.0-dev，2026-12-24，Fieldnote UI 重构 / 迭代 118）**：按用户提供的 Fieldnote 设计包（`docs/design/`）重构双端 UI/UX——纸面中性色 + 松绿主色 + 暖橙辅助 + 黄色仅低置信度；Android 首页 Hero/模型中心/设置分组与通用组件全面切换，Windows 顶栏/左栏/欢迎页/主题资源与预览框配色同步；版本 0.8.0（Android versionCode 8 / Windows 0.8.0，固定个人签名）。模型（PP-OCRv6 tiny、自研中/英手写）、离线安装、全文搜索、崩溃日志、验收采集脚本等能力保持不变。落地说明见 [FIELDNOTE_IMPLEMENTATION.md](docs/design/FIELDNOTE_IMPLEMENTATION.md)；真机/桌面验收仍待用户执行（[STAGE7_DEVICE_GUIDE.md](docs/stages/STAGE7_DEVICE_GUIDE.md)）。
 > - **自研手写模型已在双端可用**：自研中文手写 `stage4-hwdb2all-svtrlite@0.2.1`（HWDB2.x test CER 0.2928）与英文手写 `stage5-iam-en-svtrlite@0.1.0`（IAM 锁定 test CER 0.374）。Android 模型页支持「离线安装（APK 内置）」、在线下载、本机导入和设为当前识别模型；Windows 安装包直接内置 PP-OCRv6 tiny 通用模型与两个自研手写模型，工具栏「模型」按钮在 通用 / 中文手写 / 英文手写 间切换。权重不提交进仓库，仅随 CI 构建产物分发（仅限个人研究，见下）。
 > - **测试与工程**：Android JVM/Robolectric 测试 14 项（模型页渲染、内置模型离线安装校验、模型选择、崩溃日志），C++ 97、Python 工具 107、训练 17、.NET 12 组全通过；版本 0.7.0；双端本地崩溃日志（不上传）；Android **固定个人签名**（debug/release 同签名，可覆盖升级）；Windows CI 产出 `ocrpro-windows-x64` zip；真机/桌面实测操作见 [STAGE7_DEVICE_GUIDE.md](docs/stages/STAGE7_DEVICE_GUIDE.md)，完整记录见 [STAGE7_REPORT.md](docs/stages/STAGE7_REPORT.md)。
 > - **仍未执行（需真实环境）**：Android 真机实测、Windows 桌面实测、真实笔记人工核实、商店/公开签名；无伪造数据。

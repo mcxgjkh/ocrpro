@@ -123,16 +123,24 @@ public sealed partial class MainWindow : Window
     }
 
     private Windows.UI.Color Surface1Color() => ViewModel.Theme == "dark"
-        ? Windows.UI.Color.FromArgb(255, 0x14, 0x17, 0x14)
-        : Windows.UI.Color.FromArgb(255, 0xFF, 0xFE, 0xFA);
+        ? Windows.UI.Color.FromArgb(255, 0x20, 0x29, 0x23)
+        : Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF);
 
     private Windows.UI.Color Surface2Color() => ViewModel.Theme == "dark"
-        ? Windows.UI.Color.FromArgb(255, 0x1C, 0x20, 0x1C)
-        : Windows.UI.Color.FromArgb(255, 0xEB, 0xEA, 0xE3);
+        ? Windows.UI.Color.FromArgb(255, 0x28, 0x33, 0x2C)
+        : Windows.UI.Color.FromArgb(255, 0xEC, 0xEE, 0xE8);
 
     private Windows.UI.Color BorderColor() => ViewModel.Theme == "dark"
-        ? Windows.UI.Color.FromArgb(255, 0x30, 0x36, 0x30)
-        : Windows.UI.Color.FromArgb(255, 0xDC, 0xDC, 0xD3);
+        ? Windows.UI.Color.FromArgb(255, 0x39, 0x46, 0x3E)
+        : Windows.UI.Color.FromArgb(255, 0xDD, 0xE2, 0xDB);
+
+    private Windows.UI.Color AccentColor() => ViewModel.Theme == "dark"
+        ? Windows.UI.Color.FromArgb(255, 0x92, 0xC7, 0xA9)
+        : Windows.UI.Color.FromArgb(255, 0x2F, 0x6B, 0x57);
+
+    private Windows.UI.Color WarmColor() => ViewModel.Theme == "dark"
+        ? Windows.UI.Color.FromArgb(255, 0xD6, 0x9A, 0x7C)
+        : Windows.UI.Color.FromArgb(255, 0xB9, 0x6E, 0x4D);
 
     private void RefreshThumbnails()
     {
@@ -174,9 +182,7 @@ public sealed partial class MainWindow : Window
                 ThumbnailStrip.Children.Add(border);
             }
         }
-        var accent = RootGrid.RequestedTheme == ElementTheme.Dark
-            ? Windows.UI.Color.FromArgb(255, 0xBD, 0x7D, 0x5D)
-            : Windows.UI.Color.FromArgb(255, 0x98, 0x63, 0x4B);
+        var accent = AccentColor();
         for (var i = 0; i < _thumbBorders.Count; i++)
         {
             var current = i == ViewModel.CurrentPageIndex;
@@ -288,11 +294,9 @@ public sealed partial class MainWindow : Window
                 Width = Math.Max(1, node.Width),
                 Height = Math.Max(1, node.Height),
                 StrokeThickness = selected ? 4 : 2,
-                Stroke = new SolidColorBrush(selected
-                    ? Microsoft.UI.ColorHelper.FromArgb(204, 189, 125, 93)
-                    : Microsoft.UI.ColorHelper.FromArgb(255, 228, 200, 120)),
+                Stroke = new SolidColorBrush(selected ? AccentColor() : WarmColor()),
                 Fill = selected
-                    ? new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(40, 189, 125, 93))
+                    ? new SolidColorBrush(AccentColor()) { Opacity = 0.16 }
                     : null,
             };
             Canvas.SetLeft(rect, node.X);
@@ -577,7 +581,7 @@ public sealed partial class MainWindow : Window
         Header("关于");
         panel.Children.Add(new TextBlock
         {
-            Text = "OCR Pro 0.7.0 · 代码 AGPL-3.0-only · 模型许可见仓库 LICENSES.md 与 docs/models/MODEL_LICENSE_AUDIT.md\n自研中英文手写模型仅限个人研究使用，不得再分发或商用。",
+            Text = "OCR Pro 0.8.0 · 代码 AGPL-3.0-only · 模型许可见仓库 LICENSES.md 与 docs/models/MODEL_LICENSE_AUDIT.md\n自研中英文手写模型仅限个人研究使用，不得再分发或商用。",
             FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
             Opacity = 0.8,

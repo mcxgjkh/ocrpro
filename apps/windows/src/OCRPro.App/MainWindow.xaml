@@ -21,8 +21,8 @@
         </Grid.RowDefinitions>
 
         <!-- ===================== Top toolbar ===================== -->
-        <Border Grid.Row="0" Background="{ThemeResource Stage6Surface1}"
-                BorderBrush="{ThemeResource Stage6Border}" BorderThickness="0,0,0,1" Padding="10,6">
+        <Border Grid.Row="0" Background="{ThemeResource Stage6Background}"
+                BorderBrush="{ThemeResource Stage6Border}" BorderThickness="0,0,0,1" Padding="10,8" MinHeight="64">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -31,10 +31,17 @@
                 </Grid.ColumnDefinitions>
                 <!-- Brand + document actions -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Text="OCR Pro" FontSize="21"
+                    <Border Width="28" Height="28" CornerRadius="10"
+                            Background="{ThemeResource Stage6Accent}" VerticalAlignment="Center">
+                        <TextBlock Text="O" FontSize="15" FontWeight="Bold"
+                                   FontFamily="ms-appx:///Assets/Fonts/SourceSerif4-Semibold.ttf#Source Serif 4"
+                                   Foreground="{ThemeResource Stage6Surface1}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="OCR Pro" FontSize="24"
                                FontFamily="ms-appx:///Assets/Fonts/SourceSerif4-Semibold.ttf#Source Serif 4"
                                Foreground="{ThemeResource Stage6TextPrimary}"
-                               VerticalAlignment="Center" Margin="6,0,10,0" />
+                               VerticalAlignment="Center" Margin="2,0,10,0" />
                     <Border Width="1" Height="20" Background="{ThemeResource Stage6Border}" />
                     <Button Style="{StaticResource Stage6ToolbarButton}" Click="OnOpenDocument"
                             ToolTipService.ToolTip="打开文档（Ctrl+O）">
@@ -111,12 +118,15 @@
                             <TextBlock Text="全部确认" FontSize="13" />
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource Stage6ToolbarButton}"
-                            ToolTipService.ToolTip="导出为 Word 或 PDF">
+                    <Button x:Name="ExportButton" Style="{StaticResource Stage6ToolbarButton}"
+                            ToolTipService.ToolTip="导出为 Word 或 PDF（Ctrl+E）">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xEDE1;" FontSize="14" />
                             <TextBlock Text="导出" FontSize="13" />
                         </StackPanel>
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="E" Modifiers="Control" />
+                        </Button.KeyboardAccelerators>
                         <Button.Flyout>
                             <MenuFlyout>
                                 <MenuFlyoutItem Text="Word（DOCX）" Click="OnExportDocx" />
@@ -153,7 +163,7 @@
         <!-- ===================== Three-column workspace ===================== -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="LeftColumn" Width="260" />
+                <ColumnDefinition x:Name="LeftColumn" Width="252" />
                 <ColumnDefinition x:Name="LeftSplitterColumn" Width="6" />
                 <ColumnDefinition x:Name="CenterColumn" Width="*" MinWidth="280" />
                 <ColumnDefinition x:Name="RightSplitterColumn" Width="6" />
@@ -170,8 +180,12 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="文档" FontSize="19" FontWeight="SemiBold"
-                               Foreground="{ThemeResource Stage6TextPrimary}" Margin="2,0,0,10" />
+                    <StackPanel Grid.Row="0" Margin="2,0,0,10">
+                        <TextBlock Text="文档库" FontSize="10" FontWeight="SemiBold" CharacterSpacing="100"
+                                   Foreground="{ThemeResource Stage6TextMuted}" />
+                        <TextBlock Text="全部文档" FontSize="17" FontWeight="Bold"
+                                   Foreground="{ThemeResource Stage6TextPrimary}" Margin="0,2,0,0" />
+                    </StackPanel>
                     <TextBox Grid.Row="1" x:Name="SearchBox" PlaceholderText="搜索文档（Ctrl+F）"
                              TextChanged="OnSearchTextChanged" Margin="0,0,0,10"
                              CornerRadius="10" Background="{ThemeResource Stage6Surface2}"
@@ -254,45 +268,53 @@
                 </Grid>
             </Grid>
 
-                <!-- Welcome / empty state (stage 7 desktop polish) -->
+                <!-- Welcome / empty state (Fieldnote) -->
                 <Border x:Name="WelcomePanel" Grid.Row="1" Grid.RowSpan="3"
                         Background="{ThemeResource Stage6Background}" Padding="36">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
-                                MaxWidth="520" Spacing="14">
-                        <TextBlock Text="OCR Pro" FontSize="40"
-                                   FontFamily="ms-appx:///Assets/Fonts/SourceSerif4-Semibold.ttf#Source Serif 4"
-                                   Foreground="{ThemeResource Stage6TextPrimary}" />
-                        <TextBlock Text="本地离线手写笔记识别与编辑 · 图片 / PDF → 可编辑文档"
-                                   FontSize="15" Foreground="{ThemeResource Stage6TextSecondary}"
-                                   TextWrapping="Wrap" />
-                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
-                            <Button Click="OnImportImage" Padding="20,12" FontSize="15" CornerRadius="12"
-                                    Style="{StaticResource Stage6FooterButton}">
+                                MaxWidth="560" Spacing="12">
+                        <TextBlock Text="你的纸质工作区" FontSize="11" FontWeight="SemiBold" CharacterSpacing="120"
+                                   Foreground="{ThemeResource Stage6TextMuted}" />
+                        <TextBlock Text="让纸上内容重新变得可编辑。" FontSize="30" FontWeight="Bold"
+                                   Foreground="{ThemeResource Stage6TextPrimary}" TextWrapping="Wrap" />
+                        <TextBlock Text="导入图片或 PDF，识别后逐段校对，并导出为可继续编辑的文档。"
+                                   FontSize="13" Foreground="{ThemeResource Stage6TextSecondary}" TextWrapping="Wrap" />
+                        <Border Background="{ThemeResource Stage6Surface1}"
+                                BorderBrush="{ThemeResource Stage6Accent}" BorderThickness="1"
+                                CornerRadius="22" Padding="20" Margin="0,6,0,0">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="从一页笔记开始" FontSize="11" FontWeight="SemiBold" CharacterSpacing="100"
+                                           Foreground="{ThemeResource Stage6Accent}" />
+                                <Button Click="OnImportImage" HorizontalAlignment="Stretch"
+                                        Background="{ThemeResource Stage6Accent}"
+                                        Foreground="{ThemeResource Stage6Surface1}"
+                                        CornerRadius="13" Padding="16,11" FontSize="13" FontWeight="SemiBold">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                        <FontIcon Glyph="&#xE710;" FontSize="15" />
+                                        <TextBlock Text="导入文档" />
+                                    </StackPanel>
+                                </Button>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE8B9;" FontSize="15" />
-                                    <TextBlock Text="导入图片 / PDF" />
+                                    <Button Click="OnImportBatch" Style="{StaticResource Stage6FooterButton}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE91B;" FontSize="14" />
+                                            <TextBlock Text="批量图片" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="OnOpenDocument" Style="{StaticResource Stage6FooterButton}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE8E5;" FontSize="14" />
+                                            <TextBlock Text="打开文档" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
-                            </Button>
-                            <Button Click="OnImportBatch" Padding="20,12" FontSize="15" CornerRadius="12"
-                                    Style="{StaticResource Stage6FooterButton}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE91B;" FontSize="15" />
-                                    <TextBlock Text="批量图片" />
-                                </StackPanel>
-                            </Button>
-                            <Button Click="OnOpenDocument" Padding="20,12" FontSize="15" CornerRadius="12"
-                                    Style="{StaticResource Stage6FooterButton}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE8E5;" FontSize="15" />
-                                    <TextBlock Text="打开文档" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
+                            </StackPanel>
+                        </Border>
                         <TextBlock Text="{x:Bind ViewModel.ModelModeLabel, Mode=OneWay}"
-                                   FontSize="13" Foreground="{ThemeResource Stage6Accent}" />
-                        <TextBlock FontSize="12" Foreground="{ThemeResource Stage6TextMuted}"
+                                   FontSize="12" Foreground="{ThemeResource Stage6Accent}" />
+                        <TextBlock FontSize="11" Foreground="{ThemeResource Stage6TextMuted}"
                                    TextWrapping="Wrap"
-                                   Text="· 识别、编辑、导出全程在本机完成，不上传笔记。&#x0a;· 低置信度文字以黄色标记，确认后消除。&#x0a;· 支持 DOCX / 文字 PDF / 原稿保真 PDF 导出。&#x0a;· 自研中英文手写模型内置，可在工具栏「模型」中切换（仅限个人研究使用）。" />
+                                   Text="识别、编辑、导出全部在本机完成，不上传笔记。低置信度以黄色标记，确认后消除；支持 DOCX / 文字 PDF / 原稿保真 PDF 导出。" />
                     </StackPanel>
                 </Border>
 

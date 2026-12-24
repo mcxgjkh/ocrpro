@@ -85,12 +85,12 @@ internal fun buildSquirclePath(width: Float, height: Float, radius: Float): Path
 
 /** Stage-6 corner scale (plan §3.4). */
 object Stage6Corners {
-    val Tag: Dp = 9.dp
-    val Field: Dp = 13.dp
-    val Button: Dp = 14.dp
-    val Card: Dp = 20.dp
+    val Tag: Dp = 999.dp
+    val Field: Dp = 11.dp
+    val Button: Dp = 13.dp
+    val Card: Dp = 18.dp
     val Dialog: Dp = 22.dp
-    val Panel: Dp = 24.dp
+    val Panel: Dp = 22.dp
     val Sheet: Dp = 26.dp
     val Paper: Dp = 6.dp
 

@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,10 +25,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Search
@@ -52,6 +55,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -199,6 +203,20 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(
+                    modifier = Modifier.size(28.dp).background(palette.accent, Stage6Corners.field()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "O",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = BrandSerif,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = palette.onAccent,
+                    )
+                }
+                Spacer(Modifier.width(Stage6Space.x2))
                 Text(
                     text = "OCR Pro",
                     style = MaterialTheme.typography.headlineMedium.copy(
@@ -221,87 +239,90 @@ fun HomeScreen(
                 )
             }
         }
-        // ---- Page title ----
+        // ---- Page head (Fieldnote) ----
         item {
-            Text(
-                text = "文档",
-                style = MaterialTheme.typography.headlineLarge,
-                color = palette.textPrimary,
-                modifier = Modifier.padding(top = Stage6Space.x4),
-            )
-        }
-        // ---- Primary action card ----
-        item {
-            Surface(
-                onClick = { showSourceSheet = true },
-                shape = Stage6Corners.panel(),
-                color = palette.surface1,
-                border = androidx.compose.foundation.BorderStroke(1.dp, palette.accentBg),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .padding(top = Stage6Space.x4),
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x2, bottom = Stage6Space.x1),
+                verticalAlignment = Alignment.Bottom,
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(Stage6Space.x4),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
+                Column(Modifier.weight(1f)) {
                     Text(
-                        text = "开始识别文档",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = palette.textPrimary,
+                        text = "你的纸质工作区",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
+                        color = palette.textMuted,
                     )
                     Spacer(Modifier.height(Stage6Space.x1))
                     Text(
-                        text = "图片 · PDF · 相机",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textSecondary,
+                        text = "让纸上内容\n重新变得可编辑。",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = palette.textPrimary,
                     )
-                    Spacer(Modifier.height(Stage6Space.x3))
-                    Stage6PrimaryButton(
-                        text = "开始",
-                        onClick = { showSourceSheet = true },
+                }
+                Stage6Tag("本地优先", tint = palette.accent, background = palette.accentBg)
+            }
+        }
+        // ---- Hero: one dominant import action ----
+        item {
+            Surface(
+                shape = Stage6Corners.panel(),
+                color = palette.surface1,
+                border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.19f)),
+                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x3),
+            ) {
+                Box(
+                    modifier = Modifier.background(
+                        Brush.linearGradient(listOf(palette.accentBg, palette.surface1))
                     )
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp)) {
+                        Text(
+                            text = "从一页笔记开始",
+                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
+                            color = palette.accent,
+                        )
+                        Spacer(Modifier.height(Stage6Space.x1))
+                        Text(
+                            text = "从一页笔记开始。",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = palette.textPrimary,
+                        )
+                        Spacer(Modifier.height(Stage6Space.x2))
+                        Text(
+                            text = "导入图片或 PDF，识别后逐段校对，并导出为可继续编辑的文档。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSecondary,
+                        )
+                        Spacer(Modifier.height(Stage6Space.x4))
+                        Stage6PrimaryButton(
+                            text = "导入文档",
+                            onClick = { showSourceSheet = true },
+                            leadingIcon = Icons.Outlined.Add,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
-        // ---- Quick action grid (2 columns) ----
+        // ---- Small quick actions (secondary to the single CTA) ----
         item {
-            Column(Modifier.padding(top = Stage6Space.x4)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Stage6Space.x3)) {
-                    QuickActionCard(
-                        icon = Icons.Outlined.CameraAlt,
-                        title = "拍照识别",
-                        subtitle = "拍摄纸张直接识别",
-                        modifier = Modifier.weight(1f),
-                        onClick = { launchCamera() },
-                    )
-                    QuickActionCard(
-                        icon = Icons.Outlined.Image,
-                        title = "图片导入",
-                        subtitle = "选择相册中的图片",
-                        modifier = Modifier.weight(1f),
-                        onClick = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    )
-                }
-                Spacer(Modifier.height(Stage6Space.x3))
-                Row(horizontalArrangement = Arrangement.spacedBy(Stage6Space.x3)) {
-                    QuickActionCard(
-                        icon = Icons.Outlined.PictureAsPdf,
-                        title = "PDF 识别",
-                        subtitle = "扫描版或文字版 PDF",
-                        modifier = Modifier.weight(1f),
-                        onClick = { pickPdf.launch("application/pdf") },
-                    )
-                    QuickActionCard(
-                        icon = Icons.Outlined.FolderOpen,
-                        title = "所有文档",
-                        subtitle = "查看全部识别结果",
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenAllDocuments,
-                    )
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x3),
+                horizontalArrangement = Arrangement.spacedBy(Stage6Space.x3),
+            ) {
+                QuickActionCard(
+                    icon = Icons.Outlined.CameraAlt,
+                    title = "拍照扫描",
+                    subtitle = "使用相机采集纸张",
+                    modifier = Modifier.weight(1f),
+                    onClick = { launchCamera() },
+                )
+                QuickActionCard(
+                    icon = Icons.Outlined.Image,
+                    title = "图片导入",
+                    subtitle = "支持多张图片",
+                    modifier = Modifier.weight(1f),
+                    onClick = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                )
             }
         }
         // ---- Error / info message ----
@@ -315,30 +336,48 @@ fun HomeScreen(
         // ---- Recent documents ----
         item {
             Row(
-                Modifier.fillMaxWidth().padding(top = Stage6Space.x6, bottom = Stage6Space.x2),
+                Modifier.fillMaxWidth().padding(top = Stage6Space.x6, bottom = Stage6Space.x1),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "最近项目",
+                    text = "最近文档",
                     style = MaterialTheme.typography.titleLarge,
                     color = palette.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
                 if (documents.isNotEmpty()) {
                     TextButton(onClick = onOpenAllDocuments) {
-                        Text("全部", color = palette.accent, style = MaterialTheme.typography.labelLarge)
+                        Text("查看全部", color = palette.accent, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
         }
         if (documents.isEmpty()) {
             item {
-                Text(
-                    text = "暂无项目",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textMuted,
-                    modifier = Modifier.padding(vertical = Stage6Space.x5),
-                )
+                Stage6Card(Modifier.fillMaxWidth().padding(top = Stage6Space.x2), contentPadding = 18) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            modifier = Modifier.size(52.dp).background(palette.surface2, Stage6Corners.field()),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Outlined.Description, contentDescription = null, tint = palette.accent)
+                        }
+                        Spacer(Modifier.height(Stage6Space.x3))
+                        Text("这里还没有文档", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                        Spacer(Modifier.height(Stage6Space.x1))
+                        Text(
+                            "导入图片或 PDF 后，识别结果会保存在本机文档库。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSecondary,
+                        )
+                        Spacer(Modifier.height(Stage6Space.x3))
+                        Stage6PrimaryButton(
+                            text = "导入第一份文档",
+                            onClick = { showSourceSheet = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
         } else {
             items(documents.take(5).size, key = { documents[it].path }) { index ->
@@ -348,6 +387,30 @@ fun HomeScreen(
                     onClick = { onOpenDocument(doc.path, 0) },
                     onRename = { renameTarget = doc },
                     onDelete = { deleteTarget = doc },
+                )
+            }
+        }
+        // ---- Privacy status ----
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = Stage6Space.x4)
+                    .background(palette.surface2, Stage6Corners.field())
+                    .padding(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Icon(
+                    Icons.Outlined.Lock,
+                    contentDescription = null,
+                    tint = palette.accent,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(Stage6Space.x2))
+                Text(
+                    "识别与编辑默认在本机完成。原图和正文不会自动上传。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSecondary,
                 )
             }
         }
@@ -363,12 +426,17 @@ fun HomeScreen(
             containerColor = palette.overlay,
         ) {
             Column(Modifier.padding(horizontal = Stage6Space.pageHorizontal).padding(bottom = Stage6Space.x6)) {
-                Text("开始识别", style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
-                Spacer(Modifier.height(Stage6Space.x3))
+                Text("导入来源", style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
+                Text(
+                    "选择要识别的内容来源",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSecondary,
+                    modifier = Modifier.padding(top = 2.dp, bottom = Stage6Space.x2),
+                )
                 SourceOptionRow(
                     icon = Icons.Outlined.CameraAlt,
-                    title = "拍照",
-                    subtitle = "用相机拍摄纸张",
+                    title = "拍照扫描",
+                    subtitle = "打开相机拍摄纸张",
                     onClick = {
                         showSourceSheet = false
                         launchCamera()
@@ -376,8 +444,8 @@ fun HomeScreen(
                 )
                 SourceOptionRow(
                     icon = Icons.Outlined.Image,
-                    title = "图片",
-                    subtitle = "从相册选择一张或多张",
+                    title = "图片导入",
+                    subtitle = "选择一张或多张图片",
                     onClick = {
                         showSourceSheet = false
                         pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -385,7 +453,7 @@ fun HomeScreen(
                 )
                 SourceOptionRow(
                     icon = Icons.Outlined.PictureAsPdf,
-                    title = "PDF",
+                    title = "PDF 文档",
                     subtitle = "文字版秒开 / 扫描版逐页识别",
                     onClick = {
                         showSourceSheet = false
@@ -486,12 +554,17 @@ private fun QuickActionCard(
     onClick: () -> Unit,
 ) {
     val palette = LocalStage6Palette.current
-    Stage6Card(modifier.height(108.dp), onClick = onClick, contentPadding = 14) {
+    Stage6Card(modifier.height(94.dp), onClick = onClick, contentPadding = 12) {
         Column(Modifier.fillMaxSize()) {
-            Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
+            Box(
+                modifier = Modifier.size(30.dp).background(palette.accentBg, Stage6Corners.field()),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(18.dp))
+            }
             Spacer(Modifier.weight(1f))
             Text(title, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary, maxLines = 1)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = palette.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -547,8 +620,8 @@ private fun RecentDocumentRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 44.dp, height = 58.dp)
-                    .background(palette.surface2, Stage6Corners.paper()),
+                    .size(width = 38.dp, height = 44.dp)
+                    .background(palette.warmBg, Stage6Corners.field()),
             ) {
                 if (thumbPath != null) {
                     PageThumb(

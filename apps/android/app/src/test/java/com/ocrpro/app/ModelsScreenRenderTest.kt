@@ -38,8 +38,8 @@ class ModelsScreenRenderTest {
             OcrProTheme(themeMode = AppPreferences.THEME_DARK) { ModelsScreen() }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("模型").assertExists()
-        rule.onNodeWithText("手写识别（自研，仅识别）").assertExists()
+        rule.onNodeWithText("模型中心").assertExists()
+        rule.onNodeWithText("手写识别模型").assertExists()
         rule.onNodeWithText("自研中文手写 SVTR-Lite 0.2.1").performScrollTo()
         rule.onNodeWithText("自研英文手写 SVTR-Lite 0.1.0").performScrollTo()
         saveScreenshot("models_dark")
@@ -52,8 +52,8 @@ class ModelsScreenRenderTest {
             OcrProTheme(themeMode = AppPreferences.THEME_LIGHT) { ModelsScreen() }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("模型").assertExists()
-        rule.onNode(hasScrollAction()).performScrollToIndex(8)
+        rule.onNodeWithText("模型中心").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToIndex(9)
         rule.waitForIdle()
         rule.onNodeWithText("自研中文手写 SVTR-Lite 0.2.1").assertExists()
         saveScreenshot("models_light_360x800")

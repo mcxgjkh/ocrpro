@@ -1,6 +1,6 @@
 # 项目状态（PROJECT_STATUS）
 
-更新时间：2026-12-21 · 版本：0.7.0-dev（第七阶段迭代 102–104；第六阶段迭代 101；审计 `../stages/STAGE4_AUDIT_REPORT.md`、基线 `../stages/STAGE5_BASELINE.md` / `../models/BASELINE_MODEL_MANIFEST.json`、阶段报告 `../stages/STAGE5_REPORT.md`、许可 `../models/MODEL_LICENSE_AUDIT.md` / `../models/MODEL_RELEASE_GATE.md` / `../datasets/DATASET_LICENSE_REGISTRY.json`）
+更新时间：2026-12-21 · 版本：0.8.0-dev（Fieldnote UI 重构迭代 117–118；第六阶段迭代 101；审计 `../stages/STAGE4_AUDIT_REPORT.md`、基线 `../stages/STAGE5_BASELINE.md` / `../models/BASELINE_MODEL_MANIFEST.json`、阶段报告 `../stages/STAGE5_REPORT.md`、许可 `../models/MODEL_LICENSE_AUDIT.md` / `../models/MODEL_RELEASE_GATE.md` / `../datasets/DATASET_LICENSE_REGISTRY.json`）
 
 ## 1. 开发环境实测
 

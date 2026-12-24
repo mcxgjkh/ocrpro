@@ -86,12 +86,12 @@ fun Stage6SecondaryButton(
         enabled = enabled,
         modifier = modifier.defaultMinSize(minHeight = Stage6Space.minTouch),
         shape = Stage6Corners.button(),
-        color = Color.Transparent,
+        color = palette.surface1,
         contentColor = contentColor,
         border = BorderStroke(1.dp, if (enabled) palette.border else palette.surface2),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = Stage6Space.x4),
+            modifier = Modifier.padding(horizontal = Stage6Space.x4, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -164,6 +164,7 @@ fun Stage6Card(
             shape = shape,
             color = color,
             border = border,
+            shadowElevation = 1.dp,
         ) {
             Box(Modifier.padding(contentPadding.dp)) { content() }
         }
@@ -290,8 +291,8 @@ fun Stage6Tag(text: String, modifier: Modifier = Modifier, tint: Color? = null, 
     Box(
         modifier = modifier
             .background(background ?: palette.surface2, Stage6Corners.tag())
-            .border(1.dp, palette.border, Stage6Corners.tag())
-            .padding(horizontal = Stage6Space.x2, vertical = 3.dp),
+            .border(1.dp, (tint ?: palette.textSecondary).copy(alpha = 0.14f), Stage6Corners.tag())
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(text, style = MaterialTheme.typography.labelSmall, color = tint ?: palette.textSecondary, maxLines = 1)
     }
@@ -349,7 +350,7 @@ fun Stage6BottomBar(
     Column {
         Stage6Divider()
         Row(
-            modifier = Modifier.fillMaxWidth().background(palette.surface1).padding(vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().background(palette.surface1).padding(vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             items.forEachIndexed { index, (label, icon, selected) ->
@@ -360,12 +361,21 @@ fun Stage6BottomBar(
                         .clickable { onSelect(index) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = if (selected) {
+                            Modifier
+                                .background(palette.accentBg, Stage6Corners.tag())
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                        } else {
+                            Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        },
+                    ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = label,
                             tint = if (selected) palette.accent else palette.textMuted,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
