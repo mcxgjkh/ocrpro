@@ -192,7 +192,13 @@ fun SettingsScreen(
             Column {
                 SettingInfoRow("软件版本", versionName)
                 Spacer(Modifier.height(Stage6Space.x2))
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Column(Modifier.clickable { aboutDialog = "open_source" }) {
                         Stage6Tag("开源许可证")
                     }
@@ -205,6 +211,7 @@ fun SettingsScreen(
                     Column(Modifier.clickable { aboutDialog = "diagnostics" }) {
                         Stage6Tag("诊断日志")
                     }
+                    Spacer(Modifier.width(8.dp))
                 }
             }
         }

@@ -143,4 +143,5 @@
 | 112 | 第七阶段（本地验收采集脚本） | Windows `--self-test` 自检入口（DLL/模型 SHA-256/三模型 OCR/PDF 文字层）；`scripts/acceptance/windows_acceptance.ps1` 与 `android_acceptance.ps1`（adb 设备信息/冷启动/uiautomator 点击与截图/logcat/run-as 诊断）自动打包回传 zip；Windows 包附带脚本；指南 §0 | 待 Windows CI 编译自检代码并打包；脚本随卡片交付 |
 | 114 | 第七阶段（分析首轮双端验收数据并修脚本） | 解析两份用户回传 zip：Android（BRA-AL00/12/arm64，0.7.0，冷启动 618ms，PSS 133MB，34°C，0 崩溃，两自研模型已安装，6 截图正常）；Windows（Win11 22631，DLL 与 6 个模型哈希全通过，GUI 启动成功，自检因脚本参数数组优先级拼出带空格引号而退出码 3）。修复 Windows 脚本文本传参/ASCII 截图名、SelfTest 参数清洗与回退；Android 脚本改按屏幕尺寸点底部导航、自动下滑找诊断日志/选择模型并复核 | 待用户用修正版脚本重跑两端补齐自动项与操作截图 |
 | 115 | 第七阶段（Android 诊断日志对话框修复） | 用户反馈诊断报告显示不完整且无法左右滑动：去掉 takeLast(4000) 截断，诊断日志改为等宽字体+横纵双向滚动+可选中+复制日志按钮，其他关于对话框加纵向滚动 | 本地 compileDebugKotlin/testDebugUnitTest 验证；待 Android CI 重新出包 |
+| 116 | 第七阶段（Android 关于标签行横向滚动） | 用户截图：设置→关于的标签行第 4 个「诊断日志」被右边缘裁切且不能滑动；该行加 `fillMaxWidth().horizontalScroll(rememberScrollState())` + 末尾 Spacer(8dp)，垂直居中；等宽/其他 UI 不变（等待用户新 UI 设计） | 本地编译/单测通过；Android CI 重新出包 |
 
