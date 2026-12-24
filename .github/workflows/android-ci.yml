@@ -38,6 +38,19 @@ jobs:
           curl -fsSL --retry 3 -o apps/android/app/src/main/assets/bundled/stage4-hwdb2all-svtrlite/rec.onnx.data "$BASE/stage4-hwdb2all-svtrlite-0.2.1-rec.onnx.data"
           curl -fsSL --retry 3 -o apps/android/app/src/main/assets/bundled/stage5-iam-en-svtrlite/rec.onnx "$BASE/stage5-iam-en-svtrlite-0.1.0-rec.onnx"
           curl -fsSL --retry 3 -o apps/android/app/src/main/assets/bundled/stage5-iam-en-svtrlite/rec.onnx.data "$BASE/stage5-iam-en-svtrlite-0.1.0-rec.onnx.data"
+      - name: Pre-fetch Robolectric android-all jar (retry)
+        run: |
+          set -euo pipefail
+          JAR="android-all-instrumented-14-robolectric-10818077-i7.jar"
+          DIR="$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7"
+          mkdir -p "$DIR"
+          if [ ! -s "$DIR/$JAR" ]; then
+            curl -fL --retry 5 --retry-delay 3 --connect-timeout 20 -o "$DIR/$JAR" \
+              "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$JAR" \
+            || curl -fL --retry 5 --retry-delay 3 --connect-timeout 20 -o "$DIR/$JAR" \
+              "https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$JAR"
+          fi
+          ls -lh "$DIR/$JAR"
       - name: Run Android unit tests
         run: gradle -p apps/android testDebugUnitTest --no-daemon --stacktrace
       - name: Build debug APK
