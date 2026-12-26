@@ -3,7 +3,7 @@
 多平台智能手写笔记识别软件（Android + Windows），面向中文手写、英文手写、中英混合、公式笔记与图片/PDF 文档识别。核心识别引擎与文档模型使用 C++20 实现，双平台共享同一套 ODM 文档结构与导出规则。
 
 > **当前状态（v0.8.0-dev，2026-12-24，Fieldnote UI 重构 / 迭代 118）**：按用户提供的 Fieldnote 设计包（`docs/design/`）重构双端 UI/UX——纸面中性色 + 松绿主色 + 暖橙辅助 + 黄色仅低置信度；Android 首页 Hero/模型中心/设置分组与通用组件全面切换，Windows 顶栏/左栏/欢迎页/主题资源与预览框配色同步；版本 0.8.0（Android versionCode 8 / Windows 0.8.0，固定个人签名）。模型（PP-OCRv6 tiny、自研中/英手写）、离线安装、全文搜索、崩溃日志、验收采集脚本等能力保持不变。落地说明见 [FIELDNOTE_IMPLEMENTATION.md](docs/design/FIELDNOTE_IMPLEMENTATION.md)；真机/桌面验收仍待用户执行（[STAGE7_DEVICE_GUIDE.md](docs/stages/STAGE7_DEVICE_GUIDE.md)）。
-> - **自研手写模型已在双端可用**：自研中文手写 `stage4-hwdb2all-svtrlite@0.2.1`（HWDB2.x test CER 0.2928）与英文手写 `stage5-iam-en-svtrlite@0.1.0`（IAM 锁定 test CER 0.374）。Android 模型页支持「离线安装（APK 内置）」、在线下载、本机导入和设为当前识别模型；Windows 安装包直接内置 PP-OCRv6 tiny 通用模型与两个自研手写模型，工具栏「模型」按钮在 通用 / 中文手写 / 英文手写 间切换。权重不提交进仓库，仅随 CI 构建产物分发（仅限个人研究，见下）。
+> - **自研手写模型已在双端可用**：自研中文手写 `stage4-hwdb2all-svtrlite@0.2.1`（HWDB2.x test CER 0.2928）与英文手写 `stage5-iam-en-svtrlite@0.1.0`（IAM 锁定 test CER 0.374）。Android 模型页支持「离线安装（APK 内置）」、在线下载、本机导入和设为当前识别模型；Windows 安装包直接内置 PP-OCRv6 tiny 通用模型与两个自研手写模型，右上角「⋯ → 模型中心」在 通用 / 中文手写 / 英文手写 间切换。权重不提交进仓库，仅随 CI 构建产物分发（仅限个人研究，见下）。
 > - **测试与工程**：Android JVM/Robolectric 测试 14 项（模型页渲染、内置模型离线安装校验、模型选择、崩溃日志），C++ 97、Python 工具 107、训练 17、.NET 12 组全通过；版本 0.7.0；双端本地崩溃日志（不上传）；Android **固定个人签名**（debug/release 同签名，可覆盖升级）；Windows CI 产出 `ocrpro-windows-x64` zip；真机/桌面实测操作见 [STAGE7_DEVICE_GUIDE.md](docs/stages/STAGE7_DEVICE_GUIDE.md)，完整记录见 [STAGE7_REPORT.md](docs/stages/STAGE7_REPORT.md)。
 > - **仍未执行（需真实环境）**：Android 真机实测、Windows 桌面实测、真实笔记人工核实、商店/公开签名；无伪造数据。
 >
@@ -37,7 +37,7 @@
 | 导出 | 可编辑 DOCX（含裁剪图片块/OMML/布局帧）、文字版 PDF（含 Image 块裁剪图）、原稿保真可搜索 PDF、TrueType 子集嵌入 | ✅ C++ 单测 + pypdf/python-docx/validate_exports 校验 |
 | C ABI | `libocrpro`：文档读写/编辑/确认/撤销/重做/导出 + OCR 引擎 + PDF 文字层 + **公式识别/回填** | ✅ C++ 测试覆盖 |
 | Android | Kotlin + Compose **Graphite Editorial 重设计**（12 页 + 统一导航栈 + LazyRow 多页 + SAF 导出 + 逐页任务进度）、JNI、Room/WorkManager、`FormulaService`；**模型页含通用与自研手写模型**（APK 内置离线安装 / 在线下载 / 本机导入 / 设为当前模型）、本地崩溃日志、**固定个人签名** | ✅ CI 构建 + 14 项 JVM/Robolectric 测试通过；真机实测待用户 |
-| Windows | .NET 6 核心库 + **WinUI 3 三栏桌面编辑器**（导航+搜索 / 可缩放预览 / 文本编辑、可拖分隔条、响应式、浅深主题、快捷键）；安装包内置 PP-OCRv6 tiny 与自研中/英手写模型，工具栏「模型」切换；本地崩溃日志 | ✅ 核心 12 组测试通过、WinUI CI 构建并打包 zip；桌面运行验收待用户 |
+| Windows | .NET 6 核心库 + **WinUI 3 三栏桌面编辑器**（导航+搜索 / 可缩放预览 / 文本编辑、可拖分隔条、响应式、浅深主题、快捷键）；安装包内置 PP-OCRv6 tiny 与自研中/英手写模型，右上角「⋯ → 模型中心」切换；本地崩溃日志 | ✅ 核心 12 组测试通过、WinUI CI 构建并打包 zip；桌面运行验收待用户 |
 | 训练工程 | `training/`：多架构（CRNN/SVTR×2/Transformer）、断点恢复、域平衡混合、多清单混合、数据增强、ONNX 导出/评估 | ✅ 17 项训练单测 + 12 次真实实验（合成对照 + CASIA 两阶段 + IAM 英文） |
 | 工具 | 合成样本生成、CER/WER/语言分项评估、导出校验、回归比较、公式工具、基准、模型门禁、本地标注、私有数据守卫 | ✅ 107 项 Python 单测 |
 

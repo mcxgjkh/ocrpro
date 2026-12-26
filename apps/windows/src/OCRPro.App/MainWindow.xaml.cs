@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using Path = System.IO.Path;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -28,10 +30,16 @@ public sealed partial class MainWindow : Window
     private double _leftPreferredWidth = 248;
     private double _rightPreferredWidth = 360;
     private bool _syncingSwitches;
-    private bool _resizingWindow;
+    private bool _syncingDocumentSelection;
+    private bool _syncingNodeSelection;
     private const double MinWindowWidth = 900;
     private const double MinWindowHeight = 580;
     private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new();
+    private string _settingsSection = "appearance";
+    private double _appliedScale;
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr hwnd);
 
     // Thumbnail strip cache (rebuilt only when the document/page list changes).
     private string _thumbKey = "";
@@ -78,21 +86,40 @@ public sealed partial class MainWindow : Window
         RootGrid.SizeChanged += (_, e) =>
         {
             ApplyResponsiveLayout(e.NewSize.Width);
-            EnforceMinimumWindowSize();
+            UpdateTitleBarLayout();
         };
         RootGrid.Loaded += (_, _) =>
         {
+            ApplyMinimumWindowSize();
+            UpdateTitleBarLayout();
             ApplyResponsiveLayout(RootGrid.ActualWidth);
-            EnforceMinimumWindowSize();
             UpdateEmptyHint();
             UpdatePageNav();
             ApplyTheme();
             UpdateWelcome();
             RefreshThumbnails();
+            if (RootGrid.XamlRoot is not null)
+            {
+                RootGrid.XamlRoot.Changed += (_, _) =>
+                {
+                    var scale = WindowScale();
+                    if (Math.Abs(scale - _appliedScale) > 0.001)
+                    {
+                        _appliedScale = scale;
+                        ApplyMinimumWindowSize();
+                    }
+                    UpdateTitleBarLayout();
+                };
+            }
         };
+        SetupTitleBar();
+        InitializeWindowBounds();
+        ApplyMinimumWindowSize();
         // Ctrl+wheel (and touch pinch) zoom inside the page preview.
         PreviewScroller.AddHandler(UIElement.PointerWheelChangedEvent,
             new PointerEventHandler(OnPreviewPointerWheel), true);
+        // Tap on the page image locates the OCR text region under the pointer.
+        PageSurface.Tapped += OnPageSurfaceTapped;
         UpdatePageNav();
     }
 
@@ -143,6 +170,65 @@ public sealed partial class MainWindow : Window
         UpdatePreview();
         RefreshThumbnails();
         SyncSettingsControls();
+        UpdateTitleBarColors();
+        UpdateSettingsNavStyles();
+    }
+
+    // ---------------- Desktop settings sections ----------------
+
+    private void OnSettingsNavAppearance(object sender, RoutedEventArgs e) => ShowSettingsSection("appearance");
+
+    private void OnSettingsNavRecognition(object sender, RoutedEventArgs e) => ShowSettingsSection("recognition");
+
+    private void OnSettingsNavData(object sender, RoutedEventArgs e) => ShowSettingsSection("data");
+
+    private void OnSettingsNavAbout(object sender, RoutedEventArgs e) => ShowSettingsSection("about");
+
+    private void ShowSettingsSection(string section)
+    {
+        _settingsSection = section switch
+        {
+            "recognition" or "data" or "about" => section,
+            _ => "appearance",
+        };
+        SettingsSectionAppearance.Visibility = _settingsSection == "appearance" ? Visibility.Visible : Visibility.Collapsed;
+        SettingsSectionRecognition.Visibility = _settingsSection == "recognition" ? Visibility.Visible : Visibility.Collapsed;
+        SettingsSectionData.Visibility = _settingsSection == "data" ? Visibility.Visible : Visibility.Collapsed;
+        SettingsSectionAbout.Visibility = _settingsSection == "about" ? Visibility.Visible : Visibility.Collapsed;
+        SettingsSectionTitle.Text = _settingsSection switch
+        {
+            "recognition" => "识别与保存",
+            "data" => "数据与诊断",
+            "about" => "关于",
+            _ => "外观",
+        };
+        UpdateSettingsNavStyles();
+    }
+
+    private void UpdateSettingsNavStyles()
+    {
+        if (NavAppearance is null) return;
+        StyleSettingsNav(NavAppearance, _settingsSection == "appearance");
+        StyleSettingsNav(NavRecognition, _settingsSection == "recognition");
+        StyleSettingsNav(NavData, _settingsSection == "data");
+        StyleSettingsNav(NavAbout, _settingsSection == "about");
+    }
+
+    private void StyleSettingsNav(Button button, bool selected)
+    {
+        var dark = IsDarkEffective();
+        button.Background = selected
+            ? new SolidColorBrush(dark
+                ? Windows.UI.Color.FromArgb(255, 0x2A, 0x40, 0x34)
+                : Windows.UI.Color.FromArgb(255, 0xE5, 0xF0, 0xEA))
+            : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        button.Foreground = selected
+            ? new SolidColorBrush(dark
+                ? Windows.UI.Color.FromArgb(255, 0x8D, 0xC3, 0xA7)
+                : Windows.UI.Color.FromArgb(255, 0x23, 0x55, 0x43))
+            : new SolidColorBrush(dark
+                ? Windows.UI.Color.FromArgb(255, 0xEE, 0xF1, 0xEC)
+                : Windows.UI.Color.FromArgb(255, 0x20, 0x2B, 0x26));
     }
 
     private void SetTheme(string theme)
@@ -363,24 +449,101 @@ public sealed partial class MainWindow : Window
             PageImage.Source = null;
             return;
         }
+        var accent = AccentColor();
+        var warm = WarmColor();
+        var neutral = SecondaryColor();
         foreach (var node in ViewModel.Nodes)
         {
             if (node.PageIndex != ViewModel.PreviewPageIndex) continue;
             var selected = ReferenceEquals(node, ViewModel.SelectedNode);
-            if (!selected && !node.IsHighlighted) continue;
+            var strokeColor = selected ? accent : (node.IsHighlighted ? warm : neutral);
             var rect = new Rectangle
             {
                 Width = Math.Max(1, node.Width),
                 Height = Math.Max(1, node.Height),
-                StrokeThickness = selected ? 4 : 2,
-                Stroke = new SolidColorBrush(selected ? AccentColor() : WarmColor()),
+                StrokeThickness = selected ? 4 : (node.IsHighlighted ? 2 : 1.2),
+                Stroke = new SolidColorBrush(strokeColor)
+                {
+                    Opacity = selected || node.IsHighlighted ? 1.0 : 0.5,
+                },
+                // Transparent fill makes every region hit-testable so a tap selects its text.
                 Fill = selected
-                    ? new SolidColorBrush(AccentColor()) { Opacity = 0.16 }
-                    : null,
+                    ? new SolidColorBrush(accent) { Opacity = 0.14 }
+                    : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+            };
+            var captured = node;
+            rect.Tapped += (_, args) =>
+            {
+                args.Handled = true;
+                SelectNodeFromCanvas(captured);
             };
             Canvas.SetLeft(rect, node.X);
             Canvas.SetTop(rect, node.Y);
             OverlayCanvas.Children.Add(rect);
+        }
+    }
+
+    private Windows.UI.Color SecondaryColor() => ViewModel.Theme == "dark"
+        ? Windows.UI.Color.FromArgb(255, 0x92, 0xA4, 0x99)
+        : Windows.UI.Color.FromArgb(255, 0x5E, 0x6B, 0x63);
+
+    /// <summary>Selects a node tapped on the page image and reveals it in the text list.</summary>
+    private void SelectNodeFromCanvas(NodeItem node)
+    {
+        ViewModel.SelectNode(node);
+        UpdatePreview();
+        UpdatePageNav();
+        _syncingNodeSelection = true;
+        try
+        {
+            NodeList.SelectedItem = node;
+            NodeList.ScrollIntoView(node);
+        }
+        finally
+        {
+            _syncingNodeSelection = false;
+        }
+    }
+
+    private void OnPageSurfaceTapped(object sender, TappedRoutedEventArgs e)
+    {
+        var point = e.GetPosition(PageSurface);
+        var page = ViewModel.PreviewPageIndex;
+        NodeItem? hit = null;
+        var bestArea = double.MaxValue;
+        NodeItem? nearest = null;
+        var bestDistance = double.MaxValue;
+        foreach (var node in ViewModel.CurrentPageNodes)
+        {
+            if (node.PageIndex != page) continue;
+            var inside = point.X >= node.X - 6 && point.X <= node.X + node.Width + 6
+                         && point.Y >= node.Y - 6 && point.Y <= node.Y + node.Height + 6;
+            if (inside)
+            {
+                var area = node.Width * node.Height;
+                if (area < bestArea)
+                {
+                    bestArea = area;
+                    hit = node;
+                }
+            }
+            else
+            {
+                var cx = node.X + node.Width / 2;
+                var cy = node.Y + node.Height / 2;
+                var d = Math.Sqrt((point.X - cx) * (point.X - cx) + (point.Y - cy) * (point.Y - cy));
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    nearest = node;
+                }
+            }
+        }
+        var target = hit ?? (bestDistance < Math.Max(120, ViewModel.PageWidth * 0.06) ? nearest : null);
+        if (target is not null)
+        {
+            SelectNodeFromCanvas(target);
+            e.Handled = true;
         }
     }
 
@@ -415,27 +578,122 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void EnforceMinimumWindowSize()
+    // ---------------- Custom window chrome (extended title bar) ----------------
+
+    private void SetupTitleBar()
     {
-        if (_resizingWindow || RootGrid.XamlRoot is null) return;
         try
         {
-            var scale = RootGrid.XamlRoot.RasterizationScale;
-            var current = AppWindow.Size;
-            var minW = (int)Math.Round(MinWindowWidth * scale);
-            var minH = (int)Math.Round(MinWindowHeight * scale);
-            var targetW = Math.Max(current.Width, minW);
-            var targetH = Math.Max(current.Height, minH);
-            if (targetW != current.Width || targetH != current.Height)
-            {
-                _resizingWindow = true;
-                AppWindow.Resize(new Windows.Graphics.SizeInt32(targetW, targetH));
-                _resizingWindow = false;
-            }
+            ExtendsContentIntoTitleBar = true;
+            SetTitleBar(TitleBarRoot);
+            UpdateTitleBarColors();
+            UpdateTitleBarLayout();
         }
         catch
         {
-            _resizingWindow = false;
+            // Fall back to the system title bar if custom chrome is unavailable.
+        }
+    }
+
+    private double WindowScale()
+    {
+        try
+        {
+            if (RootGrid.XamlRoot is not null) return RootGrid.XamlRoot.RasterizationScale;
+        }
+        catch
+        {
+        }
+        try
+        {
+            var dpi = GetDpiForWindow(WindowNative.GetWindowHandle(this));
+            if (dpi > 0) return dpi / 96.0;
+        }
+        catch
+        {
+        }
+        return 1.0;
+    }
+
+    private void InitializeWindowBounds()
+    {
+        try
+        {
+            var scale = WindowScale();
+            var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+            var work = area.WorkArea;
+            var w = (int)Math.Min(Math.Round(1240 * scale), Math.Round(work.Width * 0.92));
+            var h = (int)Math.Min(Math.Round(800 * scale), Math.Round(work.Height * 0.92));
+            w = Math.Max(w, (int)Math.Round(MinWindowWidth * scale));
+            h = Math.Max(h, (int)Math.Round(MinWindowHeight * scale));
+            var x = work.X + (work.Width - w) / 2;
+            var y = work.Y + (work.Height - h) / 2;
+            AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(x, y, w, h));
+        }
+        catch
+        {
+            // Keep the default placement if the display area is unavailable.
+        }
+    }
+
+    /// <summary>Sets the OS minimum track size (physical pixels). No resize loop → no flicker.</summary>
+    private void ApplyMinimumWindowSize()
+    {
+        try
+        {
+            if (AppWindow.Presenter is not OverlappedPresenter presenter) return;
+            var scale = WindowScale();
+            _appliedScale = scale;
+            var minW = (int)Math.Round(MinWindowWidth * scale);
+            var minH = (int)Math.Round(MinWindowHeight * scale);
+            if (presenter.PreferredMinimumWidth != minW) presenter.PreferredMinimumWidth = minW;
+            if (presenter.PreferredMinimumHeight != minH) presenter.PreferredMinimumHeight = minH;
+        }
+        catch
+        {
+        }
+    }
+
+    private void UpdateTitleBarLayout()
+    {
+        if (TopBarActions is null) return;
+        try
+        {
+            var scale = WindowScale();
+            var inset = AppWindow.TitleBar.RightInset / Math.Max(0.5, scale);
+            TopBarActions.Margin = new Thickness(0, 0, Math.Max(12, inset + 4), 0);
+        }
+        catch
+        {
+            TopBarActions.Margin = new Thickness(0, 0, 146, 0);
+        }
+    }
+
+    private void UpdateTitleBarColors()
+    {
+        try
+        {
+            var tb = AppWindow.TitleBar;
+            var dark = IsDarkEffective();
+            var fg = dark ? Windows.UI.Color.FromArgb(255, 0xEE, 0xF1, 0xEC)
+                          : Windows.UI.Color.FromArgb(255, 0x20, 0x2B, 0x26);
+            var inactive = dark ? Windows.UI.Color.FromArgb(255, 0x87, 0x93, 0x8A)
+                                : Windows.UI.Color.FromArgb(255, 0x8A, 0x94, 0x8D);
+            tb.ButtonBackgroundColor = Windows.UI.Color.FromArgb(0, 0, 0, 0);
+            tb.ButtonInactiveBackgroundColor = Windows.UI.Color.FromArgb(0, 0, 0, 0);
+            tb.ButtonForegroundColor = fg;
+            tb.ButtonHoverForegroundColor = fg;
+            tb.ButtonPressedForegroundColor = fg;
+            tb.ButtonInactiveForegroundColor = inactive;
+            tb.ButtonHoverBackgroundColor = dark
+                ? Windows.UI.Color.FromArgb(255, 0x2A, 0x33, 0x2D)
+                : Windows.UI.Color.FromArgb(255, 0xE9, 0xEC, 0xE6);
+            tb.ButtonPressedBackgroundColor = dark
+                ? Windows.UI.Color.FromArgb(255, 0x32, 0x3D, 0x36)
+                : Windows.UI.Color.FromArgb(255, 0xDF, 0xE4, 0xDC);
+        }
+        catch
+        {
         }
     }
 
@@ -509,6 +767,53 @@ public sealed partial class MainWindow : Window
         args.Handled = true;
     }
 
+    private void OnNewAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        OnNewDocument(this, new RoutedEventArgs());
+        args.Handled = true;
+    }
+
+    private void OnNewDocument(object sender, RoutedEventArgs e)
+    {
+        ViewModel.NewDocument();
+        _syncingDocumentSelection = true;
+        try
+        {
+            DocumentList.SelectedItem = null;
+        }
+        finally
+        {
+            _syncingDocumentSelection = false;
+        }
+        UpdatePreview();
+        UpdatePageNav();
+        RefreshThumbnails();
+        UpdateWelcome();
+        try
+        {
+            PreviewScroller.ChangeView(0, 0, 1.0f, true);
+        }
+        catch
+        {
+        }
+    }
+
+    private void SyncDocumentSelection()
+    {
+        _syncingDocumentSelection = true;
+        try
+        {
+            var current = ViewModel.CurrentDocumentPath;
+            DocumentList.SelectedItem = current is null
+                ? null
+                : ViewModel.Documents.FirstOrDefault(d => string.Equals(d.Path, current, StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            _syncingDocumentSelection = false;
+        }
+    }
+
     private void OnSearchAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         SearchBox.Focus(FocusState.Programmatic);
@@ -567,7 +872,14 @@ public sealed partial class MainWindow : Window
         for (var i = 0; i < modes.Length; i++)
         {
             var ok = ViewModel.IsModelAvailable(modes[i]);
-            statuses[i].Text = ok ? "可用" : "未找到模型文件";
+            statuses[i].Text = ok
+                ? i switch
+                {
+                    0 => "可用 · 印刷体与一般手写",
+                    1 => "可用 · 仅手写 · 官方 test CER 0.293（实验）",
+                    _ => "可用 · 仅英文手写 · 官方 test CER 0.374（实验）",
+                }
+                : "未找到模型文件";
             statuses[i].Foreground = new SolidColorBrush(ok ? AccentColor() : WarmColor());
             (i switch { 0 => ModelRadio0, 1 => ModelRadio1, _ => ModelRadio2 }).IsEnabled = ok;
         }
@@ -577,6 +889,7 @@ public sealed partial class MainWindow : Window
     {
         ModelOverlay.Visibility = Visibility.Collapsed;
         SettingsOverlay.Visibility = Visibility.Visible;
+        ShowSettingsSection(_settingsSection);
         SyncSettingsControls();
     }
 
@@ -685,7 +998,12 @@ public sealed partial class MainWindow : Window
         new MainWindow().Activate();
     }
 
-    private async void OnOpenDocument(object sender, RoutedEventArgs e)
+    private void OnOpenDocument(object sender, RoutedEventArgs e)
+    {
+        _ = OpenDocumentAsync();
+    }
+
+    private async Task OpenDocumentAsync()
     {
         var picker = new FileOpenPicker();
         picker.FileTypeFilter.Add(".json");
@@ -695,6 +1013,7 @@ public sealed partial class MainWindow : Window
         try
         {
             ViewModel.OpenDocument(file.Path);
+            SyncDocumentSelection();
             UpdatePreview();
             RefreshThumbnails();
             UpdateWelcome();
@@ -713,6 +1032,8 @@ public sealed partial class MainWindow : Window
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
         var file = await picker.PickSingleFileAsync();
         if (file is null) return;
+        var stem = Path.GetFileNameWithoutExtension(file.Name);
+        if (string.IsNullOrWhiteSpace(stem)) stem = "导入文档";
         if (file.FileType.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
         {
             try
@@ -727,8 +1048,12 @@ public sealed partial class MainWindow : Window
                 {
                     ViewModel.Report($"PDF 无文字层，正在渲染 {file.Name} …");
                     var pages = await PdfPageRenderer.RenderAsync(file);
-                    var pagePaths = pages.ToArray();
-                    await RunRecognitionAsync(pagePaths, "OCR Pro PDF");
+                    if (pages.Count == 0)
+                    {
+                        ViewModel.Report("PDF 导入失败：未能渲染任何页面。");
+                        return;
+                    }
+                    await RunRecognitionAsync(pages.ToArray(), stem);
                 }
             }
             catch (Exception ex)
@@ -738,8 +1063,9 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            await RunRecognitionAsync(new[] { file.Path }, "OCR Pro");
+            await RunRecognitionAsync(new[] { file.Path }, stem);
         }
+        SyncDocumentSelection();
         UpdatePreview();
         RefreshThumbnails();
         UpdateWelcome();
@@ -754,11 +1080,14 @@ public sealed partial class MainWindow : Window
         var files = await picker.PickMultipleFilesAsync();
         if (files is null || files.Count == 0) return;
         var paths = files.Select(f => f.Path).ToArray();
-        await RunRecognitionAsync(paths, "OCR Pro 批量");
+        var title = "批量导入 " + DateTime.Now.ToString("MM-dd HHmm");
+        await RunRecognitionAsync(paths, title);
+        SyncDocumentSelection();
     }
 
     private void OnDocumentSelected(object sender, SelectionChangedEventArgs e)
     {
+        if (_syncingDocumentSelection) return;
         if (sender is not ListView { SelectedItem: DocumentEntry entry }) return;
         try
         {
@@ -776,11 +1105,35 @@ public sealed partial class MainWindow : Window
 
     private void OnNodeSelected(object sender, SelectionChangedEventArgs e)
     {
+        if (_syncingNodeSelection) return;
         if (sender is ListView { SelectedItem: NodeItem item })
         {
             ViewModel.SelectNode(item);
             UpdatePreview();
             UpdatePageNav();
+            ScrollPreviewToNode(item);
+        }
+    }
+
+    /// <summary>Brings the selected OCR region into the visible part of the page preview.</summary>
+    private void ScrollPreviewToNode(NodeItem node)
+    {
+        try
+        {
+            if (PreviewScroller.ViewportWidth <= 0 || PreviewScroller.ViewportHeight <= 0) return;
+            var zoom = PreviewScroller.ZoomFactor;
+            var margin = 14.0;
+            var targetX = (node.X + node.Width / 2) * zoom + margin - PreviewScroller.ViewportWidth / 2;
+            var targetY = (node.Y + node.Height / 2) * zoom + margin - PreviewScroller.ViewportHeight / 2;
+            var maxX = Math.Max(0, (ViewModel.PageWidth * zoom + margin * 2) - PreviewScroller.ViewportWidth);
+            var maxY = Math.Max(0, (ViewModel.PageHeight * zoom + margin * 2) - PreviewScroller.ViewportHeight);
+            targetX = Math.Clamp(targetX, 0, maxX);
+            targetY = Math.Clamp(targetY, 0, maxY);
+            PreviewScroller.ChangeView(targetX, targetY, null, true);
+        }
+        catch
+        {
+            // Scrolling is a convenience only.
         }
     }
 
@@ -801,7 +1154,11 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnSave(object sender, RoutedEventArgs e) => ViewModel.Save();
+    private void OnSave(object sender, RoutedEventArgs e)
+    {
+        ViewModel.Save();
+        SyncDocumentSelection();
+    }
 
     private void OnRedo(object sender, RoutedEventArgs e) => ViewModel.Redo();
 
@@ -809,7 +1166,11 @@ public sealed partial class MainWindow : Window
 
     private void OnAutosaveTick(object? sender, object e)
     {
-        if (ViewModel.AutoSaveEnabled && ViewModel.IsDirty) ViewModel.Save();
+        if (ViewModel.AutoSaveEnabled && ViewModel.IsDirty)
+        {
+            ViewModel.Save();
+            SyncDocumentSelection();
+        }
     }
 
     private void OnUndo(object sender, RoutedEventArgs e)

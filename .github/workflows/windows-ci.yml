@@ -75,6 +75,7 @@ jobs:
           New-Item -ItemType Directory -Path $stage | Out-Null
           if (-not (Test-Path "publish/win-x64/OCRPro.App.exe")) { throw "OCRPro.App.exe not found in self-contained publish output" }
           Copy-Item -Path "publish/win-x64/*" -Destination $stage -Recurse -Force
+          if (-not (Test-Path "$stage/Assets/Fonts/SourceSerif4-Semibold.ttf")) { throw "brand font missing from package" }
           # Native OCR engine + its vcpkg runtime DLLs built earlier in this job.
           $native = "build/Release"
           if (-not (Test-Path "$native/ocrpro.dll")) { Write-Host "Release dir:"; Get-ChildItem $native | Select-Object -ExpandProperty Name; throw "ocrpro.dll not found in build/Release" }
@@ -111,7 +112,7 @@ jobs:
 
           1. 解压整个文件夹到任意位置（路径尽量不要含特殊字符）。
           2. 双击 OCRPro.App.exe 运行；无需安装 .NET 运行时或 Windows App Runtime。
-          3. 首次使用：点击工具栏「模型」选择识别模型（默认通用 PP-OCRv6 tiny）；
+          3. 首次使用：点击右上角「⋯」→「模型中心」选择识别模型（默认通用 PP-OCRv6 tiny）；
              自研中文/英文手写模型已内置，可随时切换。识别全程本地完成，不上传。
           4. 依赖与许可：AGPL-3.0-only；模型权重仅限个人研究使用，详见仓库 LICENSES.md
              与 docs/models/MODEL_LICENSE_AUDIT.md。

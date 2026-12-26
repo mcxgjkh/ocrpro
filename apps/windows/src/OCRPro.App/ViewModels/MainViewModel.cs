@@ -64,8 +64,40 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public int CurrentPageIndex => _currentPageIndex;
     public string PageCounter => _pageCount > 0 ? $"{_currentPageIndex + 1} / {_pageCount}" : "0 / 0";
     public bool HasDocument => _service is not null;
+    public string? CurrentDocumentPath => _currentDocumentPath;
     public bool CanGoPrev => _currentPageIndex > 0;
     public bool CanGoNext => _currentPageIndex < _pageCount - 1;
+
+    /// <summary>Starts a fresh empty workspace; saved documents stay in the library.</summary>
+    public void NewDocument()
+    {
+        _service?.Dispose();
+        _service = null;
+        _currentDocumentPath = null;
+        _rawJson = "";
+        Nodes.Clear();
+        CurrentPageNodes.Clear();
+        _pageImagePaths = new List<string>();
+        _pageCount = 0;
+        _currentPageIndex = 0;
+        _previewPageIndex = 0;
+        SelectedNode = null;
+        Title = "未命名文档";
+        CurrentPageImagePath = "";
+        PageWidth = 1;
+        PageHeight = 1;
+        IsDirty = false;
+        OnPropertyChanged(nameof(CurrentDocumentPath));
+        OnPropertyChanged(nameof(PageCount));
+        OnPropertyChanged(nameof(PageCounter));
+        OnPropertyChanged(nameof(CurrentPageIndex));
+        OnPropertyChanged(nameof(HasDocument));
+        OnPropertyChanged(nameof(PageImagePaths));
+        OnPropertyChanged(nameof(CanGoPrev));
+        OnPropertyChanged(nameof(CanGoNext));
+        NotifySaveState();
+        Status = "新建文档：导入图片或 PDF 开始";
+    }
 
     public void RefreshDocuments()
     {
@@ -148,6 +180,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(PageCount));
         OnPropertyChanged(nameof(HasDocument));
         OnPropertyChanged(nameof(PageImagePaths));
+        OnPropertyChanged(nameof(CurrentDocumentPath));
         Status = $"已加载 {model.Pages.Count} 页，{Nodes.Count} 个文本区域";
     }
 
@@ -295,16 +328,56 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public void MarkDirty() { IsDirty = true; NotifySaveState(); }
 
+    private string SanitizeStem(string name)
+    {
+        var stem = string.IsNullOrWhiteSpace(name) ? "未命名文档" : name.Trim();
+        if (stem.EndsWith(".odm.json", StringComparison.OrdinalIgnoreCase))
+        {
+            stem = stem[..^".odm.json".Length];
+        }
+        else if (stem.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || stem.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+        {
+            stem = Path.GetFileNameWithoutExtension(stem);
+        }
+        var invalid = Path.GetInvalidFileNameChars();
+        var sb = new System.Text.StringBuilder(stem.Length);
+        foreach (var ch in stem) sb.Append(invalid.Contains(ch) ? '_' : ch);
+        return sb.Length == 0 ? "未命名文档" : sb.ToString();
+    }
+
+    private string UniqueDocumentName(string title)
+    {
+        var stem = SanitizeStem(title);
+        var candidate = stem;
+        var counter = 2;
+        while (File.Exists(Path.Combine(_repository.DocumentsDir, candidate + ".odm.json")))
+        {
+            candidate = $"{stem} ({counter++})";
+        }
+        return candidate;
+    }
+
     public void Save()
     {
         if (_service is null) return;
         var json = _service.ToJson();
         _rawJson = json;
-        var name = _currentDocumentPath is null ? Title : Path.GetFileName(_currentDocumentPath);
+        string name;
+        if (_currentDocumentPath is null)
+        {
+            // New import: keep every import as its own history entry instead of overwriting.
+            name = UniqueDocumentName(Title);
+            if (!string.Equals(Title, name, StringComparison.Ordinal)) Title = name;
+        }
+        else
+        {
+            name = Path.GetFileName(_currentDocumentPath);
+        }
         _currentDocumentPath = _repository.SaveDocument(name, json);
         IsDirty = false;
         NotifySaveState();
         RefreshDocuments();
+        OnPropertyChanged(nameof(CurrentDocumentPath));
         Status = "已保存: " + _currentDocumentPath;
     }
 
@@ -572,10 +645,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         try
         {
-            var json = TextLayerDocumentBuilder.Build("OCR Pro PDF", nativeText, sourceName);
+            var title = Path.GetFileNameWithoutExtension(sourceName ?? "");
+            if (string.IsNullOrWhiteSpace(title)) title = "PDF 文档";
+            var json = TextLayerDocumentBuilder.Build(title, nativeText, sourceName ?? "");
             LoadJson(json, null);
             Save();
-            Report($"PDF 文字层导入完成：{Nodes.Count} 页（未做版面重建）");
+            Report($"PDF 文字层导入完成：{PageCount} 页（未做版面重建）");
         }
         catch (Exception ex)
         {

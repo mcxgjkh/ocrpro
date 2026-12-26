@@ -26,7 +26,9 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Stage-6 brand font (Source Serif 4 Semibold, SIL OFL 1.1) -->
-    <Content Include="Assets\Fonts\SourceSerif4-Semibold.ttf" />
+    <Content Include="Assets\Fonts\SourceSerif4-Semibold.ttf">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
     <!-- Stage 7: CI bundles PP-OCRv6 tiny + self-trained handwriting weights here (gitignored). -->
