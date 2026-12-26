@@ -36,10 +36,45 @@ public sealed partial class MainWindow : Window
     private const double MinWindowHeight = 580;
     private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new();
     private string _settingsSection = "appearance";
-    private double _appliedScale;
+    private IntPtr _hwnd;
+    private SubclassProc? _minSizeProc;
+    private const uint WmGetMinMaxInfo = 0x0024;
+    private static readonly UIntPtr MinSizeSubclassId = new(101);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate IntPtr SubclassProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam,
+        UIntPtr uIdSubclass, UIntPtr dwRefData);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo
+    {
+        public NativePoint Reserved;
+        public NativePoint MaxSize;
+        public NativePoint MaxPosition;
+        public NativePoint MinTrackSize;
+        public NativePoint MaxTrackSize;
+    }
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+    [DllImport("comctl32.dll", SetLastError = true)]
+    private static extern bool SetWindowSubclass(IntPtr hWnd, SubclassProc pfnSubclass,
+        UIntPtr uIdSubclass, UIntPtr dwRefData);
+
+    [DllImport("comctl32.dll", SetLastError = true)]
+    private static extern bool RemoveWindowSubclass(IntPtr hWnd, SubclassProc pfnSubclass,
+        UIntPtr uIdSubclass);
+
+    [DllImport("comctl32.dll")]
+    private static extern IntPtr DefSubclassProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam);
 
     // Thumbnail strip cache (rebuilt only when the document/page list changes).
     private string _thumbKey = "";
@@ -90,7 +125,6 @@ public sealed partial class MainWindow : Window
         };
         RootGrid.Loaded += (_, _) =>
         {
-            ApplyMinimumWindowSize();
             UpdateTitleBarLayout();
             ApplyResponsiveLayout(RootGrid.ActualWidth);
             UpdateEmptyHint();
@@ -100,21 +134,12 @@ public sealed partial class MainWindow : Window
             RefreshThumbnails();
             if (RootGrid.XamlRoot is not null)
             {
-                RootGrid.XamlRoot.Changed += (_, _) =>
-                {
-                    var scale = WindowScale();
-                    if (Math.Abs(scale - _appliedScale) > 0.001)
-                    {
-                        _appliedScale = scale;
-                        ApplyMinimumWindowSize();
-                    }
-                    UpdateTitleBarLayout();
-                };
+                RootGrid.XamlRoot.Changed += (_, _) => UpdateTitleBarLayout();
             }
         };
         SetupTitleBar();
+        AttachMinSizeHook();
         InitializeWindowBounds();
-        ApplyMinimumWindowSize();
         // Ctrl+wheel (and touch pinch) zoom inside the page preview.
         PreviewScroller.AddHandler(UIElement.PointerWheelChangedEvent,
             new PointerEventHandler(OnPreviewPointerWheel), true);
@@ -636,22 +661,60 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Sets the OS minimum track size (physical pixels). No resize loop → no flicker.</summary>
-    private void ApplyMinimumWindowSize()
+    /// <summary>
+    /// Enforces the minimum window size through WM_GETMINMAXINFO (the same mechanism the
+    /// Win32 shell uses). Unlike calling AppWindow.Resize from SizeChanged, this never
+    /// fights the resize loop, so shrinking the window cannot flicker.
+    /// </summary>
+    private void AttachMinSizeHook()
     {
         try
         {
-            if (AppWindow.Presenter is not OverlappedPresenter presenter) return;
-            var scale = WindowScale();
-            _appliedScale = scale;
-            var minW = (int)Math.Round(MinWindowWidth * scale);
-            var minH = (int)Math.Round(MinWindowHeight * scale);
-            if (presenter.PreferredMinimumWidth != minW) presenter.PreferredMinimumWidth = minW;
-            if (presenter.PreferredMinimumHeight != minH) presenter.PreferredMinimumHeight = minH;
+            _hwnd = WindowNative.GetWindowHandle(this);
+            if (_hwnd == IntPtr.Zero) return;
+            _minSizeProc = MinSizeSubclassProc;
+            SetWindowSubclass(_hwnd, _minSizeProc, MinSizeSubclassId, UIntPtr.Zero);
+            Closed += (_, _) =>
+            {
+                try
+                {
+                    if (_hwnd != IntPtr.Zero && _minSizeProc is not null)
+                    {
+                        RemoveWindowSubclass(_hwnd, _minSizeProc, MinSizeSubclassId);
+                    }
+                }
+                catch
+                {
+                }
+            };
         }
         catch
         {
+            // Layout still degrades gracefully without the hook.
         }
+    }
+
+    private IntPtr MinSizeSubclassProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam,
+        UIntPtr uIdSubclass, UIntPtr dwRefData)
+    {
+        if (uMsg == WmGetMinMaxInfo && lParam != IntPtr.Zero)
+        {
+            try
+            {
+                var info = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+                var dpi = GetDpiForWindow(hWnd);
+                var scale = dpi > 0 ? dpi / 96.0 : 1.0;
+                var minW = (int)Math.Round(MinWindowWidth * scale);
+                var minH = (int)Math.Round(MinWindowHeight * scale);
+                if (info.MinTrackSize.X < minW) info.MinTrackSize.X = minW;
+                if (info.MinTrackSize.Y < minH) info.MinTrackSize.Y = minH;
+                Marshal.StructureToPtr(info, lParam, false);
+            }
+            catch
+            {
+            }
+        }
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
     }
 
     private void UpdateTitleBarLayout()
