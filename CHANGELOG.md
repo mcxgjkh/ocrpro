@@ -15,6 +15,12 @@
 - **Windows**：`App.xaml` 全面替换 Fieldnote 主题资源；顶栏 64px + 品牌标识、左栏 252px 文档库、中栏 Hero 欢迎页与新预留预览、右栏 380px 检查器；导出支持 Ctrl+E；预览框/缩略图颜色按 token（松绿选中 / 暖橙提示）；模型中心/设置/总览沿用并适配；版本 `0.8.0`。
 - **文档**：`docs/design/FIELDNOTE_IMPLEMENTATION.md` 落地说明；JVM 渲染截图更新（`docs/screenshots/stage7/`）；README/版本同步。
 
+### Changed (迭代 121 · 说明文案统一收进 ⓘ 详情按钮)
+
+- **Android**：新增通用 `Stage6InfoButton`（ⓘ 点击展开气泡，点其他区域/再点收起）。首页、模型中心、手写分组、模型卡片、设置开关行、编辑器提示的说明文字全部移入对应 ⓘ；页面只保留标题、状态与操作。模型中心/设置/首页进一步去除色块、副标题堆叠与重复文案。
+- **Windows**：主窗口新增 `Stage6InfoButtonStyle`，14 处解释文字迁移到控件旁 ⓘ 的悬浮 ToolTip（移开自动消失）：识别文本区提示、欢迎页格式说明、设置各开关/数据行说明、模型中心说明与三模型描述、个人研究许可提示。
+- 修复 Windows XAML 编译器崩溃：移除触发崩溃的占位属性组合（面板 ColumnSpan/Tag/空 OnContent 等改为代码设置与后续兄弟顺序保证层级），并用带 hover/pressed/focus 状态的 Border 按钮模板 + 松绿系统强调色覆盖替换原样式。
+
 ## [0.7.0-dev] - 2026-12-21
 
 ### Added (第七阶段 · 迭代 102–103)

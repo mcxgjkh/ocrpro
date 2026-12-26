@@ -149,4 +149,5 @@
 | 118b | Fieldnote 收尾 | 修复 Android CI Robolectric 偶发下载失败（CI 预取 android-all jar 带重试）；Android CI #51619894420、Windows CI #51619288992 均成功；出新 0.8.0 APK 与 Windows zip | 待用户真机/桌面验收新 UI |
 | 119 | 用户反馈重构（Windows 布局/顶栏/状态） | 新响应式：最小窗口 900×580；有文档三栏按宽缩放、无文档隐藏右栏/翻页/缩略图并显示紧凑导入空状态；顶栏精简为字标+标题+撤销/重做/确认+导入/保存/导出+溢出菜单；App.xaml 新按钮模板（hover/pressed/focus）+ 系统强调色覆盖 | 待 Windows CI 编译验证 |
 | 120 | 用户反馈重构（设置/模型面板 + Android 自查） | 设置改窗内分组卡片+真实 ToggleSwitch（跟随系统/深色/自动保存/导出清提醒，持久化）；模型中心改窗内面板；诊断/许可弹窗主题同步；Android 首页去绿标/渐变/小标题/胶囊，模型中心去 AI 色块/胶囊，设置主题改真实 Switch；单测 14 项与编译通过 | 待双端 CI 通过后重新出包 |
+| 121 | 用户反馈（说明文案迁入 ⓘ 按钮；修复 XAML 崩溃） | Android 通用 `Stage6InfoButton` 气泡（点外关闭），首页/模型中心/手写分组/模型卡/设置开关/编辑器提示迁入；Windows 14 处 ToolTip ⓘ；定位并修复主窗口 XAML 编译器崩溃（去掉 ColumnSpan/Tag/OnContent 空值写法），恢复带悬浮态 Border 模板与强调色；双端编译/Android 14 项测试通过 | 待双端 CI 复核并出包 |
 
