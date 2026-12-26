@@ -38,18 +38,30 @@ jobs:
           curl -fsSL --retry 3 -o apps/android/app/src/main/assets/bundled/stage4-hwdb2all-svtrlite/rec.onnx.data "$BASE/stage4-hwdb2all-svtrlite-0.2.1-rec.onnx.data"
           curl -fsSL --retry 3 -o apps/android/app/src/main/assets/bundled/stage5-iam-en-svtrlite/rec.onnx "$BASE/stage5-iam-en-svtrlite-0.1.0-rec.onnx"
           curl -fsSL --retry 3 -o apps/android/app/src/main/assets/bundled/stage5-iam-en-svtrlite/rec.onnx.data "$BASE/stage5-iam-en-svtrlite-0.1.0-rec.onnx.data"
-      - name: Pre-fetch Robolectric android-all jar (retry)
+      - name: Cache Robolectric android-all jar
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android14-10818077-i7
+      - name: Pre-fetch Robolectric android-all jar (bounded retries)
         run: |
           set -euo pipefail
           JAR="android-all-instrumented-14-robolectric-10818077-i7.jar"
           DIR="$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7"
           mkdir -p "$DIR"
-          if [ ! -s "$DIR/$JAR" ]; then
-            curl -fL --retry 5 --retry-delay 3 --connect-timeout 20 -o "$DIR/$JAR" \
-              "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$JAR" \
-            || curl -fL --retry 5 --retry-delay 3 --connect-timeout 20 -o "$DIR/$JAR" \
-              "https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$JAR"
-          fi
+          if [ -s "$DIR/$JAR" ]; then ls -lh "$DIR/$JAR"; exit 0; fi
+          for url in \
+            "https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$JAR" \
+            "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$JAR" \
+            "https://maven.aliyun.com/repository/central/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$JAR"; do
+            if curl -fL --connect-timeout 15 --max-time 240 --speed-limit 5000 --speed-time 20 -o "$DIR/$JAR.part" "$url"; then
+              mv "$DIR/$JAR.part" "$DIR/$JAR"
+              break
+            fi
+            rm -f "$DIR/$JAR.part"
+            sleep 3
+          done
+          test -s "$DIR/$JAR" || { echo "Robolectric jar download failed"; exit 1; }
           ls -lh "$DIR/$JAR"
       - name: Run Android unit tests
         run: gradle -p apps/android testDebugUnitTest --no-daemon --stacktrace
