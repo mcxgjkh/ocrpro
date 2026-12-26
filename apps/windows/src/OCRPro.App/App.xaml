@@ -10,13 +10,6 @@
             <ResourceDictionary.ThemeDictionaries>
                 <!-- Fieldnote light: warm paper ground, white surfaces, pine accent used sparingly -->
                 <ResourceDictionary x:Key="Light">
-                    <Color x:Key="SystemAccentColor">#2F6B57</Color>
-                    <Color x:Key="SystemAccentColorLight1">#3B7D67</Color>
-                    <Color x:Key="SystemAccentColorLight2">#4F927B</Color>
-                    <Color x:Key="SystemAccentColorLight3">#75AE9A</Color>
-                    <Color x:Key="SystemAccentColorDark1">#235543</Color>
-                    <Color x:Key="SystemAccentColorDark2">#1A4233</Color>
-                    <Color x:Key="SystemAccentColorDark3">#113023</Color>
                     <SolidColorBrush x:Key="Stage6Background" Color="#F5F5F0" />
                     <SolidColorBrush x:Key="Stage6Surface1" Color="#FFFFFF" />
                     <SolidColorBrush x:Key="Stage6Surface2" Color="#ECEEE8" />
@@ -43,13 +36,6 @@
                     <SolidColorBrush x:Key="Stage6Selection" Color="#E5F0EA" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <Color x:Key="SystemAccentColor">#7FB89E</Color>
-                    <Color x:Key="SystemAccentColorLight1">#92C7A9</Color>
-                    <Color x:Key="SystemAccentColorLight2">#A9D6BE</Color>
-                    <Color x:Key="SystemAccentColorLight3">#C4E5D3</Color>
-                    <Color x:Key="SystemAccentColorDark1">#5F9C82</Color>
-                    <Color x:Key="SystemAccentColorDark2">#477D66</Color>
-                    <Color x:Key="SystemAccentColorDark3">#305D4B</Color>
                     <SolidColorBrush x:Key="Stage6Background" Color="#171C19" />
                     <SolidColorBrush x:Key="Stage6Surface1" Color="#202622" />
                     <SolidColorBrush x:Key="Stage6Surface2" Color="#28302B" />
@@ -122,11 +108,11 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="Root" Background="{TemplateBinding Background}"
-                                  CornerRadius="{TemplateBinding CornerRadius}"
-                                  BorderBrush="{TemplateBinding BorderBrush}"
-                                  BorderThickness="{TemplateBinding BorderThickness}"
-                                  Padding="{TemplateBinding Padding}">
+                            <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    Padding="{TemplateBinding Padding}">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal" />
@@ -159,7 +145,7 @@
                                     </VisualStateGroup>
                                 </VisualStateManager.VisualStateGroups>
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Grid>
+                            </Border>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -179,10 +165,10 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="Root" Background="{TemplateBinding Background}"
-                                  CornerRadius="{TemplateBinding CornerRadius}"
-                                  BorderBrush="Transparent" BorderThickness="2"
-                                  Padding="{TemplateBinding Padding}">
+                            <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    BorderBrush="Transparent" BorderThickness="2"
+                                    Padding="{TemplateBinding Padding}">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal" />
@@ -213,7 +199,7 @@
                                     </VisualStateGroup>
                                 </VisualStateManager.VisualStateGroups>
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Grid>
+                            </Border>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -233,11 +219,11 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="Root" Background="{TemplateBinding Background}"
-                                  CornerRadius="{TemplateBinding CornerRadius}"
-                                  BorderBrush="{TemplateBinding BorderBrush}"
-                                  BorderThickness="{TemplateBinding BorderThickness}"
-                                  Padding="{TemplateBinding Padding}">
+                            <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    Padding="{TemplateBinding Padding}">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal" />
@@ -269,7 +255,7 @@
                                     </VisualStateGroup>
                                 </VisualStateManager.VisualStateGroups>
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Grid>
+                            </Border>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
