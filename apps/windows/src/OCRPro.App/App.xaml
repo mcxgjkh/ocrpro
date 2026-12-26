@@ -63,7 +63,37 @@
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
-            <!-- Typography -->
+            <Style x:Key="Stage6ToolbarButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="10,7" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Foreground" Value="{ThemeResource Stage6TextPrimary}" />
+            </Style>
+            <Style x:Key="Stage6FooterButton" TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource Stage6Surface1}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource Stage6Border}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Padding" Value="14,8" />
+                <Setter Property="CornerRadius" Value="9" />
+                <Setter Property="Foreground" Value="{ThemeResource Stage6TextPrimary}" />
+            </Style>
+            <Style x:Key="Stage6PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource Stage6FooterButton}">
+                <Setter Property="Background" Value="{ThemeResource Stage6Accent}" />
+                <Setter Property="Foreground" Value="{ThemeResource Stage6Surface1}" />
+                <Setter Property="BorderThickness" Value="0" />
+            </Style>
+            <Style x:Key="Stage6IconButtonStyle" TargetType="Button" BasedOn="{StaticResource Stage6ToolbarButton}">
+                <Setter Property="Padding" Value="8" />
+            </Style>
+            <Style x:Key="Stage6SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource Stage6FooterButton}" />
+            <Style x:Key="Stage6InfoButtonStyle" TargetType="Button" BasedOn="{StaticResource Stage6IconButtonStyle}">
+                <Setter Property="Padding" Value="4" />
+                <Setter Property="Width" Value="26" />
+                <Setter Property="Height" Value="26" />
+                <Setter Property="MinWidth" Value="26" />
+                <Setter Property="MinHeight" Value="26" />
+            </Style>
             <Style x:Key="Stage6PageTitle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="24" />
                 <Setter Property="FontWeight" Value="Bold" />
@@ -93,179 +123,6 @@
                 <Setter Property="CornerRadius" Value="14" />
                 <Setter Property="Padding" Value="16" />
             </Style>
-
-            <!-- Flat toolbar button: visible hover / pressed / focus states -->
-            <Style x:Key="Stage6ToolbarButton" TargetType="Button">
-                <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Foreground" Value="{ThemeResource Stage6TextPrimary}" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="BorderBrush" Value="Transparent" />
-                <Setter Property="Padding" Value="10,7" />
-                <Setter Property="CornerRadius" Value="8" />
-                <Setter Property="FontSize" Value="13" />
-                <Setter Property="MinHeight" Value="36" />
-                <Setter Property="UseSystemFocusVisuals" Value="False" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Root" Background="{TemplateBinding Background}"
-                                    CornerRadius="{TemplateBinding CornerRadius}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    Padding="{TemplateBinding Padding}">
-                                <VisualStateManager.VisualStateGroups>
-                                    <VisualStateGroup x:Name="CommonStates">
-                                        <VisualState x:Name="Normal" />
-                                        <VisualState x:Name="PointerOver">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.Background" Value="{ThemeResource Stage6HoverBg}" />
-                                                <Setter Target="Root.BorderBrush" Value="{ThemeResource Stage6Border}" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Pressed">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.Background" Value="{ThemeResource Stage6PressedBg}" />
-                                                <Setter Target="Root.BorderBrush" Value="{ThemeResource Stage6Border}" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Disabled">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.Opacity" Value="0.4" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                    </VisualStateGroup>
-                                    <VisualStateGroup x:Name="FocusStates">
-                                        <VisualState x:Name="Focused">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.BorderBrush" Value="{ThemeResource Stage6Accent}" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Unfocused" />
-                                        <VisualState x:Name="PointerFocused" />
-                                    </VisualStateGroup>
-                                </VisualStateManager.VisualStateGroups>
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <!-- Filled primary button (pine) -->
-            <Style x:Key="Stage6PrimaryButtonStyle" TargetType="Button">
-                <Setter Property="Background" Value="{ThemeResource Stage6Accent}" />
-                <Setter Property="Foreground" Value="{ThemeResource Stage6Surface1}" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Padding" Value="16,9" />
-                <Setter Property="CornerRadius" Value="9" />
-                <Setter Property="FontSize" Value="13" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="MinHeight" Value="38" />
-                <Setter Property="UseSystemFocusVisuals" Value="False" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Root" Background="{TemplateBinding Background}"
-                                    CornerRadius="{TemplateBinding CornerRadius}"
-                                    BorderBrush="Transparent" BorderThickness="2"
-                                    Padding="{TemplateBinding Padding}">
-                                <VisualStateManager.VisualStateGroups>
-                                    <VisualStateGroup x:Name="CommonStates">
-                                        <VisualState x:Name="Normal" />
-                                        <VisualState x:Name="PointerOver">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.Background" Value="{ThemeResource Stage6AccentStrong}" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Pressed">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.Opacity" Value="0.85" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Disabled">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.Opacity" Value="0.4" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                    </VisualStateGroup>
-                                    <VisualStateGroup x:Name="FocusStates">
-                                        <VisualState x:Name="Focused">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.BorderBrush" Value="{ThemeResource Stage6AccentStrong}" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Unfocused" />
-                                        <VisualState x:Name="PointerFocused" />
-                                    </VisualStateGroup>
-                                </VisualStateManager.VisualStateGroups>
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <!-- Outlined secondary button -->
-            <Style x:Key="Stage6FooterButton" TargetType="Button">
-                <Setter Property="Background" Value="{ThemeResource Stage6Surface1}" />
-                <Setter Property="Foreground" Value="{ThemeResource Stage6TextPrimary}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource Stage6Border}" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Padding" Value="14,8" />
-                <Setter Property="CornerRadius" Value="9" />
-                <Setter Property="FontSize" Value="13" />
-                <Setter Property="MinHeight" Value="36" />
-                <Setter Property="UseSystemFocusVisuals" Value="False" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Root" Background="{TemplateBinding Background}"
-                                    CornerRadius="{TemplateBinding CornerRadius}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    Padding="{TemplateBinding Padding}">
-                                <VisualStateManager.VisualStateGroups>
-                                    <VisualStateGroup x:Name="CommonStates">
-                                        <VisualState x:Name="Normal" />
-                                        <VisualState x:Name="PointerOver">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.Background" Value="{ThemeResource Stage6HoverBg}" />
-                                                <Setter Target="Root.BorderBrush" Value="{ThemeResource Stage6Accent}" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Pressed">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.Background" Value="{ThemeResource Stage6PressedBg}" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Disabled">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.Opacity" Value="0.4" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                    </VisualStateGroup>
-                                    <VisualStateGroup x:Name="FocusStates">
-                                        <VisualState x:Name="Focused">
-                                            <VisualState.Setters>
-                                                <Setter Target="Root.BorderBrush" Value="{ThemeResource Stage6Accent}" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Unfocused" />
-                                        <VisualState x:Name="PointerFocused" />
-                                    </VisualStateGroup>
-                                </VisualStateManager.VisualStateGroups>
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <Style x:Key="Stage6IconButtonStyle" TargetType="Button" BasedOn="{StaticResource Stage6ToolbarButton}">
-                <Setter Property="Padding" Value="8" />
-                <Setter Property="MinWidth" Value="36" />
-            </Style>
-            <Style x:Key="Stage6SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource Stage6FooterButton}" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

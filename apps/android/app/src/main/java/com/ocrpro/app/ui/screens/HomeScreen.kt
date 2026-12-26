@@ -75,6 +75,7 @@ import com.ocrpro.app.ui.theme.Stage6Card
 import com.ocrpro.app.ui.theme.Stage6Corners
 import com.ocrpro.app.ui.theme.Stage6FontSizes
 import com.ocrpro.app.ui.theme.Stage6IconButton
+import com.ocrpro.app.ui.theme.Stage6InfoButton
 import com.ocrpro.app.ui.theme.Stage6PrimaryButton
 import com.ocrpro.app.ui.theme.Stage6SecondaryButton
 import com.ocrpro.app.ui.theme.Stage6Space
@@ -228,18 +229,20 @@ fun HomeScreen(
         }
         // ---- Title ----
         item {
-            Text(
-                text = "让纸上内容重新变得可编辑。",
-                style = MaterialTheme.typography.headlineLarge,
-                color = palette.textPrimary,
-                modifier = Modifier.padding(top = Stage6Space.x2),
-            )
-            Text(
-                text = "导入图片或 PDF，识别后逐段校对，并导出为可继续编辑的文档。",
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textSecondary,
-                modifier = Modifier.padding(top = Stage6Space.x2, bottom = Stage6Space.x4),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x2, bottom = Stage6Space.x4),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "让纸上内容重新变得可编辑。",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = palette.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                Stage6InfoButton(
+                    "导入图片或 PDF，识别后逐段校对，并导出为可继续编辑的文档。识别与编辑在本机完成，原图和正文不会自动上传。"
+                )
+            }
         }
         // ---- One primary action ----
         item {
@@ -332,26 +335,6 @@ fun HomeScreen(
                     onClick = { onOpenDocument(doc.path, 0) },
                     onRename = { renameTarget = doc },
                     onDelete = { deleteTarget = doc },
-                )
-            }
-        }
-        // ---- Privacy note ----
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x5),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Outlined.Lock,
-                    contentDescription = null,
-                    tint = palette.textMuted,
-                    modifier = Modifier.size(14.dp),
-                )
-                Spacer(Modifier.width(Stage6Space.x2))
-                Text(
-                    "识别与编辑在本机完成，原图和正文不会自动上传。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textMuted,
                 )
             }
         }

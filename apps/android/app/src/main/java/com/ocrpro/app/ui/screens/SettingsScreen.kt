@@ -44,6 +44,7 @@ import com.ocrpro.app.ui.theme.LocalStage6Palette
 import com.ocrpro.app.ui.theme.Stage6Card
 import com.ocrpro.app.ui.theme.Stage6Corners
 import com.ocrpro.app.ui.theme.Stage6Divider
+import com.ocrpro.app.ui.theme.Stage6InfoButton
 import com.ocrpro.app.ui.theme.Stage6SectionHeader
 import com.ocrpro.app.ui.theme.Stage6Space
 import com.ocrpro.app.ui.theme.Stage6Tag
@@ -74,18 +75,17 @@ fun SettingsScreen(
             .padding(horizontal = Stage6Space.pageHorizontal)
             .padding(bottom = Stage6Space.x8),
     ) {
-        Column(Modifier.padding(top = Stage6Space.x4, bottom = Stage6Space.x1)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x4, bottom = Stage6Space.x1),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 "设置",
                 style = MaterialTheme.typography.headlineLarge,
                 color = palette.textPrimary,
+                modifier = Modifier.weight(1f),
             )
-            Text(
-                "调整 OCR Pro 的工作方式",
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textSecondary,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+            Stage6InfoButton("调整 OCR Pro 的工作方式。识别与保存默认在本机完成，执行后端默认 CPU。")
         }
 
         // ---- 外观 ----
@@ -327,17 +327,13 @@ private fun SettingSwitchRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
                 color = if (enabled) palette.textPrimary else palette.textMuted,
             )
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textMuted,
-            )
+            if (subtitle.isNotBlank()) Stage6InfoButton(subtitle)
         }
         Spacer(Modifier.width(Stage6Space.x3))
         Switch(

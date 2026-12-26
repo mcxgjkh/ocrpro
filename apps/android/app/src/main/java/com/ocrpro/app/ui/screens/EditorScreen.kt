@@ -100,6 +100,7 @@ import com.ocrpro.app.ui.theme.LocalStage6Palette
 import com.ocrpro.app.ui.theme.Stage6Card
 import com.ocrpro.app.ui.theme.Stage6Corners
 import com.ocrpro.app.ui.theme.Stage6IconButton
+import com.ocrpro.app.ui.theme.Stage6InfoButton
 import com.ocrpro.app.ui.theme.Stage6PrimaryButton
 import com.ocrpro.app.ui.theme.Stage6Segmented
 import com.ocrpro.app.ui.theme.Stage6Space
@@ -924,12 +925,9 @@ private fun TextPanel(
         contentPadding = PaddingValues(horizontal = Stage6Space.pageHorizontal, vertical = 4.dp),
     ) {
         item {
-            Text(
-                "黄色底 = 低置信度待复核（导出时不会带出黄色）。点文字可编辑，修改保留原始识别文本。",
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textMuted,
-                modifier = Modifier.padding(bottom = Stage6Space.x2),
-            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Stage6InfoButton("黄色底 = 低置信度待复核（导出时不会带出黄色）。点文字可编辑，修改保留原始识别文本。")
+            }
         }
         if (page.nodes.isEmpty()) {
             item {

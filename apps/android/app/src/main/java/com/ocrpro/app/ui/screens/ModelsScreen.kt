@@ -44,6 +44,7 @@ import com.ocrpro.app.ui.theme.Stage6PrimaryButton
 import com.ocrpro.app.ui.theme.Stage6SecondaryButton
 import com.ocrpro.app.ui.theme.Stage6Corners
 import com.ocrpro.app.ui.theme.Stage6IconButton
+import com.ocrpro.app.ui.theme.Stage6InfoButton
 import com.ocrpro.app.ui.theme.Stage6SectionHeader
 import com.ocrpro.app.ui.theme.Stage6Space
 import com.ocrpro.app.ui.theme.Stage6Tag
@@ -131,24 +132,17 @@ fun ModelsScreen() {
                 modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x4, bottom = Stage6Space.x1),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Column(Modifier.weight(1f)) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "模型中心",
                         style = MaterialTheme.typography.headlineLarge,
                         color = palette.textPrimary,
+                        modifier = Modifier.weight(1f),
                     )
-                    Text(
-                        "管理离线识别能力",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textSecondary,
-                        modifier = Modifier.padding(top = 2.dp),
+                    Stage6InfoButton(
+                        "管理离线识别能力。模型权重已随安装包提供，无需联网下载；自研手写模型为仅识别模型，复用通用模型的检测器。模型许可因训练数据而异。"
                     )
                 }
-                Stage6IconButton(
-                    icon = Icons.Outlined.Info,
-                    contentDescription = "模型许可说明",
-                    onClick = { licenseDialog = true },
-                )
             }
         }
         item {
@@ -214,20 +208,19 @@ fun ModelsScreen() {
         }
         item {
             Stage6SectionHeader("手写识别模型", trailing = {
-                TextButton(onClick = { licenseDialog = true }) {
-                    Text("许可说明", color = palette.accent, style = MaterialTheme.typography.labelMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Stage6InfoButton(
+                        if (anyGeneralInstalled) {
+                            "自研模型复用已安装通用模型的检测结果。安装后在卡片上点「设为当前识别模型」即可使用；也可以把权重文件复制到手机后从本机导入。"
+                        } else {
+                            "自研手写模型只有识别部分，请先在上面安装任意一个通用模型提供文字检测。"
+                        }
+                    )
+                    TextButton(onClick = { licenseDialog = true }) {
+                        Text("许可说明", color = palette.accent, style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             })
-            Text(
-                if (anyGeneralInstalled) {
-                    "自研模型复用已安装通用模型的检测结果。安装后在卡片上点「设为当前识别模型」即可使用；也可以把权重文件复制到手机后从本机导入。"
-                } else {
-                    "自研手写模型只有识别部分，请先在上面安装任意一个通用模型提供文字检测。"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textMuted,
-                modifier = Modifier.padding(bottom = Stage6Space.x2),
-            )
         }
         handwritingOptions.forEach { option ->
             item(key = option.id) {
@@ -251,14 +244,6 @@ fun ModelsScreen() {
                     },
                 )
             }
-        }
-        item {
-            Text(
-                "模型许可因训练数据而异，安装前请查看模型卡与许可范围。自研手写模型仅限个人研究使用，不得再分发或商用。",
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.textMuted,
-                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x4),
-            )
         }
     }
     if (licenseDialog) {
@@ -311,20 +296,15 @@ private fun ModelOptionCard(
                     option.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = palette.textPrimary,
-                    modifier = Modifier.weight(1f),
                 )
+                Stage6InfoButton(option.subtitle)
+                Spacer(Modifier.weight(1f))
                 if (active) {
                     Text("当前使用", style = MaterialTheme.typography.labelMedium, color = palette.accent)
                 } else if (option.recommended) {
                     Text("推荐", style = MaterialTheme.typography.labelMedium, color = palette.textMuted)
                 }
             }
-            Spacer(Modifier.height(2.dp))
-            Text(
-                option.subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textSecondary,
-            )
             Spacer(Modifier.height(6.dp))
             val statusText = when {
                 state.installing -> "正在安装离线模型…"
