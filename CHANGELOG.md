@@ -7,7 +7,7 @@
 ### Fixed (迭代 122 · Windows 真机反馈修复)
 
 - **自定义窗口与品牌字标**：`Window.ExtendsContentIntoTitleBar` + `SetTitleBar(TopBar)` 接管标题栏，去掉系统默认标题栏与重复的第二个「OCR Pro」；标题栏按钮透明化并随主题着色。品牌字体 `SourceSerif4-Semibold.ttf` 现在真正随发布包输出（`CopyToOutputDirectory` + CI 校验），字族名修正为 `Source Serif 4 Semibold`。
-- **窗口缩小闪烁**：移除在 `SizeChanged` 中反复 `AppWindow.Resize` 的循环，改用 `OverlappedPresenter.PreferredMinimumWidth/Height`（按 DPI 换算）由系统限制最小尺寸（900×580 DIP）；初始窗口 1240×800 居中。
+- **窗口缩小闪烁**：移除在 `SizeChanged` 中反复 `AppWindow.Resize` 的循环，改用 `SetWindowSubclass` 拦截 `WM_GETMINMAXINFO`（按当前 DPI 换算 900×580 DIP）由系统限制最小尺寸，无 resize 循环也不闪烁；初始窗口 1240×800 居中。
 - **设置 / 模型中心改为桌面双栏**：设置左侧分类栏（外观 / 识别与保存 / 数据与诊断 / 关于）+ 右侧宽行控件，无手机式返回箭头与窄居中卡片；模型中心改为宽行单选列表 + 底部「设为当前识别模型」。
 - **ⓘ 详情改为零延迟**：新增 `Controls/InfoTip` 自绘气泡，鼠标移入立即显示、移出立即消失，点击切换，点其他区域自动收起；替换主窗口全部系统 ToolTip 说明图标。
 - **PDF 导入失败**（`Operation is not valid due to the current state of the object`）：原因是非打包应用无包标识，`ApplicationData.Current` 抛异常；改用 `%LOCALAPPDATA%\OCRProData\Cache\pdf_pages`，并按 2× 分辨率渲染页面供识别。
@@ -15,6 +15,8 @@
 - **新建按钮**：左侧「文档」标题旁新增「＋ 新建」、更多菜单新增「新建文档」、`Ctrl+N`；新建会保存历史并回到空白导入工作区。
 - **文字选区 ↔ 文本联动**：原图绘制全部当前页识别框（低置信度暖橙、选中松绿），点击任意选区或图片区域会定位并滚动到右侧对应文本；点击右侧文本会高亮原图选区并滚动预览到该区域。
 - **模型说明**：模型中心标注各模型适用范围与官方 test CER（中文/英文手写为仅手写实验模型）；修正判定逻辑无变化。
+
+验证：Windows CI [#51971972003](https://github.com/mcxgjkh/ocrpro/actions/runs/51971972003) 成功；新 `ocrpro-windows-x64.zip` 已核对包含 `Assets/Fonts/SourceSerif4-Semibold.ttf`、`ocrpro.dll`、`onnxruntime.dll`。
 
 ## [0.8.0-dev] - 2026-12-24
 
