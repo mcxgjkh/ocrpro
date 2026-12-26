@@ -24,8 +24,13 @@ public sealed partial class MainWindow : Window
     private Border? _dragSplitter;
     private double _dragStartX;
     private double _dragStartWidth;
-    private double _leftPreferredWidth = 260;
-    private double _rightPreferredWidth = 380;
+    private double _leftPreferredWidth = 248;
+    private double _rightPreferredWidth = 360;
+    private bool _syncingSwitches;
+    private bool _resizingWindow;
+    private const double MinWindowWidth = 900;
+    private const double MinWindowHeight = 580;
+    private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new();
 
     // Thumbnail strip cache (rebuilt only when the document/page list changes).
     private string _thumbKey = "";
@@ -64,10 +69,15 @@ public sealed partial class MainWindow : Window
             }
         };
         ViewModel.Documents.CollectionChanged += (_, _) => UpdateEmptyHint();
-        RootGrid.SizeChanged += (_, e) => ApplyResponsiveLayout(e.NewSize.Width);
+        RootGrid.SizeChanged += (_, e) =>
+        {
+            ApplyResponsiveLayout(e.NewSize.Width);
+            EnforceMinimumWindowSize();
+        };
         RootGrid.Loaded += (_, _) =>
         {
             ApplyResponsiveLayout(RootGrid.ActualWidth);
+            EnforceMinimumWindowSize();
             UpdateEmptyHint();
             UpdatePageNav();
             ApplyTheme();
@@ -93,21 +103,80 @@ public sealed partial class MainWindow : Window
 
     private void UpdateWelcome()
     {
-        WelcomePanel.Visibility = ViewModel.HasDocument ? Visibility.Collapsed : Visibility.Visible;
+        var hasDoc = ViewModel.HasDocument;
+        WelcomePanel.Visibility = hasDoc ? Visibility.Collapsed : Visibility.Visible;
+        PreviewBorder.Visibility = hasDoc ? Visibility.Visible : Visibility.Collapsed;
+        ThumbnailScroller.Visibility = hasDoc && _thumbBorders.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        PagerBar.Visibility = hasDoc ? Visibility.Visible : Visibility.Collapsed;
+        ApplyResponsiveLayout(RootGrid.ActualWidth);
+        UpdatePageNav();
     }
+
+    private bool SystemPrefersDark()
+    {
+        try
+        {
+            var bg = _uiSettings.GetColorValue(Windows.UI.ViewManagement.UIColorType.Background);
+            return (bg.R + bg.G + bg.B) < 384;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private bool IsDarkEffective() =>
+        ViewModel.FollowSystem ? SystemPrefersDark() : ViewModel.Theme == "dark";
 
     private void ApplyTheme()
     {
-        var dark = ViewModel.Theme == "dark";
+        var dark = IsDarkEffective();
+        ThemeState.IsDark = dark;
         RootGrid.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
-        ThemeButtonLabel.Text = dark ? "浅色" : "深色";
+        _thumbKey = "";
         UpdatePreview();
+        RefreshThumbnails();
+        SyncSettingsControls();
     }
 
     private void SetTheme(string theme)
     {
         ViewModel.SetTheme(theme);
         ApplyTheme();
+    }
+
+    private void SyncSettingsControls()
+    {
+        if (FollowSystemSwitch is null) return;
+        _syncingSwitches = true;
+        try
+        {
+            FollowSystemSwitch.IsOn = ViewModel.FollowSystem;
+            DarkModeSwitch.IsOn = ViewModel.Theme == "dark";
+            DarkModeSwitch.IsEnabled = !ViewModel.FollowSystem;
+            AutoSaveSwitch.IsOn = ViewModel.AutoSaveEnabled;
+            ClearReviewSwitch.IsOn = ViewModel.ExportClearReview;
+        }
+        finally
+        {
+            _syncingSwitches = false;
+        }
+    }
+
+    private ContentDialog ThemedDialog(string title, object content, string closeText = "关闭")
+    {
+        var dark = IsDarkEffective();
+        return new ContentDialog
+        {
+            XamlRoot = RootGrid.XamlRoot,
+            RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light,
+            Background = new SolidColorBrush(dark
+                ? Windows.UI.Color.FromArgb(255, 0x20, 0x26, 0x22)
+                : Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF)),
+            Title = title,
+            Content = content,
+            CloseButtonText = closeText,
+        };
     }
 
     /// <summary>Runs recognition off the UI thread, then applies the ODM on the UI thread.</summary>
@@ -243,6 +312,10 @@ public sealed partial class MainWindow : Window
         dialog = new ContentDialog
         {
             XamlRoot = RootGrid.XamlRoot,
+            RequestedTheme = RootGrid.RequestedTheme,
+            Background = new SolidColorBrush(IsDarkEffective()
+                ? Windows.UI.Color.FromArgb(255, 0x20, 0x26, 0x22)
+                : Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF)),
             Title = $"页面总览（共 {ViewModel.PageCount} 页）",
             Content = new ScrollViewer { Content = grid, MaxHeight = 460, MaxWidth = 720 },
             CloseButtonText = "关闭",
@@ -309,23 +382,54 @@ public sealed partial class MainWindow : Window
 
     private void ApplyResponsiveLayout(double width)
     {
-        if (width >= 1024)
+        if (width <= 0) return;
+        var hasDoc = ViewModel.HasDocument;
+        if (hasDoc)
         {
-            // Wide window: full three-column editor.
-            SetColumn(LeftPanel, LeftColumn, LeftSplitter, _leftPreferredWidth, true);
-            SetColumn(RightPanel, RightColumn, RightSplitter, _rightPreferredWidth, true);
-        }
-        else if (width >= 680)
-        {
-            // Medium window: preview + text editor (left nav collapses).
-            SetColumn(LeftPanel, LeftColumn, LeftSplitter, 0, false);
-            SetColumn(RightPanel, RightColumn, RightSplitter, _rightPreferredWidth, true);
+            // Three columns always; shrink proportionally in windowed mode instead of hiding controls.
+            var left = Math.Clamp(_leftPreferredWidth, 196, 300);
+            var right = Math.Clamp(_rightPreferredWidth, 290, 420);
+            if (width < 1120)
+            {
+                left = Math.Clamp(width * 0.22, 190, 252);
+                right = Math.Clamp(width * 0.34, 280, 360);
+            }
+            if (width < left + right + 380)
+            {
+                right = Math.Clamp(width - left - 380, 260, right);
+            }
+            SetColumn(LeftPanel, LeftColumn, LeftSplitter, left, true);
+            SetColumn(RightPanel, RightColumn, RightSplitter, right, true);
         }
         else
         {
-            // Narrow window: single main view.
-            SetColumn(LeftPanel, LeftColumn, LeftSplitter, 0, false);
+            // No document yet: library + single wide workspace, no empty inspector column.
+            SetColumn(LeftPanel, LeftColumn, LeftSplitter, Math.Clamp(width * 0.22, 200, 252), true);
             SetColumn(RightPanel, RightColumn, RightSplitter, 0, false);
+        }
+    }
+
+    private void EnforceMinimumWindowSize()
+    {
+        if (_resizingWindow || RootGrid.XamlRoot is null) return;
+        try
+        {
+            var scale = RootGrid.XamlRoot.RasterizationScale;
+            var current = AppWindow.Size;
+            var minW = (int)Math.Round(MinWindowWidth * scale);
+            var minH = (int)Math.Round(MinWindowHeight * scale);
+            var targetW = Math.Max(current.Width, minW);
+            var targetH = Math.Max(current.Height, minH);
+            if (targetW != current.Width || targetH != current.Height)
+            {
+                _resizingWindow = true;
+                AppWindow.Resize(new Windows.Graphics.SizeInt32(targetW, targetH));
+                _resizingWindow = false;
+            }
+        }
+        catch
+        {
+            _resizingWindow = false;
         }
     }
 
@@ -351,12 +455,12 @@ public sealed partial class MainWindow : Window
         var x = e.GetCurrentPoint(RootGrid).Position.X;
         if (ReferenceEquals(_dragSplitter, LeftSplitter))
         {
-            _leftPreferredWidth = Math.Clamp(_dragStartWidth + (x - _dragStartX), 200, 420);
+            _leftPreferredWidth = Math.Clamp(_dragStartWidth + (x - _dragStartX), 190, 300);
             LeftColumn.Width = new GridLength(_leftPreferredWidth);
         }
         else if (ReferenceEquals(_dragSplitter, RightSplitter))
         {
-            _rightPreferredWidth = Math.Clamp(_dragStartWidth - (x - _dragStartX), 280, 680);
+            _rightPreferredWidth = Math.Clamp(_dragStartWidth - (x - _dragStartX), 280, 420);
             RightColumn.Width = new GridLength(_rightPreferredWidth);
         }
     }
@@ -393,6 +497,12 @@ public sealed partial class MainWindow : Window
         UpdatePageNav();
     }
 
+    private void OnOpenAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        OnOpenDocument(this, new RoutedEventArgs());
+        args.Handled = true;
+    }
+
     private void OnSearchAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         SearchBox.Focus(FocusState.Programmatic);
@@ -402,6 +512,13 @@ public sealed partial class MainWindow : Window
 
     private void OnEscapeAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (SettingsOverlay.Visibility == Visibility.Visible || ModelOverlay.Visibility == Visibility.Visible)
+        {
+            SettingsOverlay.Visibility = Visibility.Collapsed;
+            ModelOverlay.Visibility = Visibility.Collapsed;
+            args.Handled = true;
+            return;
+        }
         if (SearchBox.Text.Length > 0)
         {
             SearchBox.Text = "";
@@ -432,169 +549,127 @@ public sealed partial class MainWindow : Window
         UpdateEmptyHint();
     }
 
-    private async void OnModelToggle(object sender, RoutedEventArgs e)
+    private void OnModelToggle(object sender, RoutedEventArgs e)
     {
-        var panel = new StackPanel { Spacing = 8, MinWidth = 460 };
-        var options = new (int Mode, string Title, string Desc)[]
+        SettingsOverlay.Visibility = Visibility.Collapsed;
+        ModelOverlay.Visibility = Visibility.Visible;
+        ModelRadio0.IsChecked = ViewModel.CurrentModelMode == 0;
+        ModelRadio1.IsChecked = ViewModel.CurrentModelMode == 1;
+        ModelRadio2.IsChecked = ViewModel.CurrentModelMode == 2;
+        var modes = new[] { 0, 1, 2 };
+        var statuses = new[] { ModelStatus0, ModelStatus1, ModelStatus2 };
+        for (var i = 0; i < modes.Length; i++)
         {
-            (0, "通用 · PP-OCRv6 tiny（内置，检测 + 识别）", "印刷体与一般手写；提供文字检测，自研手写模型也复用它。"),
-            (1, "自研中文手写 SVTR-Lite 0.2.1（内置，仅识别）", "CASIA-HWDB2.x 官方 test CER 0.2928（实验）；复用通用检测器。"),
-            (2, "自研英文手写 SVTR-Lite 0.1.0（内置，仅识别）", "IAM 锁定 test CER 0.374（实验）；复用通用检测器。"),
-        };
-        var radios = new List<RadioButton>();
-        foreach (var option in options)
-        {
-            var available = ViewModel.IsModelAvailable(option.Mode);
-            var radio = new RadioButton
-            {
-                Content = option.Title,
-                GroupName = "ocrproModelMode",
-                IsChecked = ViewModel.CurrentModelMode == option.Mode,
-                IsEnabled = available,
-                Tag = option.Mode,
-            };
-            radios.Add(radio);
-            panel.Children.Add(radio);
-            panel.Children.Add(new TextBlock
-            {
-                Text = $"{option.Desc}  [{(available ? "可用" : "未找到模型文件")}]",
-                FontSize = 12,
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.75,
-                Margin = new Thickness(28, -4, 0, 2),
-            });
+            var ok = ViewModel.IsModelAvailable(modes[i]);
+            statuses[i].Text = ok ? "可用" : "未找到模型文件";
+            statuses[i].Foreground = new SolidColorBrush(ok ? AccentColor() : WarmColor());
+            (i switch { 0 => ModelRadio0, 1 => ModelRadio1, _ => ModelRadio2 }).IsEnabled = ok;
         }
-        panel.Children.Add(new TextBlock
-        {
-            Text = "自研手写模型为仅识别模型，复用通用模型的检测器；权重仅限个人研究使用，不得再分发或商用。",
-            FontSize = 11,
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.65,
-            Margin = new Thickness(0, 4, 0, 0),
-        });
-        var openDir = new Button { Content = "打开模型目录" };
-        openDir.Click += (_, _) => OpenFolder(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OCRProData", "Models"));
-        panel.Children.Add(openDir);
-        var dialog = new ContentDialog
-        {
-            XamlRoot = RootGrid.XamlRoot,
-            Title = "模型中心",
-            Content = new ScrollViewer { Content = panel, MaxHeight = 420 },
-            PrimaryButtonText = "使用所选模型",
-            CloseButtonText = "关闭",
-            DefaultButton = ContentDialogButton.Primary,
-        };
-        dialog.PrimaryButtonClick += (_, _) =>
-        {
-            var chosen = radios.FirstOrDefault(r => r.IsChecked == true);
-            if (chosen?.Tag is int mode) ViewModel.SetModelMode(mode);
-        };
-        await dialog.ShowAsync();
     }
 
-    private void OnThemeToggle(object sender, RoutedEventArgs e)
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
     {
-        SetTheme(ViewModel.Theme == "dark" ? "light" : "dark");
+        ModelOverlay.Visibility = Visibility.Collapsed;
+        SettingsOverlay.Visibility = Visibility.Visible;
+        SyncSettingsControls();
     }
 
-    private async void OnSettingsClick(object sender, RoutedEventArgs e)
+    private void OnCloseOverlay(object sender, RoutedEventArgs e)
     {
-        var panel = new StackPanel { Spacing = 8, MinWidth = 480 };
-        void Header(string text) => panel.Children.Add(new TextBlock
-        {
-            Text = text,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Margin = new Thickness(0, 8, 0, 0),
-        });
+        SettingsOverlay.Visibility = Visibility.Collapsed;
+        ModelOverlay.Visibility = Visibility.Collapsed;
+    }
 
-        Header("外观");
-        var themeRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var btnLight = new Button { Content = "浅色" };
-        var btnDark = new Button { Content = "深色" };
-        btnLight.Click += (_, _) => { SetTheme("light"); ViewModel.Report("主题：浅色（已保存）"); };
-        btnDark.Click += (_, _) => { SetTheme("dark"); ViewModel.Report("主题：深色（已保存）"); };
-        themeRow.Children.Add(btnLight);
-        themeRow.Children.Add(btnDark);
-        panel.Children.Add(themeRow);
+    private void OnFollowSystemToggled(object sender, RoutedEventArgs e)
+    {
+        if (_syncingSwitches) return;
+        ViewModel.SetFollowSystem(FollowSystemSwitch.IsOn);
+        ApplyTheme();
+    }
 
-        Header("识别模型");
-        panel.Children.Add(new TextBlock
-        {
-            Text = $"当前：{ViewModel.ModelModeLabel}（在工具栏「模型」中切换）",
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-        });
+    private void OnDarkModeToggled(object sender, RoutedEventArgs e)
+    {
+        if (_syncingSwitches) return;
+        ViewModel.SetTheme(DarkModeSwitch.IsOn ? "dark" : "light");
+        ApplyTheme();
+    }
 
-        Header("数据与隐私");
-        panel.Children.Add(new TextBlock
-        {
-            Text = "识别、编辑、导出全部在本机完成，笔记与原文不会自动上传；已保存文档位于本机数据目录。",
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.8,
-        });
-        var dataRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var openData = new Button { Content = "打开数据目录" };
-        openData.Click += (_, _) => OpenFolder(ViewModel.DataRoot);
-        var clearCache = new Button { Content = "清理缓存" };
-        clearCache.Click += (_, _) => { ViewModel.ClearCache(); ViewModel.Report(ViewModel.Status); };
-        dataRow.Children.Add(openData);
-        dataRow.Children.Add(clearCache);
-        panel.Children.Add(dataRow);
+    private void OnAutoSaveToggled(object sender, RoutedEventArgs e)
+    {
+        if (_syncingSwitches) return;
+        ViewModel.SetAutoSave(AutoSaveSwitch.IsOn);
+    }
 
-        Header("诊断");
+    private void OnClearReviewToggled(object sender, RoutedEventArgs e)
+    {
+        if (_syncingSwitches) return;
+        ViewModel.SetExportClearReview(ClearReviewSwitch.IsOn);
+    }
+
+    private void OnApplyModel(object sender, RoutedEventArgs e)
+    {
+        var chosen = ModelRadio0.IsChecked == true ? 0 : ModelRadio1.IsChecked == true ? 1 : 2;
+        ViewModel.SetModelMode(chosen);
+        OnCloseOverlay(sender, e);
+    }
+
+    private void OnOpenDataFolder(object sender, RoutedEventArgs e) => OpenFolder(ViewModel.DataRoot);
+
+    private async void OnDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
         var crashPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OCRPro", "logs", "crash.log");
-        string crashText = "暂无崩溃记录。";
+        var text = "暂无崩溃记录。";
         try
         {
             if (File.Exists(crashPath))
             {
-                crashText = File.ReadAllText(crashPath);
-                if (crashText.Length > 2000) crashText = crashText[^2000..];
+                text = File.ReadAllText(crashPath);
+                if (text.Length > 20000) text = text[^20000..];
             }
         }
         catch
         {
         }
-        panel.Children.Add(new TextBlock
+        var box = new TextBox
         {
-            Text = "本地崩溃日志（不会自动上传）：" + crashPath,
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.8,
-        });
-        panel.Children.Add(new TextBox
-        {
-            Text = crashText,
+            Text = text,
             IsReadOnly = true,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
-            MaxHeight = 90,
+            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas"),
             FontSize = 11,
-        });
-        var openLog = new Button { Content = "打开日志目录" };
-        openLog.Click += (_, _) => OpenFolder(Path.GetDirectoryName(crashPath)!);
-        panel.Children.Add(openLog);
-
-        Header("关于");
-        panel.Children.Add(new TextBlock
-        {
-            Text = "OCR Pro 0.8.0 · 代码 AGPL-3.0-only · 模型许可见仓库 LICENSES.md 与 docs/models/MODEL_LICENSE_AUDIT.md\n自研中英文手写模型仅限个人研究使用，不得再分发或商用。",
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.8,
-        });
-
-        var dialog = new ContentDialog
-        {
-            XamlRoot = RootGrid.XamlRoot,
-            Title = "设置",
-            Content = new ScrollViewer { Content = panel, MaxHeight = 520 },
-            CloseButtonText = "关闭",
+            MinWidth = 460,
+            MaxHeight = 320,
         };
+        var dialog = ThemedDialog("诊断日志（仅保存在本机，不会上传）", box);
         await dialog.ShowAsync();
+    }
+
+    private async void OnLicenseClick(object sender, RoutedEventArgs e)
+    {
+        var text = new TextBlock
+        {
+            Text = "代码许可：GNU AGPL-3.0-only\n\n" +
+                   "第三方组件：AndroidX / Compose / WinUI / .NET / ONNX Runtime 等见仓库 LICENSES.md。\n\n" +
+                   "模型许可：\n" +
+                   "· PP-OCRv4/v5/v6：Apache-2.0\n" +
+                   "· 自研中/英文手写模型：仅限个人研究使用，底层 CASIA-HWDB 学术协议 / IAM 非商业许可仍适用，不得再分发或商用。\n" +
+                   "· 公式 / 版面模型：暂未公开分发。",
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = 12,
+            LineHeight = 19,
+        };
+        var dialog = ThemedDialog("许可信息", new ScrollViewer { Content = text, MaxHeight = 320 });
+        await dialog.ShowAsync();
+    }
+
+    private void OnThemeToggle(object sender, RoutedEventArgs e)
+    {
+        var wasDark = IsDarkEffective();
+        if (ViewModel.FollowSystem) ViewModel.SetFollowSystem(false);
+        ViewModel.SetTheme(wasDark ? "light" : "dark");
+        ApplyTheme();
     }
 
     // ---------------- Document / import / edit handlers ----------------
@@ -615,7 +690,8 @@ public sealed partial class MainWindow : Window
         {
             ViewModel.OpenDocument(file.Path);
             UpdatePreview();
-            UpdatePageNav();
+            RefreshThumbnails();
+            UpdateWelcome();
         }
         catch (Exception ex)
         {
@@ -659,7 +735,8 @@ public sealed partial class MainWindow : Window
             await RunRecognitionAsync(new[] { file.Path }, "OCR Pro");
         }
         UpdatePreview();
-        UpdatePageNav();
+        RefreshThumbnails();
+        UpdateWelcome();
     }
 
     private async void OnImportBatch(object sender, RoutedEventArgs e)
@@ -726,7 +803,7 @@ public sealed partial class MainWindow : Window
 
     private void OnAutosaveTick(object? sender, object e)
     {
-        if (ViewModel.IsDirty) ViewModel.Save();
+        if (ViewModel.AutoSaveEnabled && ViewModel.IsDirty) ViewModel.Save();
     }
 
     private void OnUndo(object sender, RoutedEventArgs e)
@@ -744,7 +821,7 @@ public sealed partial class MainWindow : Window
         picker.SuggestedFileName = ViewModel.Title;
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
         var file = await picker.PickSaveFileAsync();
-        if (file is not null) ViewModel.ExportDocx(file.Path, preserveLayout: false, includeReview: false);
+        if (file is not null) ViewModel.ExportDocx(file.Path, preserveLayout: false, includeReview: !ViewModel.ExportClearReview);
     }
 
     private async void OnExportPdf(object sender, RoutedEventArgs e)

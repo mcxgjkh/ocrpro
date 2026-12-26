@@ -446,6 +446,41 @@ public sealed class MainViewModel : INotifyPropertyChanged
         SaveSettings();
     }
 
+    /// <summary>Follow Windows light/dark setting instead of the explicit Theme value.</summary>
+    private bool _followSystem;
+    public bool FollowSystem => _followSystem;
+
+    public void SetFollowSystem(bool value)
+    {
+        _followSystem = value;
+        OnPropertyChanged(nameof(FollowSystem));
+        SaveSettings();
+    }
+
+    /// <summary>Auto-save dirty edits every 30 seconds (default on).</summary>
+    private bool _autoSave = true;
+    public bool AutoSaveEnabled => _autoSave;
+
+    public void SetAutoSave(bool value)
+    {
+        _autoSave = value;
+        OnPropertyChanged(nameof(AutoSaveEnabled));
+        SaveSettings();
+        Report(value ? "自动保存已开启" : "自动保存已关闭");
+    }
+
+    /// <summary>Remove machine low-confidence highlights when exporting (default on).</summary>
+    private bool _exportClearReview = true;
+    public bool ExportClearReview => _exportClearReview;
+
+    public void SetExportClearReview(bool value)
+    {
+        _exportClearReview = value;
+        OnPropertyChanged(nameof(ExportClearReview));
+        SaveSettings();
+        Report(value ? "导出时清除低置信度提醒" : "导出时保留低置信度提醒");
+    }
+
     private void LoadSettings()
     {
         try
@@ -457,6 +492,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 _modelMode = Math.Clamp(m, 0, 2);
             if (root.TryGetProperty("theme", out var theme) && theme.ValueKind == JsonValueKind.String)
                 _theme = string.Equals(theme.GetString(), "dark", StringComparison.OrdinalIgnoreCase) ? "dark" : "light";
+            if (root.TryGetProperty("followSystem", out var follow) && (follow.ValueKind == JsonValueKind.True || follow.ValueKind == JsonValueKind.False))
+                _followSystem = follow.GetBoolean();
+            if (root.TryGetProperty("autoSave", out var autosave) && (autosave.ValueKind == JsonValueKind.True || autosave.ValueKind == JsonValueKind.False))
+                _autoSave = autosave.GetBoolean();
+            if (root.TryGetProperty("exportClearReview", out var clear) && (clear.ValueKind == JsonValueKind.True || clear.ValueKind == JsonValueKind.False))
+                _exportClearReview = clear.GetBoolean();
         }
         catch
         {
@@ -469,7 +510,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
-            var dict = new Dictionary<string, object> { ["modelMode"] = _modelMode, ["theme"] = _theme };
+            var dict = new Dictionary<string, object>
+            {
+                ["modelMode"] = _modelMode,
+                ["theme"] = _theme,
+                ["followSystem"] = _followSystem,
+                ["autoSave"] = _autoSave,
+                ["exportClearReview"] = _exportClearReview,
+            };
             File.WriteAllText(_settingsPath, JsonSerializer.Serialize(dict));
         }
         catch

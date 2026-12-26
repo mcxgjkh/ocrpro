@@ -133,12 +133,6 @@ fun ModelsScreen() {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "本地模型",
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
-                        color = palette.textMuted,
-                    )
-                    Spacer(Modifier.height(Stage6Space.x1))
-                    Text(
                         "模型中心",
                         style = MaterialTheme.typography.headlineLarge,
                         color = palette.textPrimary,
@@ -159,49 +153,34 @@ fun ModelsScreen() {
         }
         item {
             val activeOption = ModelInstaller.options.firstOrNull { it.id == activeId }
-            Stage6Card(Modifier.fillMaxWidth().padding(top = Stage6Space.x3), contentPadding = 13) {
-                Column {
-                    Text(
-                        "当前使用",
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp),
-                        color = palette.textMuted,
-                    )
-                    Spacer(Modifier.height(Stage6Space.x2))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(palette.accentBg, Stage6Corners.field()),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                "AI",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = palette.accent,
-                            )
-                        }
-                        Spacer(Modifier.width(Stage6Space.x3))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                activeOption?.title ?: "未安装可用模型",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = palette.textPrimary,
-                                maxLines = 1,
-                            )
-                            Text(
-                                if (activeOption != null) {
-                                    "${activeId ?: ""} · v${registry[activeId]?.first ?: "?"}"
-                                } else {
-                                    "请先安装一个通用模型"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = palette.textSecondary,
-                                maxLines = 1,
-                            )
-                        }
-                        if (activeOption != null) {
-                            Stage6Tag("已启用", tint = palette.success, background = palette.surface2)
-                        }
+            Stage6Card(Modifier.fillMaxWidth().padding(top = Stage6Space.x3), contentPadding = 14) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "当前使用",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.textMuted,
+                        )
+                        Spacer(Modifier.height(Stage6Space.x1))
+                        Text(
+                            activeOption?.title ?: "未安装可用模型",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                        )
+                        Text(
+                            if (activeOption != null) {
+                                "${activeId ?: ""} · v${registry[activeId]?.first ?: "?"}"
+                            } else {
+                                "请先安装一个通用模型"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSecondary,
+                            maxLines = 1,
+                        )
+                    }
+                    if (activeOption != null) {
+                        Text("已启用", style = MaterialTheme.typography.labelMedium, color = palette.success)
                     }
                 }
             }
@@ -274,20 +253,12 @@ fun ModelsScreen() {
             }
         }
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = Stage6Space.x4)
-                    .background(palette.surface2, Stage6Corners.field())
-                    .padding(12.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Text(
-                    "模型许可因训练数据而异。安装前请查看模型卡与许可范围；权重文件不会自动上传。自研手写模型仅限个人研究使用，不得再分发或商用。",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textSecondary,
-                )
-            }
+            Text(
+                "模型许可因训练数据而异，安装前请查看模型卡与许可范围。自研手写模型仅限个人研究使用，不得再分发或商用。",
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textMuted,
+                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x4),
+            )
         }
     }
     if (licenseDialog) {
@@ -343,9 +314,9 @@ private fun ModelOptionCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (active) {
-                    Stage6Tag("当前使用", tint = palette.accent, background = palette.accentBg)
+                    Text("当前使用", style = MaterialTheme.typography.labelMedium, color = palette.accent)
                 } else if (option.recommended) {
-                    Stage6Tag("推荐", tint = palette.accent, background = palette.accentBg)
+                    Text("推荐", style = MaterialTheme.typography.labelMedium, color = palette.textMuted)
                 }
             }
             Spacer(Modifier.height(2.dp))
@@ -369,14 +340,10 @@ private fun ModelOptionCard(
                 else -> palette.textMuted
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Stage6Tag(statusText, tint = statusColor, background = palette.surface2)
+                Text(statusText, style = MaterialTheme.typography.labelMedium, color = statusColor)
                 if (sizeBytes > 0) {
                     Spacer(Modifier.padding(horizontal = 4.dp))
-                    Text(
-                        formatBytes(sizeBytes),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textMuted,
-                    )
+                    Text(formatBytes(sizeBytes), style = MaterialTheme.typography.labelSmall, color = palette.textMuted)
                 }
             }
             if (state.downloading) {

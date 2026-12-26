@@ -76,6 +76,7 @@ import com.ocrpro.app.ui.theme.Stage6Corners
 import com.ocrpro.app.ui.theme.Stage6FontSizes
 import com.ocrpro.app.ui.theme.Stage6IconButton
 import com.ocrpro.app.ui.theme.Stage6PrimaryButton
+import com.ocrpro.app.ui.theme.Stage6SecondaryButton
 import com.ocrpro.app.ui.theme.Stage6Space
 import com.ocrpro.app.ui.theme.Stage6Tag
 import androidx.compose.ui.text.font.FontWeight
@@ -197,26 +198,12 @@ fun HomeScreen(
             bottom = Stage6Space.x8,
         ),
     ) {
-        // ---- Brand bar ----
+        // ---- Wordmark ----
         item {
             Row(
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier.size(28.dp).background(palette.accent, Stage6Corners.field()),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "O",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = BrandSerif,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = palette.onAccent,
-                    )
-                }
-                Spacer(Modifier.width(Stage6Space.x2))
                 Text(
                     text = "OCR Pro",
                     style = MaterialTheme.typography.headlineMedium.copy(
@@ -239,89 +226,47 @@ fun HomeScreen(
                 )
             }
         }
-        // ---- Page head (Fieldnote) ----
+        // ---- Title ----
+        item {
+            Text(
+                text = "让纸上内容重新变得可编辑。",
+                style = MaterialTheme.typography.headlineLarge,
+                color = palette.textPrimary,
+                modifier = Modifier.padding(top = Stage6Space.x2),
+            )
+            Text(
+                text = "导入图片或 PDF，识别后逐段校对，并导出为可继续编辑的文档。",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+                modifier = Modifier.padding(top = Stage6Space.x2, bottom = Stage6Space.x4),
+            )
+        }
+        // ---- One primary action ----
+        item {
+            Stage6PrimaryButton(
+                text = "导入文档",
+                onClick = { showSourceSheet = true },
+                leadingIcon = Icons.Outlined.Add,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        // ---- Secondary source shortcuts ----
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x2, bottom = Stage6Space.x1),
-                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x2),
+                horizontalArrangement = Arrangement.spacedBy(Stage6Space.x2),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = "你的纸质工作区",
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
-                        color = palette.textMuted,
-                    )
-                    Spacer(Modifier.height(Stage6Space.x1))
-                    Text(
-                        text = "让纸上内容\n重新变得可编辑。",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = palette.textPrimary,
-                    )
-                }
-                Stage6Tag("本地优先", tint = palette.accent, background = palette.accentBg)
-            }
-        }
-        // ---- Hero: one dominant import action ----
-        item {
-            Surface(
-                shape = Stage6Corners.panel(),
-                color = palette.surface1,
-                border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.19f)),
-                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x3),
-            ) {
-                Box(
-                    modifier = Modifier.background(
-                        Brush.linearGradient(listOf(palette.accentBg, palette.surface1))
-                    )
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp)) {
-                        Text(
-                            text = "从一页笔记开始",
-                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
-                            color = palette.accent,
-                        )
-                        Spacer(Modifier.height(Stage6Space.x1))
-                        Text(
-                            text = "从一页笔记开始。",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = palette.textPrimary,
-                        )
-                        Spacer(Modifier.height(Stage6Space.x2))
-                        Text(
-                            text = "导入图片或 PDF，识别后逐段校对，并导出为可继续编辑的文档。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = palette.textSecondary,
-                        )
-                        Spacer(Modifier.height(Stage6Space.x4))
-                        Stage6PrimaryButton(
-                            text = "导入文档",
-                            onClick = { showSourceSheet = true },
-                            leadingIcon = Icons.Outlined.Add,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            }
-        }
-        // ---- Small quick actions (secondary to the single CTA) ----
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x3),
-                horizontalArrangement = Arrangement.spacedBy(Stage6Space.x3),
-            ) {
-                QuickActionCard(
-                    icon = Icons.Outlined.CameraAlt,
-                    title = "拍照扫描",
-                    subtitle = "使用相机采集纸张",
-                    modifier = Modifier.weight(1f),
+                Stage6SecondaryButton(
+                    text = "拍照扫描",
                     onClick = { launchCamera() },
-                )
-                QuickActionCard(
-                    icon = Icons.Outlined.Image,
-                    title = "图片导入",
-                    subtitle = "支持多张图片",
+                    leadingIcon = Icons.Outlined.CameraAlt,
                     modifier = Modifier.weight(1f),
+                )
+                Stage6SecondaryButton(
+                    text = "图片导入",
                     onClick = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    leadingIcon = Icons.Outlined.Image,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -390,27 +335,23 @@ fun HomeScreen(
                 )
             }
         }
-        // ---- Privacy status ----
+        // ---- Privacy note ----
         item {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = Stage6Space.x4)
-                    .background(palette.surface2, Stage6Corners.field())
-                    .padding(12.dp),
-                verticalAlignment = Alignment.Top,
+                modifier = Modifier.fillMaxWidth().padding(top = Stage6Space.x5),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     Icons.Outlined.Lock,
                     contentDescription = null,
-                    tint = palette.accent,
-                    modifier = Modifier.size(16.dp),
+                    tint = palette.textMuted,
+                    modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.width(Stage6Space.x2))
                 Text(
-                    "识别与编辑默认在本机完成。原图和正文不会自动上传。",
+                    "识别与编辑在本机完成，原图和正文不会自动上传。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = palette.textSecondary,
+                    color = palette.textMuted,
                 )
             }
         }

@@ -18,6 +18,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +43,7 @@ import com.ocrpro.app.ui.clearThumbnailCache
 import com.ocrpro.app.ui.theme.LocalStage6Palette
 import com.ocrpro.app.ui.theme.Stage6Card
 import com.ocrpro.app.ui.theme.Stage6Corners
+import com.ocrpro.app.ui.theme.Stage6Divider
 import com.ocrpro.app.ui.theme.Stage6SectionHeader
 import com.ocrpro.app.ui.theme.Stage6Space
 import com.ocrpro.app.ui.theme.Stage6Tag
@@ -73,12 +76,6 @@ fun SettingsScreen(
     ) {
         Column(Modifier.padding(top = Stage6Space.x4, bottom = Stage6Space.x1)) {
             Text(
-                "偏好设置",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
-                color = palette.textMuted,
-            )
-            Spacer(Modifier.height(Stage6Space.x1))
-            Text(
                 "设置",
                 style = MaterialTheme.typography.headlineLarge,
                 color = palette.textPrimary,
@@ -93,16 +90,28 @@ fun SettingsScreen(
 
         // ---- 外观 ----
         Stage6SectionHeader("外观")
-        SettingChoiceRow(
-            title = "主题",
-            options = listOf(
-                AppPreferences.THEME_SYSTEM to "跟随系统",
-                AppPreferences.THEME_DARK to "深色",
-                AppPreferences.THEME_LIGHT to "浅色",
-            ),
-            selected = preferences.themeMode,
-            onSelect = { preferences.updateThemeMode(it) },
-        )
+        Stage6Card(Modifier.fillMaxWidth(), contentPadding = 0) {
+            Column {
+                SettingSwitchRow(
+                    title = "跟随系统主题",
+                    subtitle = "随系统的浅色 / 深色自动切换",
+                    checked = preferences.themeMode == AppPreferences.THEME_SYSTEM,
+                    onCheckedChange = { follow ->
+                        preferences.updateThemeMode(if (follow) AppPreferences.THEME_SYSTEM else AppPreferences.THEME_LIGHT)
+                    },
+                )
+                Stage6Divider(Modifier.padding(horizontal = 16.dp))
+                SettingSwitchRow(
+                    title = "深色模式",
+                    subtitle = "使用深色界面",
+                    checked = preferences.themeMode == AppPreferences.THEME_DARK,
+                    enabled = preferences.themeMode != AppPreferences.THEME_SYSTEM,
+                    onCheckedChange = { dark ->
+                        preferences.updateThemeMode(if (dark) AppPreferences.THEME_DARK else AppPreferences.THEME_LIGHT)
+                    },
+                )
+            }
+        }
         Spacer(Modifier.height(Stage6Space.x3))
         SettingChoiceRow(
             title = "字体大小",
@@ -301,6 +310,47 @@ fun SettingsScreen(
                     TextButton(onClick = { aboutDialog = null }) { Text("关闭", color = palette.accent) }
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun SettingSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    val palette = LocalStage6Palette.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (enabled) palette.textPrimary else palette.textMuted,
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textMuted,
+            )
+        }
+        Spacer(Modifier.width(Stage6Space.x3))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = palette.surface1,
+                checkedTrackColor = palette.accent,
+                uncheckedThumbColor = palette.surface1,
+                uncheckedTrackColor = palette.border,
+                uncheckedBorderColor = palette.border,
+            ),
         )
     }
 }

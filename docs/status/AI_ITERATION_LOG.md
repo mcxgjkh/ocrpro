@@ -147,4 +147,6 @@
 | 117 | Fieldnote UI 重构（Android） | 导入设计包 docs/design/；`Stage6Tokens/Theme/SmoothCornerShape/Stage6Components` 切换 Fieldnote 色板/字号/圆角/按钮/卡片/底部导航；`HomeScreen` 按原型重排（Hero「导入文档」+两个次级小卡+最近文档/空状态+隐私提示+导入来源面板）；`ModelsScreen` 模型中心（当前模型卡+许可弹窗+分组）；`SettingsScreen` 头部/分组/页脚；版本 0.8.0；更新渲染测试断言并重生成截图 | compileDebugKotlin + 14 项 Android 单测通过（含模型页渲染）；真机观感待用户确认 |
 | 118 | Fieldnote UI 重构（Windows + 文档） | App.xaml 主题资源重写；MainWindow 顶栏 64/品牌标识/左栏 252/欢迎页 Hero/预览框与缩略图 token 色/导出 Ctrl+E；版本 0.8.0；`docs/design/FIELDNOTE_IMPLEMENTATION.md`、CHANGELOG、截图、指南同步 | 待 Windows CI 编译验证；真机桌面待用户确认 |
 | 118b | Fieldnote 收尾 | 修复 Android CI Robolectric 偶发下载失败（CI 预取 android-all jar 带重试）；Android CI #51619894420、Windows CI #51619288992 均成功；出新 0.8.0 APK 与 Windows zip | 待用户真机/桌面验收新 UI |
+| 119 | 用户反馈重构（Windows 布局/顶栏/状态） | 新响应式：最小窗口 900×580；有文档三栏按宽缩放、无文档隐藏右栏/翻页/缩略图并显示紧凑导入空状态；顶栏精简为字标+标题+撤销/重做/确认+导入/保存/导出+溢出菜单；App.xaml 新按钮模板（hover/pressed/focus）+ 系统强调色覆盖 | 待 Windows CI 编译验证 |
+| 120 | 用户反馈重构（设置/模型面板 + Android 自查） | 设置改窗内分组卡片+真实 ToggleSwitch（跟随系统/深色/自动保存/导出清提醒，持久化）；模型中心改窗内面板；诊断/许可弹窗主题同步；Android 首页去绿标/渐变/小标题/胶囊，模型中心去 AI 色块/胶囊，设置主题改真实 Switch；单测 14 项与编译通过 | 待双端 CI 通过后重新出包 |
 
