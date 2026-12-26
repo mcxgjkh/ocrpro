@@ -296,6 +296,201 @@
             </Border>
         </Grid>
 
+        <!-- ============ Settings panel (in-window, grouped rows with switches) ============ -->
+        <Grid x:Name="SettingsOverlay" Grid.Row="1" Visibility="Collapsed"
+              Background="{ThemeResource Stage6Background}" >
+            <ScrollViewer Padding="28,20,28,28">
+                <StackPanel MaxWidth="640" HorizontalAlignment="Center" Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,0,8">
+                        <Button Style="{StaticResource Stage6IconButtonStyle}" Click="OnCloseOverlay"
+                                ToolTipService.ToolTip="返回">
+                            <FontIcon Glyph="&#xE72B;" FontSize="14" />
+                        </Button>
+                        <TextBlock Text="设置" Style="{StaticResource Stage6PageTitle}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <TextBlock Text="外观" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource Stage6TextSecondary}" Margin="4,4,0,0" />
+                    <Border Style="{StaticResource Stage6Card}" Padding="0">
+                        <StackPanel>
+                            <Grid Padding="16,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="跟随系统主题" Style="{StaticResource Stage6SectionTitle}" FontSize="13" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="随 Windows 的浅色 / 深色自动切换"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="FollowSystemSwitch" MinWidth="0"
+                                              Toggled="OnFollowSystemToggled" />
+                            </Grid>
+                            <Border Height="1" Background="{ThemeResource Stage6Border}" Margin="16,0" />
+                            <Grid Padding="16,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="深色模式" Style="{StaticResource Stage6SectionTitle}" FontSize="13" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="使用深色界面"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="DarkModeSwitch" MinWidth="0"
+                                              Toggled="OnDarkModeToggled" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="识别与保存" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource Stage6TextSecondary}" Margin="4,8,0,0" />
+                    <Border Style="{StaticResource Stage6Card}" Padding="0">
+                        <StackPanel>
+                            <Grid Padding="16,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="每 30 秒自动保存" Style="{StaticResource Stage6SectionTitle}" FontSize="13" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="有未保存修改时自动写入本机"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="AutoSaveSwitch" MinWidth="0"
+                                              Toggled="OnAutoSaveToggled" />
+                            </Grid>
+                            <Border Height="1" Background="{ThemeResource Stage6Border}" Margin="16,0" />
+                            <Grid Padding="16,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="导出时清除低置信度提醒" Style="{StaticResource Stage6SectionTitle}" FontSize="13" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="关闭后导出文件保留黄色提醒标记"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="ClearReviewSwitch" MinWidth="0"
+                                              Toggled="OnClearReviewToggled" />
+                            </Grid>
+                            <Border Height="1" Background="{ThemeResource Stage6Border}" Margin="16,0" />
+                            <Grid Padding="16,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="当前识别模型" Style="{StaticResource Stage6SectionTitle}" FontSize="13" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="{x:Bind ViewModel.ModelModeLabel, Mode=OneWay}"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="管理模型…" Style="{StaticResource Stage6FooterButton}"
+                                        Click="OnModelToggle" VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="数据与诊断" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource Stage6TextSecondary}" Margin="4,8,0,0" />
+                    <Border Style="{StaticResource Stage6Card}" Padding="0">
+                        <StackPanel>
+                            <Grid Padding="16,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="本地数据目录" Style="{StaticResource Stage6SectionTitle}" FontSize="13" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="文档与识别结果只保存在本机"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="打开" Style="{StaticResource Stage6FooterButton}"
+                                        Click="OnOpenDataFolder" VerticalAlignment="Center" />
+                            </Grid>
+                            <Border Height="1" Background="{ThemeResource Stage6Border}" Margin="16,0" />
+                            <Grid Padding="16,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="诊断日志" Style="{StaticResource Stage6SectionTitle}" FontSize="13" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="崩溃与错误信息仅保存在本机，不会自动上传"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Button Content="查看" Style="{StaticResource Stage6FooterButton}" Click="OnDiagnosticsClick" />
+                                    <Button Content="清理缓存" Style="{StaticResource Stage6FooterButton}" Click="OnClearCache" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="关于" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource Stage6TextSecondary}" Margin="4,8,0,0" />
+                    <Border Style="{StaticResource Stage6Card}" Padding="0">
+                        <StackPanel>
+                            <Grid Padding="16,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="OCR Pro 0.8.0" Style="{StaticResource Stage6SectionTitle}" FontSize="13" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="本地离线识别与编辑 · 代码 AGPL-3.0-only"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="许可信息" Style="{StaticResource Stage6FooterButton}"
+                                        Click="OnLicenseClick" VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ============ Model center panel ============ -->
+        <Grid x:Name="ModelOverlay" Grid.Row="1" Visibility="Collapsed"
+              Background="{ThemeResource Stage6Background}" >
+            <ScrollViewer Padding="28,20,28,28">
+                <StackPanel MaxWidth="640" HorizontalAlignment="Center" Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,0,8">
+                        <Button Style="{StaticResource Stage6IconButtonStyle}" Click="OnCloseOverlay"
+                                ToolTipService.ToolTip="返回">
+                            <FontIcon Glyph="&#xE72B;" FontSize="14" />
+                        </Button>
+                        <TextBlock Text="模型中心" Style="{StaticResource Stage6PageTitle}" VerticalAlignment="Center" />
+                        <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="模型权重已随安装包提供，无需联网下载；自研手写模型为仅识别模型，复用通用模型的检测器。权重仅限个人研究使用，底层训练数据许可仍适用，不得再分发或商用。"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                    </StackPanel>
+
+                    <Border Style="{StaticResource Stage6Card}" Padding="14">
+                        <RadioButton x:Name="ModelRadio0" GroupName="ModelMode" VerticalAlignment="Center">
+                            <StackPanel Margin="6,0,0,0" Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="通用 · PP-OCRv6 tiny" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="印刷体与一般手写 · 检测 + 识别 · Apache-2.0"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <TextBlock x:Name="ModelStatus0" FontSize="11" Foreground="{ThemeResource Stage6Accent}" />
+                            </StackPanel>
+                        </RadioButton>
+                    </Border>
+                    <Border Style="{StaticResource Stage6Card}" Padding="14">
+                        <RadioButton x:Name="ModelRadio1" GroupName="ModelMode" VerticalAlignment="Center">
+                            <StackPanel Margin="6,0,0,0" Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="自研中文手写 · SVTR-Lite 0.2.1" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="仅识别，复用通用检测器 · CASIA-HWDB2.x 官方 test CER 0.2928（实验）"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <TextBlock x:Name="ModelStatus1" FontSize="11" Foreground="{ThemeResource Stage6Accent}" />
+                            </StackPanel>
+                        </RadioButton>
+                    </Border>
+                    <Border Style="{StaticResource Stage6Card}" Padding="14">
+                        <RadioButton x:Name="ModelRadio2" GroupName="ModelMode" VerticalAlignment="Center">
+                            <StackPanel Margin="6,0,0,0" Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="自研英文手写 · SVTR-Lite 0.1.0" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource Stage6InfoButtonStyle}" ToolTipService.ToolTip="仅识别，复用通用检测器 · IAM 锁定 test CER 0.374（实验）"><FontIcon Glyph="&#xE946;" FontSize="12" /></Button>
+                                </StackPanel>
+                                <TextBlock x:Name="ModelStatus2" FontSize="11" Foreground="{ThemeResource Stage6Accent}" />
+                            </StackPanel>
+                        </RadioButton>
+                    </Border>
+                    <Button Content="设为当前识别模型" Style="{StaticResource Stage6PrimaryButtonStyle}"
+                            Click="OnApplyModel" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
         <!-- ============ Status bar ============ -->
         <Border Grid.Row="2" Background="{ThemeResource Stage6Background}"
                 BorderBrush="{ThemeResource Stage6Border}" BorderThickness="0,1,0,0" Padding="14,5">

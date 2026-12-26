@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
+using OCRPro.App.Converters;
 using OCRPro.App.Services;
 using OCRPro.App.ViewModels;
 using OCRPro.Core.Services;
@@ -44,6 +45,11 @@ public sealed partial class MainWindow : Window
         _autosaveTimer.Start();
         InitializeComponent();
         Title = "OCR Pro";
+        foreach (var sw in new[] { FollowSystemSwitch, DarkModeSwitch, AutoSaveSwitch, ClearReviewSwitch })
+        {
+            sw.OnContent = "";
+            sw.OffContent = "";
+        }
 
         ViewModel.PropertyChanged += (_, e) =>
         {
